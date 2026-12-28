@@ -5,7 +5,7 @@ Whose work it is: [CREDITS.md](CREDITS.md).
 
 ## Rum v0.0.3 - December 28, 2026
 
-**The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. There is no v0.0.2 to download any more.
+**The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. v0.0.2 is still there as an older test build.
 
 If you have v0.0.1 of December 28 you miss nothing. Coming from v0.0.2, everything below under v0.0.1 is new in the setup.
 
