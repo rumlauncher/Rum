@@ -17,6 +17,11 @@ if not exist "%HERE%bin\render.pack" (
 set /p LARP_GAME_DIR=<"%HERE%game-dir.txt"
 set "LARP_DATA_DIR=%LOCALAPPDATA%\Hustler\data"
 set "LARP_CACHE_DIR=%LOCALAPPDATA%\Hustler\cache"
+rem Installed by RecompLauncher: what is made lies in its folder.
+if exist "%HERE%recompdata\" (
+  set "LARP_DATA_DIR=%HERE%recompdata\data"
+  set "LARP_CACHE_DIR=%HERE%recompdata\cache"
+)
 set "LARP_DSTORAGE_CACHE_GB=15"
 rem Compile every pipeline the engine is known to make (not only the ones drawn), on all threads of the processor, then exit before the title starts.
 rem Fidelity's own programs are only among them once the game has been started: they are made from the player's game as it meets them.

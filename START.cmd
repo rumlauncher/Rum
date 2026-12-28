@@ -17,6 +17,11 @@ if not exist "%HERE%bin\render.pack" (
 set /p LARP_GAME_DIR=<"%HERE%game-dir.txt"
 set "LARP_DATA_DIR=%LOCALAPPDATA%\Hustler\data"
 set "LARP_CACHE_DIR=%LOCALAPPDATA%\Hustler\cache"
+rem Installed by RecompLauncher: what is made lies in its folder.
+if exist "%HERE%recompdata\" (
+  set "LARP_DATA_DIR=%HERE%recompdata\data"
+  set "LARP_CACHE_DIR=%HERE%recompdata\cache"
+)
 set "LARP_DSTORAGE_CACHE_GB=15"
 rem Everything else is set in F10 / settings.ini, or in env.ini
 rem game-derived data must stay outside the source tree (.larp-root)

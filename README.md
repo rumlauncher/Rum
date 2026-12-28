@@ -71,9 +71,12 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
    folder, not into it. Any of its three packages will do: the next step replaces what differs between them.
 2. Download `Fidelity-Hustler` from [this project's releases](https://git.gtahub.st/808squigg/Fidelity/releases). Copy what is in its folder `Fidelity-Hustler` to where
    CoinToss's `START.cmd` is, and replace the files with the same names.
-3. Download `Rum-v0.0.1.zip` from the releases of this page (`-zen5` is for Ryzen 9000 alone). Copy what is in it to the same folder, and replace the files with the same names.
+3. Download `Rum-v0.0.2.zip` from the releases of this page. Copy what is in it to the same folder, and replace the files with the same names.
 4. Start `Rum.exe`, the launcher. It takes the copy of the game that a Fidelity beside this folder plays with, or you choose yours on the page Game;
    `Play` makes `bin\hustler.exe` from it and starts the game. `SETUP.cmd` does the same without a window, and `START.cmd` starts the game from then on.
+
+**With RecompLauncher**: it asks for your copy of the game and for CoinToss's release (step 1, unpacked), and does the rest. Saves, settings and caches then lie in
+`recompdata` in Rum's folder.
 
 For Ray Reconstruction the launcher copies `nvngx_dlssd.dll` from the `bin\dlss` of a Fidelity beside this folder. If you have it somewhere else, put it into `bin\dlss`
 yourself.

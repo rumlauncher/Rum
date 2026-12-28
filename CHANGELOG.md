@@ -3,6 +3,17 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## Rum v0.0.2 - December 28, 2026
+
+**Rum can be set up in RecompLauncher.** The game runs as in v0.0.1: `hustler_game.dll` is the same file, so nothing is compiled anew.
+
+* **`recomplauncher.json`** is in the download. RecompLauncher asks once for your copy of the game and for CoinToss's Hustler release v1.0.0, unpacked. Rum may not hold that release's files, so you still
+  download it yourself. Setup takes what it needs from it and makes `bin\hustler.exe`. Play then opens Rum, and Play there starts the game.
+* **`Rum.exe --prepare --game=<folder> --hustler=<folder>`** does the same without a window, for whoever wants it in a script.
+* **Installed that way, saves, settings and caches lie in `recompdata` in Rum's folder**, so RecompLauncher's backups hold them. It begins with new saves: those of a Rum you already have stay in
+  `%LOCALAPPDATA%\Hustler`. Without RecompLauncher everything stays where it was.
+* **One download for every processor with AVX2.** The one for Ryzen 9000 alone is gone, so that no launcher picks it for a PC it cannot run on.
+
 ## Rum v0.0.1 - December 28, 2026
 
 **The first release.**

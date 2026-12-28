@@ -1513,7 +1513,12 @@ impl Launcher {
     pub fn folder_path(&self, i: usize) -> Option<PathBuf> {
         match self.env_value(FOLDER_KEYS[i]) {
             Some(named) => Some(self.under_root(named)),
-            None => Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Hustler").join(FOLDER_NAMES[i])),
+            // (RecompLauncher keeps, copies and moves what is in a folder of its own beside this program.)
+            None => match std::env::var_os("RECOMPLAUNCHER_DATA").filter(|dir| !dir.is_empty()).map(PathBuf::from) {
+                Some(dir) => Some(dir.join(FOLDER_NAMES[i])),
+                None if self.paths.root.join("recompdata").is_dir() => Some(self.paths.root.join("recompdata").join(FOLDER_NAMES[i])),
+                None => Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Hustler").join(FOLDER_NAMES[i])),
+            },
         }
     }
 

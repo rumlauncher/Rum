@@ -1,0 +1,30 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "rumlauncher/rum",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your extracted copy of the game: Xbox Series, build 1.0.2.1",
+      "help": "The folder with game_scarlett_master.exe. It is read where it is, so keep it there.",
+      "role": "game",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "game_scarlett_master.exe" }
+    },
+    {
+      "id": "hustler",
+      "label": "CoinToss's Hustler release v1.0.0, unpacked",
+      "help": "Rum does not include its files. Download it from codyrainy-bit/hustler-by-cointoss on GitHub (about 680 MB) and choose the unpacked folder.",
+      "role": "other",
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "prepare": {
+    "program": ["Rum.exe"],
+    "args": ["--prepare", "--game={input:game}", "--hustler={input:hustler}"],
+    "label": "The game's PC program, made from your copy",
+    "done": ["{install}/bin/hustler.exe", "{install}/bin/render.pack"]
+  },
+  "start": { "program": ["Rum.exe"], "opens": "launcher" },
+  "saves": ["{data}/data", "{install}/options.ini", "{install}/env.ini", "{install}/bindings.ini"]
+}

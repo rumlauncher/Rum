@@ -8,6 +8,7 @@
 //! `Rum --shot <file.png> [--root <folder>]`: a picture of each page (and of an open list),
 //! settled after its arrival, as `<file>-NN-<page>.png` beside `<file.png>`; nothing is written but those
 //! pictures and nothing is started. The window opens off the screen and inactive, and closes when done.
+//! `Rum --prepare --game=<folder> [--hustler=<folder>]`: a first start's work without a window, for other launchers (prepare.rs).
 //! `--feature-test <dir>`: every row worked through the window's handler of clicks and keys, in a folder made for it in
 //! `<dir>` (see check.rs); 0 if all is as it has to be. `--sample <dir>` (with --shot, and --click-test for a run of clicks
 //! that change the files) takes such a folder, too.
@@ -23,6 +24,7 @@ mod launcher;
 mod launcher_more;
 mod more;
 mod png;
+mod prepare;
 mod presets;
 mod sys;
 mod theme;
@@ -35,6 +37,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     let mut root = value("--root").map(PathBuf::from);
+    if args.iter().any(|a| a == "--prepare") {
+        std::process::exit(prepare::run(&launcher::Paths::find(root), &args));
+    }
     let shot = value("--shot").map(PathBuf::from);
     // `--click-test` (with --shot and --root): clicks that change the files, for a copy of the folder.
     let clicks = args.iter().any(|a| a == "--click-test");
