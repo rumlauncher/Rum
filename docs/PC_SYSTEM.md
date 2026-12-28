@@ -119,6 +119,10 @@ each of the two programs reads the other's. What is of one PC alone is left out 
 | `first_person`, `view_angle`, `crowds`, `car_detail`, `effects` | what the player's settings ask for |
 | `sound_slots` | a frame's sound commands have eight places instead of two: a frame waited for the mixer when both were still its own (`LARP_AUDIO_RING_8=0`: as the engine has it) |
 | `car_places` | a car's list of places grows without an end, and its reader has room for 256 numbers on its stack: the list is cut to that before it is read (`LARP_CAR_PLACES_FIX=0`: as the engine has it) |
+| `object_room` | the engine's pools of script objects hold more: 3,000, not 1,500, and 60,000, not 40,000; when one was full, the engine stopped itself. The log says once a line how full they are |
+| `steady_areas` | a place the scripts name again and again, but not in every frame, is named by us in between, for a second at most; two of the six places stay free for the engine (`LARP_STEADY_AREAS=0`: as the engine has it) |
+| `script_rate` | a script that asks for the frame rate hears 60 where no limit is set, not 1,000 (`LARP_SCRIPT_RATE=0`: the engine's answer) |
+| `spare_jobs` | where the pool of jobs for the workers is empty a job of ours stands in, 16,384 at most; no thread waits for one that never comes back (`LARP_SPARE_JOBS=0`: the engine's wait) |
 | `output_textures` | the engine's own term against the upscaler in the choice of a texture's levels (+0xB18F83) is held at 1 by a switch (+0x71287F0) that every streaming quality sets: with `on` the squared distance is multiplied by the drawn part of the width squared, where the levels are chosen |
 | `speed_textures` | from 28 m/s in a road vehicle the engine asks for no finer textures of the ground and of small things (+0x4FCAB50): now they get what their distance wants, or one level less (setting `speed_textures`; `game`: as the engine has it) |
 | `characters` | the jobs of the network that shapes characters go to two programs of ours (PC_RENDER.md, "The characters' network"; `LARP_CHARGRAPH_FUSE=0`: as the engine has it) |

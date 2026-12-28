@@ -29,10 +29,14 @@ pub(crate) mod pressure;
 mod records;
 pub(crate) mod reflections;
 mod small;
+pub(crate) mod object_room;
 mod output_textures;
+mod script_rate;
+pub(crate) mod spare_jobs;
 mod speed_textures;
 pub(crate) mod sound_slots;
 mod stage;
+mod steady_areas;
 mod tables;
 mod textures;
 mod tree_keys;
@@ -136,6 +140,10 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         or_without(characters::install(base));
         or_without(car_places::install(base));
         or_without(speed_textures::install(base));
+        or_without(object_room::install(base));
+        or_without(steady_areas::install(base));
+        or_without(script_rate::install(base));
+        or_without(spare_jobs::install(base));
         sound_slots::install(base)?;
     }
     // (These two only if they are asked for: `LARP_WEATHER_FIX=1`, `LARP_RAIN_FIX=1` or the setting.)

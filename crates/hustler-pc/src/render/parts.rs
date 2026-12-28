@@ -30,6 +30,16 @@ const CODE: &[u8] = include_bytes!("../../shaders/parts.dxil");
 /// Bytes of one part's numbers of groups.
 pub(super) const EACH: u64 = 12;
 
+/// `ptfx_CS_PreRenderViewportSprite`: the count of its groups is what is on the screen, and in an explosion it can be any number. Cards were lost in it.
+pub(super) const PARTICLES: u64 = 0x186d_e577_8eb5_55c8;
+
+/// What it is given for so many, where the processor has the numbers: at most [`MOST`] in each direction, and nothing past 2^20 in all, which is no count of
+/// anything. (Mandy, 7398b545; GPL-3.0-or-later.)
+pub(super) fn bounded(groups: [u32; 3]) -> [u32; 3] {
+    let groups = groups.map(|n| n.min(MOST));
+    if groups.iter().map(|&n| u64::from(n)).product::<u64>() > 1 << 20 { [0; 3] } else { groups }
+}
+
 /// What a program runs groups for.
 #[derive(Clone, Copy)]
 enum For {
@@ -336,5 +346,16 @@ mod tests {
         assert_eq!(first, Some(0));
         let said = gpu.complaints();
         assert!(said.is_empty(), "{}", said.join(" | "));
+    }
+
+    #[test]
+    fn the_particles_get_a_count_a_card_may_be_given() {
+        for kept in [[0, 1, 1], [240, 135, 1], [MOST, 16, 1], [1024, 1024, 1]] {
+            assert_eq!(bounded(kept), kept);
+        }
+        assert_eq!((bounded([MOST + 1, 1, 1]), bounded([u32::MAX, 0, 1])), ([MOST, 1, 1], [MOST, 0, 1]));
+        for runaway in [[1024, 1024, 2], [MOST, 17, 1], [u32::MAX; 3]] {
+            assert_eq!(bounded(runaway), [0; 3]);
+        }
     }
 }

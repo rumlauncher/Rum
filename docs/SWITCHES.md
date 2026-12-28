@@ -94,6 +94,9 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_AUDIO_RING_8` | `0` | a frame's sound commands have eight places instead of two, so a short frame does not wait for the sound. `0`: the game's two (to compare) |
 | `LARP_BESIDE_OTHERS` | `0` | what other programs (OBS) hold of the card's memory past 1280 MiB when the game starts comes off before its aim for textures is chosen, on cards below 10 GiB and without `LARP_STREAM_BUDGET_MB`. `0`: only what Windows says at that moment counts |
 | `LARP_CAR_PLACES_FIX` | `0` | a car's list of places is cut to what its reader has room for; past that the game crashed. `0`: it stays as long as it is |
+| `LARP_STEADY_AREAS` | `0` | a far place the scripts name now and then stays named in between, so cars there are not loaded and given up again and again. `0`: as the engine has it |
+| `LARP_SCRIPT_RATE` | `0` | without a frame limit scripts are told 60 frames a second, not 1,000. `0`: the game's own answer |
+| `LARP_SPARE_JOBS` | `0` | where the engine's pool of jobs is empty, one of ours stands in. `0`: it is waited for, as the engine has it |
 | `LARP_HAZE_BLUR` | `auto`, `game`, `off` | how wide the haze blurs the distance: `auto` as on a picture 1920 pixels wide, `game` by drawn pixels, as the engine has it (wider on the screen under DLSS), `off` haze without its blur. Also a setting (`haze_blur`) |
 | `LARP_STREAM_OUTPUT_DETAIL` | `auto`, `on`, `off` | under DLSS, textures are loaded as fine as the screen shows them and not only as fine as the smaller picture that is drawn. More card memory. `auto`: on from 12 GB of card memory up. Also a setting (`output_textures`) |
 | `LARP_SPEED_TEXTURES` | `auto`, `full`, `one level down`, `game` | textures from 28 m/s on in a car: `game` leaves the ground and small things at their coarsest, `auto` is `one level down` below 10 GB of card memory and `full` above. Also a setting (`speed_textures`) |

@@ -1461,8 +1461,8 @@ impl Space {
     /// of the card. The rest it reads too (lists of things placed in the world, for one, some thousands a frame): that is ordinary memory for
     /// the processor and other memory for the card, which gets there what the engine is done with ([`Self::written_back`]).
     pub(crate) fn arena(&self, address: u64, len: u64, named: u64, read: u64) -> Result<usize, String> {
-        if address % GRANULE != 0 || !Self::holds(address, len) || address / STEP != (address + len - 1) / STEP {
-            return Err(format!("an arena of {len} bytes at {address:#x} does not begin on a granule of one window"));
+        if address % GRANULE != 0 || !Self::holds(address, len) || len > STEP {
+            return Err(format!("an arena of {len} bytes at {address:#x} does not begin on a granule, or is longer than a window"));
         }
         let tiles = len.div_ceil(GRANULE);
         let mut b = self.lock();
@@ -1484,8 +1484,16 @@ impl Space {
         let second = b.heaps.len() as u32;
         b.heaps.extend(copy.map(Tiles::whole));
         let mut runs = Vec::new();
+        // (Where the engine gets it from differs from start to start, and now and then it lies over the seam between two windows: what is behind the seam is
+        // in both then, as with everything that does. After Tequila's pull request 224, PPDzero-QA; GPL-3.0-or-later.)
+        let window = from / PER;
         for (heap, tile, count) in [(first, 0, card), (second, card, own)].into_iter().filter(|(.., count)| *count != 0) {
-            runs.push(Run { window: address / STEP, earlier: 0, to: (address % STEP / GRANULE + tile) as u32, heap, from: 0, tiles: count as u32 });
+            runs.push(Run { window, earlier: 0, to: (from % PER + tile) as u32, heap, from: 0, tiles: count as u32 });
+            let before = ((window + 1) * PER).saturating_sub(from + tile).min(count);
+            if before < count {
+                let to = ((from + tile + before) % PER) as u32;
+                runs.push(Run { window: window + 1, earlier: 0, to, heap, from: before as u32, tiles: (count - before) as u32 });
+            }
             for t in 0..count {
                 b.places.insert(from + tile + t, (heap, t as u32));
                 runs.extend(self.seen_earlier(from + tile + t).map(|(window, earlier, to)| Run { window, earlier, to, heap, from: t as u32, tiles: 1 }));
@@ -1495,6 +1503,9 @@ impl Space {
         for (tile, g) in (from..to).enumerate() {
             *b.held.entry(g).or_default() += 1;
             self.set_granule(g, cpu + tile * GRANULE as usize);
+            if g / PER != window {
+                self.set_also_before(g, true);
+            }
         }
         drop(b);
         // (The heaps behind the pages hold constants and lists of draws too, of other lengths in every scene. Asked for one by one each start and
@@ -2464,6 +2475,34 @@ pub(super) mod tests {
             assert_eq!(unsafe { (last as *mut u32).write(77); space.written_back(last, 4) }, read == 0);
             let (window, at) = space.place(address + len - 4).expect("a window");
             assert_eq!((gpu.read_buffer(window, at, 4), space.arena.get().map(|b| b.on_card)), (vec![77, 0, 0, 0], Some(read)));
+        }
+        assert_eq!(gpu.complaints(), Vec::<String>::new());
+    }
+
+    /// Wherever the seam between two windows lies in it: before the memory the processor reads too, at its beginning, or in it.
+    #[test]
+    fn the_arena_may_lie_over_a_seam() {
+        let Some(gpu) = Gpu::get() else { return };
+        let (len, read) = (64u64 << 20, 24u64 << 20);
+        for in_front in [GRANULE, 10 << 20, read, 40 << 20, len - 2 * GRANULE] {
+            let space = Space::new(&gpu.device).expect("the space");
+            let seam = 0x21_0000_0000u64;
+            let address = seam - in_front;
+            let cpu = space.arena(address, len, 4 << 20, read).expect("the arena");
+            let bytes = bytes_of(5, 100_000);
+            for at in [0, in_front - 50_000, in_front, read - 50_000, len - 100_000] {
+                let to = (cpu + at as usize) as *mut u8;
+                // SAFETY: inside the arena's mapping, where nobody else writes.
+                unsafe {
+                    std::ptr::copy_nonoverlapping(bytes.as_ptr(), to, bytes.len());
+                    space.written_back(to as usize, bytes.len());
+                }
+                assert!(space.backed(address + at, 100_000), "nothing at {at:#x} with {in_front:#x} in front of the seam");
+                let (window, place) = space.place(address + at).expect("a window");
+                assert!(gpu.read_buffer(window, place, 100_000) == bytes, "other bytes at {at:#x} with {in_front:#x} in front of the seam");
+                let (window, place) = space.place(space.short(address + at, 100_000).expect("a short address")).expect("a window");
+                assert!(gpu.read_buffer(window, place, 100_000) == bytes, "other bytes at the short address of {at:#x}");
+            }
         }
         assert_eq!(gpu.complaints(), Vec::<String>::new());
     }

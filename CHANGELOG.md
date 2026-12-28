@@ -3,6 +3,25 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## Rum v0.0.4 - December 28, 2026
+
+Seven repairs from other forks, against crashes, standstills and a missing world. There is no new look and there are no new settings.
+
+Played for 14 minutes on an RTX 5060 with 8 GB at 1080p, without OBS (30 frames set, DLSS Balanced, Ray Reconstruction, generated frames 2x): 29.9 real frames a second on average, 26.9 in the worst ten seconds, no crash, and the card's memory never went over what Windows allows.
+The cases these repairs are for did not come up in that play, so for them there are only tests. What a stream with OBS does with this version is not known yet.
+
+* **More room for the game's objects**: two of the engine's pools hold more. When one was full, the game stopped itself. The log says how full they are. (Darner, by way of Tequila.)
+* **Missions no longer wait too long without a frame limit**: scripts were told the game runs at 1,000 frames a second; now they hear 60. Off: `LARP_SCRIPT_RATE=0`. (Coroq, by way of Suspect.)
+* **Cars far away are not loaded and given up over and over**: Tequila measured 45 to 60 MiB every 0.4 seconds. Off: `LARP_STEADY_AREAS=0`. (mayathaim-hue, Tequila pull request 241.)
+* **Shorter waits for pictures that are written again and again**, such as films: at most 8 ms, not 50. (Darner, by way of Tequila.)
+* **No missing world and no broken sky after an unlucky start**: where the memory for the frames' data lies changes from start to start. Over the border of a 2 GiB stretch it was refused, and the card saw none of it. (After PPDzero-QA, Tequila pull request 224.)
+* **No standstill when the engine runs out of jobs**: with its pool empty, all workers could wait for each other until the game ended. Now there are 16,384 more. The log says when they were needed. Off: `LARP_SPARE_JOBS=0`. (Mandy.)
+* **Explosions ask for no more particles than a graphics card may be given.** (Mandy.)
+
+Left out: Mandy's texture budgets that grow only once the world is there. Rum's never grow while the game loads.
+
+Left out: Fidelity's repair of light trails behind cars. It mends the long memory of "Steady Indirect Light", which Rum does not have.
+
 ## Rum v0.0.3 - December 28, 2026
 
 **The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. v0.0.2 is still there as an older test build.

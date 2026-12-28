@@ -1344,6 +1344,11 @@ impl Recorder {
                 Some((_, p)) if p.computes(water::RESOLVE) && !fidelity::leaves(water::RESOLVE) => self.arguments_of_water(pipe, address, before),
                 _ => address,
             });
+            let asked = groups;
+            let groups = if indirect.is_none() && self.program.as_ref().is_some_and(|(_, p)| p.computes(parts::PARTICLES)) { parts::bounded(asked) } else { asked };
+            if groups != asked {
+                r.why_of("the screen's particles asked for more groups than a card may be given", || format!("{asked:?}, run as {groups:?}"));
+            }
             // More groups than a PC promises go in parts, if the program can tell them apart.
             let (most, whose) = self.program.as_ref().map_or((1, 0), |(_, p)| (p.parts, p.whose));
             let mut parts = match indirect {
