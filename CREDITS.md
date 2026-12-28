@@ -1,0 +1,114 @@
+# Credits
+
+Rum is put together by **the Rum project**, with code written by Claude (Anthropic). Almost everything in it was made by the people below. This page says whose
+work it is, what was taken, and from where. The license is theirs too: [GPL-3.0-or-later](LICENSE).
+
+If your name is missing or something is wrong, say so and it will be put right.
+
+## The line it comes from
+
+Each stands on the one below it.
+
+| Project | By | What it is here |
+|---|---|---|
+| [Fidelity on Hustler](https://git.gtahub.pk/808squigg/Fidelity) (branch `Hustler`, tag `hustler-5`, 776afa64) | **808squigg**, with commits by **trustno1-coder** (4), **codyrainy-bit** (4) and **r3d** (1) | What Rum is a fork of: the picture, Ray Reconstruction, ultrawide, controllers, F10 menu, launcher |
+| [Hustler by CoinToss](https://github.com/codyrainy-bit/hustler-by-cointoss) | **CoinToss** (codyrainy-bit) | The build of Hustler that Fidelity starts from: DLSS, HDR, Reflex, frame generation, F10 settings |
+| Hustler d137 | **CoinTosser** | The PC version of the game's program: renderer, system, sound, input. All credit for Hustler is theirs |
+| Skodar FrameGen | **skodar** | Frame generation, and the copy of Hustler's source |
+| [VODKA](https://git.vodka.build/skuza/vodka) | **skuza** and contributors | What Hustler began from (0.7.0) |
+| [LarpCity](https://github.com/larpcity/larp) | its maintainers and contributors (named below) | What Fidelity and VODKA began from |
+| larp (commit 1c2a608) | **CNF** | The first of them |
+| [VIctory](https://github.com/Marvisak/VIctory) | **Marvisak** and contributors | The compatibility layer larp began from |
+
+## What Rum itself took
+
+| In Rum | From | By |
+|---|---|---|
+| 71 programs written anew for the card (`shaders/native`), and how they are let in (`render/native.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `shaders/native` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| What the small F9 panel says, and that it is one thin row (`panels/figures.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `minibar.rs` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| What Windows put away unseen comes back (`render/strayed.rs`, `Card::strayed`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) dadeba34 (GPL-3.0-or-later) | **TrustNo1** |
+| Loading buffers go back after a rush (`render/files_card.rs`) | [tequila-3070](https://git.gtahub.pk/jestermaxxer/tequila-3070) 23529203 (GPL-3.0-or-later) | **jestermaxxer** |
+| Neural rendering (how NVIDIA's library is called, the shader, when it rests), `Balanced` texture sharpness, the limit for kept textures, the CPU profiles | [Tequila](https://github.com/recompdev/tequila) 0.7.1 (GPL-3.0-or-later); neural rendering there is after Darner | **recompdev** and Tequila's contributors, **TrustNo1** (Darner) |
+| Far textures get coarser while memory is short, only with a limit (`engine/pressure.rs`) | VODKA's streaming pressure, after LarpCity pull request 5691 | **skuza** and VODKA's contributors; the authors of 5691 |
+| The 6 GB limit's idea, and the settings `Stream Live` starts from | [SHADDER](https://github.com/shadder6/SHADDER) v11 | **shadder6** |
+| What programs write stays in the card's memory | Fidelity 89c22d6e | **808squigg** |
+| Lists that every frame reads stay on the card (`render/views.rs`) | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) d4c75bad, after [Darner](https://git.gtahub.st/TrustNo1/Darner) pull request 1180 | **ClemEsBot1**; **Baphomet** |
+| Missing script lists, a frame pool asked too early, the stop over slow frames (`larp-loader`: `parachute_guard.rs`, `title_breaks.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 94172d25ee, e9f9f3601c and 973d06ffa8, by way of [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) 1.1.3 (pull request 274; GPL-3.0-or-later) | **TrustNo1**; **Sanjxz** |
+| Pipelines foretold before play (`render/kin.rs`), whole cube pictures, F10 with empty texts | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) pull requests 630 and 627, and 02cf4ede (GPL-3.0-or-later) | **akswfwq** (630), **Sinkleberg** (627), **ClemEsBot1** (F10, found by **YourDevil54**) |
+| Threads that load textures and memory go before the engine's workers, a switch that is off (`system/threads.rs`, with its test) | [tequila-3070](https://git.gtahub.pk/jestermaxxer/tequila-3070) 5789e9a6 (GPL-3.0-or-later) | **Marc Mas**, in jestermaxxer's fork |
+| Short addresses that do not run out in long sessions, copies of constants that follow (`render/space.rs`, `render/views.rs`) | [Warp](https://git.gtahub.pk/Lumice/warp) 82038774, 5c1a7ff8, 55e59e07 and 64f39a9c (GPL-3.0-or-later) | **Lumice** |
+| Smaller heaps for textures, smaller pools for materials and copied constants (`render/files_card.rs`, `render/pool.rs`, `render/views.rs`) | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) 55d7f3f5 (GPL-3.0-or-later) | **ClemEsBot1** |
+| Where the engine counts its ten kinds of streamed things (`system/streamed.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 64dfaa6a and 6d57e379 (GPL-3.0-or-later) | **TrustNo1** |
+| Room for the engine before its watch over a too small pool stops the game (`system/cap.rs`, `system/streamed.rs`) | [Yotikz](https://github.com/Kosko4578/yotikz) f6885cfe, v4.5.2 (GPL-3.0-or-later) | **Kosko4578** |
+| The F9 panel's place and size come with its picture (`render/screen.rs`, `shaders/screen.hlsl`) | Fidelity f3bd86bb | **808squigg** |
+| Large targets stay on the card longest, as Windows ranks them (`render/card.rs`) | [larp-more-better-6gb](https://git.gtahub.pk/IffyChan/larp-more-better-6gb) b8eae88d and 61595ca4 (GPL-3.0-or-later), after [Darner](https://git.gtahub.st/TrustNo1/Darner) pull request 1180 | **IffyChan**; **Baphomet** |
+| The F9 graph stands still with frame generation; sharpening by AMD's RCAS | Fidelity bb745857 and accd9dc4 | **808squigg**; RCAS by **AMD** (FidelityFX Super Resolution 1, MIT) |
+| Achievements: names, texts, the chime, the quiet first minute | [larp-more-better](https://git.gtahub.pk/larp-more-better/larp-more-better) | **larp-more-better** and those it credits (below) |
+| Two programs for the characters' network (`render/characters.rs`, its shader, `engine/characters.rs`), eight places for a frame's sound commands (`engine/sound_slots.rs`), the driver's shortest queue behind Reflex | [larp-more-better](https://git.gtahub.pk/larp-more-better/larp-more-better) 0.9.0 and 0.9.1 (GPL-3.0-or-later) | **larp-more-better** and those it credits (below) |
+| The look at what other programs hold of the card when the game starts (`system/beside.rs`) | [Yotikz](https://git.gtahub.pk/github/Kosko4578--yotikz) 4.4.1, 206b4a4c (GPL-3.0-or-later) | **Kosko4578** |
+| The distance as sharp under DLSS as in a full picture (`shaders/fidelity/68029c67dca01425.compute.hlsl`), sharp textures while driving fast (`engine/speed_textures.rs`) | [Yotikz](https://git.gtahub.pk/github/Kosko4578--yotikz) 4.4.2 and 4.4.3 (GPL-3.0-or-later) | **Kosko4578** |
+| Textures as fine as the screen shows them under DLSS (`engine/output_textures.rs`) | [larp-more-better pull request 887](https://github.com/larp-more-better/larp-more-better/pull/887) (GPL-3.0-or-later) | **davemathews12** |
+| Idle drawn-to textures that move beside the card and back (`render/beside.rs`, `render/textures.rs`, `Views::moved_on`) | [Anachronic](https://git.gtahub.pk/LITH/anachronic) 1.0.2, `render/drawn_limit.rs` (GPL-3.0-or-later) | **LITH** and contributors |
+| Frame generation gives its memory back when it is turned off (`streamline/release.rs`), a buffer's memory waits from its last use (`render/space.rs`), writable typed buffers end where they end (`render/decode.rs`) | [Fidelity on Hustler](https://git.gtahub.pk/808squigg/Fidelity) 4dc8b9da, after [Anachronic](https://git.gtahub.pk/LITH/anachronic) 1.0.2 (GPL-3.0-or-later) | **808squigg**; **LITH** and contributors |
+| A texture let go before its upload is no longer kept uncounted (`render/files.rs`); memory for structures for rays is made whole or not at all (`render/field.rs`) | [Fidelity on Hustler](https://git.gtahub.pk/808squigg/Fidelity) b294d0d3 (GPL-3.0-or-later) | **808squigg** |
+| Buffers' memory in heaps of 1 MiB (`render/space.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) pull request 1249 (GPL-3.0-or-later); CoinTosser's Hustler d222 has the size as well | **tikD1337**; **CoinTosser** |
+| Car detail distance (`engine/car_detail.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) pull request 1222 (GPL-3.0-or-later) | **Voryn** |
+| A car's list of places cut to its reader's room (`engine/car_places.rs`) | Vilocity adee6029 (GPL-3.0-or-later) | **Voidopcode** |
+| Mostly empty memory heaps are emptied and given back (`render/space_drain.rs`). The idea only, no code | DXVK, D3D12 Memory Allocator, PengVIn | **Philip Rebohle** and DXVK's contributors; **AMD**; **joshdude** and PengVIn's contributors |
+| The indirect light keeps its history at its lowest setting (`shaders/fidelity/34fb51b8a0312e82.compute.hlsl`) | Mandy (git.gtahub.pk/Mandy/Mandy) 873a2e5d (GPL-3.0-or-later) | **OreoFR** |
+| Single glaring points held to the light around them before Ray Reconstruction (`shaders/rr_glints.hlsl`, `render/rr/guides.rs`) | Nerr (git.gtahub.pk/Nerr/larp-nerr) 2cb070bb (GPL-3.0-or-later) | **beefsugar** |
+
+Rum's own: unused images give their memory back, idle images go to ordinary memory, the code that empties heaps, reading achievements from the game's own
+table, the launcher's layout and art, and the profiles.
+
+Read for ideas or compared with, nothing taken: Longshot (MagicBeanDev), hustler-amd, Coroq (InternalEXE), RUVODKA, SHI8, larp-lnx-xsp, Optimum, ApexVI and Visix.
+
+## The people of the projects above
+
+As those projects name them, plus who wrote the commits that were read. Names are written as they write them.
+
+**LarpCity**, reviewing, graphics, shaders, memory and stability: vanya890, ZerefDragnee1l, Kal0s-design, weidana678-star, snakeed, erdtreefaithful, yyc160,
+kadiratesdev, ambrosia-works, Lakanya, smacket-dev, prikhi, SteamEngineAmur, ExzoTikStyle, unluckiestly, mikakod, az1111mb, HolyRoses, DriifterSelf, Logan1h,
+iws322112, rtho782, kirksw, talfour, Sans0001010, owsware, Bud-Open, Mitto.
+AMD and forks: Dyll-Dot, Skilletz-ttv, Spo7ty, iceboerg00, Bov3rs, Zelbrad, StormicK, MrStuffnStuff.
+Linux: cadae, r32601366.
+Controls, ultrawide, interface and languages: greedtv92, IndianStalker, Kassadd, 860776819, Logard0, Lynat1k, Wraithstalker90, H-Bole, Magn-coder, SheppardX,
+Omnicrash, compl3xity1337.
+Moderators: Xinsys, NotPecunia. Reference for behaviour: XCL by ivall and contributors.
+
+**Darner**: TrustNo1 (trustno1-coder), tyr0nsur, DexNom, Baphomet, luoshengjin and contributors.
+
+**VODKA**, as its guide names them: skuza, frizzynero (Whiskey), oVolkra, wh0am-i, borxR, YCX81, CreativeNa, VGLALALA, joshdude (PengVIn), EmanuelErnesto,
+larpalpatin and REA (LarpCeption), cuddlyblanket (larp-frontier), mythical, SousaTrashBin, MrEikka (jaxe), ByBogdy, notgoodatstocks, ka1qux (Clancy), LinkoArts,
+megafist-dragon, affluentlizard, Zedjones, iws322112, lucasreis1, geektechniquestudios, rinsrevenge, TrustNo1 (Darner), ZiZc3 (VI-Patch), roystonfernz21,
+gamingwithhomie (Community Enhanced larp), outcome (VI-Ultrawide), dashdogy (MFG-Unlocker), SpaYco (OceanDrive), GIMZZY, Chris346logo, twinsticks, lobomfz,
+vingt-2, egormanga (SAxense), Nielk1, RicerBoy (DropItLikeItsHot), Androtim (MiniXS), CaullenOmdahl (Boxon).
+
+**Vodka Continued**: ClemEsBot1, akswfwq, Sinkleberg, YourDevil54, Ibn_batutta (Ibn_razzi), hombagay, rodziggy, groster17800, Nikita-P, xicvz, adwen-007, corych, HabibX34, imbusy, lixonik, zDiazG,
+Sanjxz, samblian, ERROR890, finn, FIocker, vanya890, recompdev.
+
+**larp-more-better**: larp-more-better, CuddlyBlanket (larp-frontier, its base), skodar, Beer (Foxhound), Carlos Lopez (clshortfuse, RenoDX), alfredhermesthethird,
+EmanuelErnesto, plt-ops, Feroz, Phantom, moistman7, clank, reium, dabiin, pawl, zecadinha.
+
+**Everybody Fidelity took from**, feature by feature (some 60 more people and projects): the table under [Credits in the README](README.md#credits). It is
+Fidelity's own and stays as it was.
+
+## Libraries and faces
+
+| | |
+|---|---|
+| libdeflate 1.27 | Eric Biggers and contributors, MIT |
+| Opus 1.5.2 | Xiph.Org and contributors, BSD 3-Clause |
+| egui and eframe | Emil Ernerfeldt and contributors, MIT or Apache 2.0 |
+| FidelityFX Super Resolution 1 | AMD, MIT |
+| Rust crates | every one with its licence text: [LIBRARIES.txt](LIBRARIES.txt) |
+| Plus Jakarta Sans, the launcher's small face | Tokotype and contributors, SIL Open Font License 1.1 |
+
+## Plays with it, not part of it
+
+[Kerosene](https://github.com/ACDevkit/Kerosene) by **ACDevkit** and contributors (MIT) can be put into `mods`. It is neither in this repository nor in its releases.
+Its people are in [its own credits](https://github.com/ACDevkit/Kerosene/blob/HEAD/docs/CREDITS.md).
+
+---
+
+There are no game files here. Rum is not affiliated with or endorsed by Rockstar Games, Take-Two, or any project named above.

@@ -1,0 +1,87 @@
+# Changelog
+
+What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
+Whose work it is: [CREDITS.md](CREDITS.md).
+
+## Rum v0.0.1 - December 28, 2026
+
+**The first release.**
+
+New since the last test build: fewer long frames while driving fast. Tested for 31 minutes with OBS recording: 29.9 real frames a second on average. The one stream so far, with the build before, had long stretches under 30; whether this one is better there is not known yet.
+
+### The new look
+
+* **A look of its own**: bottle green, cream and gold, with a bottle and a name that is half full of rum. Drawn for this (`launcher/art/draw.py`).
+* **Glass**: what lies behind the launcher shows through it, blurred. It is opaque before Windows 11 22H2.
+* **A start**: rum runs into the name, then the logo goes to its corner. About two seconds; a click or a key skips it, and it does not run where Windows' animation effects are off.
+* **Support**, beside Play: a page for tips, for whoever likes to. Nothing is locked behind it.
+* **The F9 and F10 panels** have the same colours and let a little more of the game through.
+* **Play works again after the PC froze or lost power.** The game's marker stayed behind then, and the launcher took the game for running.
+* The launcher is `Rum.exe`. Settings, presets and saves stay where they are.
+
+
+### Programs written anew for the card
+
+* **71 of the engine's programs run in a form written by hand for the graphics card** (NVIDIA only), for the same picture with less work: Tequila 0.8.0's. Each is let in only where the player's `render.pack` has the program it was written against. `LARP_PC_NATIVE=0` leaves them out. The first start after the update compiles their pipelines.
+
+### The small F9 panel
+
+* **It is a thin strip now, and says more**: frames a second, those with generated ones, the frame time, the 1% low, how busy and how warm the graphics card is, the processor, the card's memory and the game's. (After Tequila 0.8.0.) `panel_small_detail` off leaves out the frame time, the 1% low and the memory. The large panel says how warm the card is, too.
+
+### Card memory
+
+* **Scenery is fast again sooner after the card was full.** Windows then puts textures into the PC's ordinary memory and leaves them there. Rum brings them back, but one block at a time, and only while nothing else was being tidied up: on a full card that was seldom.
+  In the log of a stream drawing the scenery cost up to three times as much afterwards, for two and a half minutes. Now three blocks go at a time, and they go first. It also starts when only Task Manager's counter shows that memory lies outside (after Darner). Not yet measured in the game.
+* **Rum keeps to what really fits on the card while OBS streams.** Windows' figure is too high then. In the log of a stream of 58 minutes it offered 6.4 GB, but from about 5.8 GB on it put 200 to 600 MB of the game's into ordinary memory without saying so, and
+  the card took about 1.3 ms longer for each 100 MB of that. Rum now learns the true figure from Windows' own counter and stays 64 MB below: far textures get coarser first, then the pool of what is streamed gets smaller, but not below 2.5 GB for this. When the stream is over it tries more again, slowly.
+  Only with a graphics memory limit set, as in `Stream Live`. `LARP_CARD_FITS=0` turns it off. In a play of 31 minutes with OBS recording (not streaming) it held 29.9 real frames on average, never under 25, and Windows put 16 MB away at the most; the stream before had 28.2, 17.8 and 605. OBS had less to do in that one, so a stream has yet to show it.
+* **Memory the card still had open could not go back to Windows**, and the log had an error for each time (601 in that stream, a few blocks of 2 MB in all). Whoever got it next found old contents in it where new memory is empty. It is made empty now.
+* **A limit for the card's memory no longer makes textures come and go.** The pool of what is streamed followed the player's limit, and lost up to 1.9 GB with room still left on the card. It follows what Windows gives now; the limit still makes far textures coarser.
+* **Buffers for loading go back after a rush** (after tequila-3070). They only went when nothing was loaded at all, and up to 224 MB of ordinary memory stayed taken.
+* **Indirect light keeps its history at the lowest setting**, and glaring points can be held back before Ray Reconstruction (`LARP_RR_GLINTS=1`, off by default).
+* **More memory is kept ready for a while after it ran out once.** The shapes the game streams in get their memory from a store of 32 MB that a thread fills ahead. In the log of a stream of two and a half hours that store ran dry in clusters while driving, by 8 to 70 pieces within ten
+  seconds, and whoever needed one made it on the spot: one frame of 72 ms had 35 ms of that in it. Now, once it has run dry, 96 MB are kept ready for 30 seconds, and then 32 again. The first of such a cluster still waits. The far longer frames (up to 1.5 s) while the upscaler is
+  changed in the middle of a game stay: everything is made anew there.
+
+### Fewer crashes, and programs made before they are needed
+
+* **A crash about 12 seconds after the start.** The game sometimes asks for memory before it has set that memory up, and stopped itself. It waits for it now. (Vodka Continued counted it on 28 of 1013 PCs that sent a report. Never seen on ours.)
+* **A crash in mission scripts** when a list is missing: it reads as empty now.
+* **The game no longer ends itself after a few very slow frames.** That stop is meant for its makers' debugger. `LARP_TITLE_BREAKS=0` brings it and the first one back.
+* **F10 survives empty texts**, which its page for keys has when mouse and keyboard are off.
+* **Some pipelines the game makes only during play are made before it** (`LARP_PC_PIPELINES_KIN=0` leaves them out). Each can hold a frame up for 0.05 to 0.7 s, by the notes of whoever found it. Of the 35 that our PC had met during play so far, 17 would have been ready. The first
+  start has 4676 more to compile, about 5 %.
+* **Cube pictures with no number of mip levels in their file** are streamed with all six sides.
+
+### Long sessions
+
+* **Rum no longer runs out of short addresses.** The game's programs name data by an address below 2 GiB, and there is room for 1 GiB of them. The data of each frame took new ones all the time and gave none back. In our logs of three plays of over an
+  hour they were gone after 9, 53 and 66 minutes. From then on data was copied again and again, and a copy could stay old, which can show as wrong light or colours. That data has one address for all of it now, free ones are joined, and copies are kept up to date.
+  In 11 minutes in the city the count stayed the same from beginning to end, where it rose all the time before. Whether this is what made the end of long streams slow is not known. `LARP_SHORT_FRAMES=0`, `LARP_SHORT_JOIN=0` and `LARP_COPIES_FOLLOW=0` bring the old ways back.
+
+### To try: loading threads first
+
+* **`LARP_LOADERS_FIRST=1` in `env.ini` lets the threads that load textures and memory go first.** It is off. The game's own threads spin while they wait, and one that loads can stand aside for up to 90 ms while a frame waits for it. A test with more busy threads than
+  processors has the slowest waits down from 72 to 5 ms. On a Ryzen 7 9700X (16 threads) no frame in the city was faster, and in two runs of three the card held some 200 MB more. It may help on processors with few threads.
+
+### Measured and not built
+
+* **Pictures that share memory.** Coroq saves card memory where the game draws pictures in turn in the same place. Measured in the city here: 975 MB of pictures lie in 952 MB of the game's memory, so there are about 23 MB to win, at the risk of coloured stains. What lies over another and
+  is unused goes back to the card already (324 MB in that stream).
+
+### Whose work
+
+* The loading threads that go first are by Marc Mas, from tequila-3070, jestermaxxer's fork (5789e9a6; GPL-3.0-or-later).
+* The short addresses for long sessions are by Lumice, from Warp (82038774, 5c1a7ff8, 55e59e07; GPL-3.0-or-later).
+* The crash guards are by trustno1-coder (Darner 94172d25ee, e9f9f3601c, 973d06ffa8), the first two by way of Vodka Continued 1.1.3 and Sanjxz. F10, the pipelines and the cube pictures are from Vodka Continued: ClemEsBot1 (02cf4ede, found by YourDevil54), akswfwq (pull request 630) and Sinkleberg (627). All GPL-3.0-or-later.
+* The idea of looking at both is from Coroq 1.5.1 by InternalEXE (GPL-3.0-or-later; its changelog read, none of its code taken).
+
+### What it has beyond Fidelity on Hustler 5
+
+* A limit for graphics memory: far textures get coarser near it, and the pool of streamed things gets smaller while the card is over-full. Room is made before the game would stop itself.
+* Unused and idle pictures give their memory back, and mostly empty memory heaps are emptied and given back.
+* Neural rendering, sharp textures under DLSS and while driving fast, raw reflections.
+* Achievements with a pop-up and a chime.
+* Presets for cards of 6 and 8 GB, with and without OBS.
+
+Whose work each of these is: [CREDITS.md](CREDITS.md).
