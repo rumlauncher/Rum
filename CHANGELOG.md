@@ -3,22 +3,25 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
-## Rum v0.0.2 - December 28, 2026
-
-**Rum can be set up in RecompLauncher.** The game runs as in v0.0.1: `hustler_game.dll` is the same file, so nothing is compiled anew.
-
-* **`recomplauncher.json`** is in the download. RecompLauncher asks once for your copy of the game and for CoinToss's Hustler release v1.0.0, unpacked. Rum may not hold that release's files, so you still
-  download it yourself. Setup takes what it needs from it and makes `bin\hustler.exe`. Play then opens Rum, and Play there starts the game.
-* **`Rum.exe --prepare --game=<folder> --hustler=<folder>`** does the same without a window, for whoever wants it in a script.
-* **Installed that way, saves, settings and caches lie in `recompdata` in Rum's folder**, so RecompLauncher's backups hold them. It begins with new saves: those of a Rum you already have stay in
-  `%LOCALAPPDATA%\Hustler`. Without RecompLauncher everything stays where it was.
-* **One download for every processor with AVX2.** The one for Ryzen 9000 alone is gone, so that no launcher picks it for a PC it cannot run on.
-
 ## Rum v0.0.1 - December 28, 2026
 
 **The first release.**
 
 New since the last test build: fewer long frames while driving fast. Tested for 31 minutes with OBS recording: 29.9 real frames a second on average. The one stream so far, with the build before, had long stretches under 30; whether this one is better there is not known yet.
+
+### Setting it up
+
+**All you bring is your own copy of the game.** The launcher gets the rest and says at every step what to do next.
+
+* **Three steps on the page Play**: choose your game, download the other files, press Play. The card and the large button always are the next step, and each says in plain words what it needs.
+* **`Download`** gets [CoinToss's Hustler v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB) from its page on GitHub, compares its SHA-256 with the one in the launcher, puts
+  `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss` into `bin` and deletes the rest. What broke off goes on where it was. A file that is there already stays as it is.
+* **In RecompLauncher** you choose your copy of the game and tick the download.
+* **`SETUP.cmd`** downloads them, too. `Rum.exe --get` does only that, `Rum.exe --prepare --game=<folder> --download` everything.
+* **Visual C++ runtime missing?** The launcher opens Microsoft's download.
+* **Installed by RecompLauncher, saves, settings and caches lie in `recompdata` in Rum's folder**, so RecompLauncher's backups hold them. It begins with new saves: those of a Rum you already have stay in
+  `%LOCALAPPDATA%\Hustler`. Without RecompLauncher everything stays where it was.
+* **One download** for every processor with AVX2.
 
 ### The new look
 

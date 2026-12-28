@@ -10,18 +10,20 @@
       "role": "game",
       "formats": [{ "type": "folder" }],
       "check": { "file": "game_scarlett_master.exe" }
-    },
-    {
-      "id": "hustler",
-      "label": "CoinToss's Hustler release v1.0.0, unpacked",
-      "help": "Rum does not include its files. Download it from codyrainy-bit/hustler-by-cointoss on GitHub (about 680 MB) and choose the unpacked folder.",
-      "role": "other",
-      "formats": [{ "type": "folder" }]
     }
   ],
   "prepare": {
     "program": ["Rum.exe"],
-    "args": ["--prepare", "--game={input:game}", "--hustler={input:hustler}"],
+    "args": ["--prepare", "--game={input:game}"],
+    "options": [
+      {
+        "id": "hustler",
+        "label": "Download the other files Rum needs (644 MB)",
+        "note": "From CoinToss's Hustler v1.0.0 on GitHub. Its checksum is compared, and only what Rum needs is kept.",
+        "required": true,
+        "args": ["--download"]
+      }
+    ],
     "label": "The game's PC program, made from your copy",
     "done": ["{install}/bin/hustler.exe", "{install}/bin/render.pack"]
   },

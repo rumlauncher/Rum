@@ -58,32 +58,31 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
   Without it the game does not start, and says so.
 * A processor with AVX2, and Windows' page file switched on.
 * The Visual C++ 2015-2022 runtime (x64).
-* From CoinToss's release: `render.pack` (every shader of the game, finished for the PC), `render.pipelines`, and the folders `D3D12`, `streamline` and `dlss`.
-* For XeSS frame generation: `libxess_fg.dll` and `libxell.dll` of Intel's in `bin\xess`. This project's packages have them; who builds from the source takes them
-  from `bin` of [Intel's XeSS SDK](https://github.com/intel/xess).
+* An internet connection for the setup: Rum downloads the rest itself, 644 MB, and needs 2 GB free on its drive for that.
+* For XeSS frame generation: `libxess_fg.dll` and `libxell.dll` of Intel's in `bin\xess`. They are not in the download: take them from `bin` of [Intel's XeSS SDK](https://github.com/intel/xess).
 * For Ray Reconstruction: `nvngx_dlssd.dll`. If you play Fidelity with it, it is in Fidelity's `bin\dlss`.
 
 ---
 
 ## Setup
 
-1. Download [CoinToss's release v1.0.0](https://github.com/codyrainy-bit/hustler-by-cointoss/releases/tag/v1.0.0) and unpack it into a new folder beside your Fidelity
-   folder, not into it. Any of its three packages will do: the next step replaces what differs between them.
-2. Download `Fidelity-Hustler` from [this project's releases](https://git.gtahub.st/808squigg/Fidelity/releases). Copy what is in its folder `Fidelity-Hustler` to where
-   CoinToss's `START.cmd` is, and replace the files with the same names.
-3. Download `Rum-v0.0.2.zip` from the releases of this page. Copy what is in it to the same folder, and replace the files with the same names.
-4. Start `Rum.exe`, the launcher. It takes the copy of the game that a Fidelity beside this folder plays with, or you choose yours on the page Game;
-   `Play` makes `bin\hustler.exe` from it and starts the game. `SETUP.cmd` does the same without a window, and `START.cmd` starts the game from then on.
+All you bring is your own copy of the game. The launcher says at every step what to do next.
 
-**With RecompLauncher**: it asks for your copy of the game and for CoinToss's release (step 1, unpacked), and does the rest. Saves, settings and caches then lie in
+1. **Unpack Rum.** Download `Rum-v0.0.1.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
+3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
+4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
+   checksum and puts what is needed into `bin`: `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss`. If the connection breaks off, press `Download` again: it goes on where it was.
+5. **Press `Play`.** Rum makes `bin\hustler.exe` from your copy and starts the game.
+
+`SETUP.cmd` does the same without a window, and `START.cmd` starts the game from then on. If you have CoinToss's release already, you can copy those five from its `bin` yourself instead of step 4.
+
+**With RecompLauncher**: it asks for your copy of the game and for your leave to download the other files, and does the rest. Saves, settings and caches then lie in
 `recompdata` in Rum's folder.
-
-For Ray Reconstruction the launcher copies `nvngx_dlssd.dll` from the `bin\dlss` of a Fidelity beside this folder. If you have it somewhere else, put it into `bin\dlss`
-yourself.
 
 To play what you built yourself, see [Building](#building).
 
-**The first start compiles about 100,000 shaders and takes several minutes**, and so does the first one after a new graphics
+**The first start compiles about 100,000 shaders and takes about 10 minutes** (8.5 on a Ryzen 7800X3D, longer on a slower processor; a window shows how far it is), and so does the first one after a new graphics
 driver. Judge the picture from the second start on: the first one still shows some of Hustler's shaders where Fidelity's belong.
 
 ### Coming from Fidelity
@@ -195,7 +194,7 @@ What is not in F10 is a switch in `env.ini` beside `START.cmd`: [docs/SWITCHES.m
 ## Building
 
 1. Get this repository into a folder of its own.
-2. From the `bin` of [CoinToss's release](https://github.com/codyrainy-bit/hustler-by-cointoss/releases/tag/v1.0.0) copy `render.pack`, `render.pipelines`, `D3D12`,
+2. From the `bin` of [CoinToss's release](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) copy `render.pack`, `render.pipelines`, `D3D12`,
    `streamline` and `dlss` into this folder's `bin` (and `winmm.dll` for frame generation on an RTX 30 card).
 3. Start `BUILD.cmd`. It needs [Rust](https://rustup.rs) and Visual Studio's C++ build tools. Then go on with the launcher, as above.
 

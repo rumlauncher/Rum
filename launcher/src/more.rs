@@ -560,7 +560,7 @@ pub fn pc(cache: &Path) -> Pc {
         let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into())).join("System32");
         p.runtime = ["vcruntime140.dll", "vcruntime140_1.dll"].iter().all(|name| system.join(name).is_file());
         // (The folder may not be there yet: its drive is what counts.)
-        p.disk_free_gb = cache.ancestors().find(|dir| dir.is_dir()).and_then(disk_free).unwrap_or(0.0);
+        p.disk_free_gb = cache.ancestors().find(|dir| dir.is_dir()).and_then(free_bytes).map_or(0.0, |free| free as f64 / 1_073_741_824.0);
     }
     #[cfg(not(windows))]
     let _ = cache;
@@ -594,13 +594,13 @@ fn reg_dword(path: &str, value: &str) -> Option<u32> {
 }
 
 #[cfg(windows)]
-fn disk_free(root: &Path) -> Option<f64> {
+pub fn free_bytes(root: &Path) -> Option<u64> {
     use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
     use windows::core::HSTRING;
     let mut free = 0u64;
     // SAFETY: an out value.
     unsafe { GetDiskFreeSpaceExW(&HSTRING::from(root.as_os_str()), Some(&mut free), None, None).ok()? };
-    Some(free as f64 / 1_073_741_824.0)
+    Some(free)
 }
 
 // ---- the saves and the caches -------------------------------------------------------------------------------------

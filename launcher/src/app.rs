@@ -490,7 +490,7 @@ impl App {
             l.find_game();
             l.go_on();
         }
-        let page = l.first_page();
+        let page = 0;
         Self {
             l,
             page,
@@ -1030,8 +1030,8 @@ impl App {
         match stop {
             Stop::ResetPage => Some(Act::ResetPage(self.page)),
             Stop::Hero => {
-                let usable = self.l.ready().is_ok() && !self.l.playing;
-                usable.then_some(Act::Activate(self.hero_items()[part.min(1)]))
+                let (item, _, usable) = self.main_button();
+                (usable && (part > 0 || self.l.ready().is_ok())).then_some(Act::Activate(if part > 0 { item } else { self.hero_items()[0] }))
             }
             Stop::Row(Line::ResetAll) => Some(Act::ResetAll),
             Stop::Row(Line::Item(it)) => match self.l.row(it).control {
@@ -1280,8 +1280,7 @@ impl App {
         let said = name.right().max(credits.right());
         // Play, always at hand at the right.
         let play_left = {
-            let usable = self.l.ready().is_ok() && !self.l.playing;
-            let item = self.l.play_item();
+            let (item, word, usable) = self.main_button();
             let bh = 42.0;
             let w = 150.0;
             let x1 = bar.right() - 20.0;
@@ -1292,7 +1291,7 @@ impl App {
                 let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && usable, 22.0);
                 let down = resp.is_pointer_button_down_on() && usable;
                 let ink = theme::play_face(p, r, hot, down, usable);
-                let word = theme::text(p, r.center().x + 11.0, r.center().y, Align::Center, "Play", theme::T_LG + 3.0, true, ink);
+                let word = theme::text(p, r.center().x + 11.0, r.center().y, Align::Center, word, theme::T_LG + 3.0, true, ink);
                 theme::play_mark(p, pos2(word.left() - 16.0, r.center().y), 14.0, ink);
                 if resp.hovered() {
                     let row = self.l.row(item);
@@ -1373,6 +1372,9 @@ impl App {
         }
         if let Some(trouble) = &self.l.trouble {
             return Some((trouble.clone(), Tone::Fixed));
+        }
+        if let Some(step) = self.l.next_step() {
+            return Some((step.head.to_owned(), Tone::Fixed));
         }
         if let Err(e) = self.l.ready() {
             return Some((crate::launcher::capital(&e), Tone::Fixed));
@@ -1665,22 +1667,32 @@ impl App {
         if self.l.play_item() == Item::PlayS { [Item::PlayX, Item::PlayS] } else { [Item::PlayS, Item::PlayX] }
     }
 
+    /// What the large button does now, its word, and whether it can be pressed: the next step before the first start, else Play.
+    fn main_button(&self) -> (Item, &'static str, bool) {
+        match self.l.next_step() {
+            Some(step) => (step.item, step.button, self.l.job.is_none() && !self.l.playing),
+            None => (self.l.play_item(), "Play", self.l.ready().is_ok() && !self.l.playing),
+        }
+    }
+
     /// PLAY's start card: the state, Play (a primary button, for the console of the preset in use) and the other
     /// console (a secondary one).
     fn hero(&mut self, ui: &mut Ui, p: &Painter, r: Rect, view: Rect, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
         let ready = self.l.ready();
+        let step = self.l.next_step();
         let running = self.l.playing;
         let doing = self.l.doing().filter(|_| !running);
         let usable = ready.is_ok() && !running;
+        let (main, word, main_usable) = self.main_button();
         // Glass, with an edge of the accent while Play would start it.
-        theme::chamfer(p, r, CUT_BANNER, col(CARD, 0.55), if usable { col(ACCENT, ACCENT_EDGE) } else { white(BORDER) });
+        theme::chamfer(p, r, CUT_BANNER, col(CARD, 0.55), if main_usable { col(ACCENT, ACCENT_EDGE) } else { white(BORDER) });
         // The tile: the accent's play mark on a field.
         let tile = Rect::from_min_size(pos2(r.left() + 24.0, r.center().y - 26.0), vec2(52.0, 52.0));
         p.rect_filled(tile, theme::LEAF, col(FIELD, 1.0));
         p.rect_stroke(tile, theme::LEAF, Stroke::new(1.0, white(BORDER)), StrokeKind::Inside);
         let busy = running || doing.is_some();
-        let tone = if busy { SUCCESS } else if usable && self.l.trouble.is_none() { ACCENT } else { WARNING };
+        let tone = if busy { SUCCESS } else if main_usable && self.l.trouble.is_none() { ACCENT } else { WARNING };
         if busy {
             p.rect_stroke(Rect::from_center_size(tile.center(), vec2(18.0, 18.0)), CornerRadius::ZERO, Stroke::new(2.0, col(tone, 1.0)), StrokeKind::Inside);
         } else {
@@ -1693,8 +1705,13 @@ impl App {
             ("One moment".to_owned(), format!("{doing}."), ink(FG_SECONDARY))
         } else if let Some(trouble) = &self.l.trouble {
             ("Not ready yet".to_owned(), trouble.clone(), col(WARNING, 1.0))
+        } else if let Some(step) = &step {
+            (step.head.to_owned(), step.says.clone(), ink(FG_SECONDARY))
         } else {
             match &ready {
+                Ok(_) if !self.l.paths.exe.is_file() => {
+                    ("Step 3 of 3: press Play".to_owned(), "The first start takes 10 minutes or more. That is normal.".to_owned(), ink(FG_SECONDARY))
+                }
                 Ok(_) => {
                     let preset = (0..crate::presets::PRESETS.len()).find(|&i| self.l.preset_in_use(i)).map_or("your own settings".to_owned(), |i| format!("preset {}", crate::presets::PRESETS[i].name));
                     ("Ready to play".to_owned(), format!("Series {}, {preset}.", if self.l.series_s { 'S' } else { 'X' }), ink(FG_SECONDARY))
@@ -1707,17 +1724,21 @@ impl App {
         // The buttons, from the right: Play, then the other console.
         let bh = 40.0;
         let by = r.center().y - bh * 0.5;
-        let play_w = 16.0 + 14.0 + 8.0 + theme::measure(p, "Play", T_BASE, true) + 22.0;
-        let [other, play] = self.hero_items();
+        let play_w = 16.0 + 14.0 + 8.0 + theme::measure(p, word, T_BASE, true) + 22.0;
+        let other = self.hero_items()[0];
         let s_label = if other == Item::PlayS { "Series S" } else { "Series X" };
         let s_w = theme::measure(p, s_label, T_BASE, true) + 16.0 + 12.0 + 8.0 + 18.0;
         let play_r = Rect::from_min_size(pos2(r.right() - 24.0 - play_w, by), vec2(play_w, bh));
         let s_r = Rect::from_min_size(pos2(play_r.left() - 10.0 - s_w, by), vec2(s_w, bh));
-        for (br, item) in [(play_r, play), (s_r, other)] {
+        for (br, item) in [(play_r, main), (s_r, other)] {
             let second = item == other;
+            // (Before the first start there is one thing to do.)
+            if second && step.is_some() {
+                continue;
+            }
             let id = Id::unique(("play", second));
             let Some(resp) = self.hit(ui, Some(Target::Play(second)), br, view, id, Sense::click()) else { continue };
-            let can = usable;
+            let can = if second { usable } else { main_usable };
             let resp = if can { resp.on_hover_cursor(CursorIcon::PointingHand) } else { resp.on_hover_cursor(CursorIcon::NotAllowed) };
             let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && can, 22.0);
             let down = resp.is_pointer_button_down_on() && can;
@@ -1727,20 +1748,20 @@ impl App {
                 theme::text(p, br.left() + 16.0 + 12.0 + 8.0, br.center().y, Align::Min, s_label, T_BASE, true, ink);
             } else {
                 theme::play_mark(p, pos2(br.left() + 16.0 + 6.0, br.center().y), 12.0, ink);
-                theme::text(p, br.left() + 16.0 + 14.0 + 8.0, br.center().y, Align::Min, "Play", T_BASE, true, ink);
+                theme::text(p, br.left() + 16.0 + 14.0 + 8.0, br.center().y, Align::Min, word, T_BASE, true, ink);
             }
             if resp.hovered() {
                 let row = self.l.row(item);
-                let text = if usable { row.about } else { format!("{}\n\n{}", row.about, row.effect) };
+                let text = if can { row.about } else { format!("{}\n\n{}", row.about, row.effect) };
                 self.want_tip(id.with("tip"), text, br, TIP_DELAY);
             }
-            if resp.clicked() && usable {
+            if resp.clicked() && can {
                 acts.push(Act::Activate(item));
             }
         }
-        self.mark(p, Stop::Hero, vec![s_r, play_r], false);
+        self.mark(p, Stop::Hero, vec![if step.is_some() { play_r } else { s_r }, play_r], false);
         // (Why it cannot start may take more than a line.)
-        let room = s_r.left() - 20.0 - tx;
+        let room = if step.is_some() { play_r.left() } else { s_r.left() } - 20.0 - tx;
         let text = theme::wrapped_to(p, &sub, T_SM, sub_ink, room, 17.0, 4);
         let top = r.center().y - (text.size().y + 24.0) * 0.5;
         theme::text(p, tx, top + 10.0, Align::Min, &theme::fit(p, &head, T_LG, true, room), T_LG, true, white(FG));

@@ -84,6 +84,9 @@ fn listed(names: &[&str]) -> String {
     }
 }
 
+/// Microsoft's own address for its Visual C++ runtime.
+const RUNTIME: &str = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
+
 impl Launcher {
     // ---- where things are ------------------------------------------------------------------------------------
 
@@ -398,6 +401,8 @@ impl Launcher {
                 });
                 [("Switches in env.ini", rows(0..set))].into_iter().chain(own()).chain(engine).chain([("More switches", rows(set..self.switch_rows.len()))]).collect()
             }
+            // (Until Play works: the two things it takes, first.)
+            "PLAY" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
             "THIS PC" => vec![("This PC", (0..9).map(Item::Pc).collect())],
             "RUNS" => vec![("Last runs", (0..self.runs.len()).map(|i| Item::Run(n16(i))).collect())],
             _ => own().collect(),
@@ -612,7 +617,12 @@ impl Launcher {
             },
             Item::Pc(_) => {
                 self.look_at_pc();
-                self.set_note("This PC read again.", Tone::Dim);
+                let there = self.pc.as_ref().is_none_or(|pc| pc.runtime) || self.paths.bin.join("vcruntime140.dll").is_file();
+                if !there && self.open(std::path::Path::new(RUNTIME)) {
+                    self.set_note("Run vc_redist.x64.exe when your browser has it, then come back and press Play.", Tone::Now);
+                } else {
+                    self.set_note("This PC read again.", Tone::Dim);
+                }
             }
             Item::CacheOpen => match self.cache_dir() {
                 Some(d) if d.is_dir() => {
@@ -1168,7 +1178,7 @@ impl Launcher {
                         (
                             "Visual C++ runtime",
                             if there { "Installed".to_owned() } else { "Missing".to_owned() },
-                            if there { "Microsoft's, which the game's program is loaded with.".into() } else { "Install Microsoft's Visual C++ 2015-2022 Redistributable (x64), then Refresh.".into() },
+                            if there { "Microsoft's, which the game's program is loaded with.".into() } else { "Get it opens Microsoft's download. Run it, then come back.".into() },
                             !there,
                         )
                     }
@@ -1183,7 +1193,7 @@ impl Launcher {
                 if i != 7 {
                     return row(label.to_owned(), Control::Info, value, "This PC as the launcher found it at its start.".into(), effect, tone, fixed);
                 }
-                action(label, "Refresh", value, "vcruntime140.dll and vcruntime140_1.dll in Windows' own folder. Refresh looks at the whole page again.", effect, tone, fixed)
+                action(label, if fixed { "Get it" } else { "Refresh" }, value, "vcruntime140.dll and vcruntime140_1.dll in Windows' own folder. Refresh looks at the whole page again.", effect, tone, fixed)
             }
             Item::CacheOpen => action(
                 "The cache",
@@ -1646,6 +1656,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// From an empty folder: the game, the download, Play. The start card's button is always the next thing to do.
+    #[test]
+    fn the_launcher_leads_to_the_first_start() {
+        let root = package("steps");
+        let game = playable(&root);
+        let bin = root.join("bin");
+        for gone in [root.join("game-dir.txt"), bin.join("render.pack"), bin.join("D3D12").join("D3D12Core.dll")] {
+            std::fs::remove_file(gone).unwrap();
+        }
+        let mut l = launcher(&root);
+        l.look_at_library();
+        let button = |l: &Launcher| l.next_step().map(|step| (step.button, step.item));
+        assert_eq!(button(&l), Some(("Choose", Item::Program)));
+        assert_eq!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
+        l.test_pick = Some(game.join(crate::launcher::PROGRAM));
+        l.activate(Item::Program);
+        assert_eq!(button(&l), Some(("Download", Item::Runtime)));
+        l.spawned.clear();
+        l.activate(Item::Runtime);
+        assert!(l.spawned.len() == 1 && l.spawned[0].contains(&format!("--get --root {}", root.display())) && l.spawned[0].ends_with("get.log"), "{:?}", l.spawned);
+        // It broke off: the reason stands there, and the button still offers it.
+        write(&root.join("launcher-data").join("get.log"), "progress 0.10 71 of 644 MB downloaded\ncurl: (6) no host\nThe download stopped.\n");
+        l.job_ended(Job::Get, 1);
+        assert_eq!((l.trouble.as_deref(), button(&l)), (Some("The download stopped."), Some(("Download", Item::Runtime))));
+        // It is there: nothing stands before Play, and the game's program is made at once.
+        playable(&root);
+        l.spawned.clear();
+        l.download();
+        l.job_ended(Job::Get, 0);
+        assert!(l.next_step().is_none() && l.ready().is_ok() && l.trouble.is_none(), "{:?}", l.ready());
+        assert!(l.spawned.iter().any(|s| s.contains("pc-program")), "{:?}", l.spawned);
+        assert_ne!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The first start, with programs that do nothing but end: what each of them would have written is written here.
     #[test]
     fn a_first_start_goes_step_by_step() {
@@ -1661,7 +1706,7 @@ mod tests {
         }
         let mut l = launcher(&root);
         l.no_spawn = false;
-        assert!(l.first_page() == 0 && l.ready().is_ok(), "{:?}", l.ready());
+        assert!(l.next_step().is_none() && l.ready().is_ok(), "{:?}", l.ready());
         // What there is has no mark of ours: it is taken as it is if it is not older than its builder. Then the first start's
         // part is done alone. Nothing may be written before that.
         l.set_note("", crate::launcher::Tone::Dim);

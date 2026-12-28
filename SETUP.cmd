@@ -9,11 +9,15 @@ set "MISSING=hustler_builder.exe"
 if not exist "%HERE%bin\%MISSING%" goto unbuilt
 set "MISSING=hustler_game.dll"
 if not exist "%HERE%bin\%MISSING%" goto unbuilt
-rem From CoinToss's release of Hustler.
+rem From CoinToss's release of Hustler: Rum downloads it (644 MB), compares its checksum and puts what it needs into bin.
+if exist "%HERE%bin\render.pack" if exist "%HERE%bin\D3D12\D3D12Core.dll" goto here
+echo Downloading the other files from CoinToss's Hustler on GitHub, 644 MB...
+"%HERE%Rum.exe" --get --root "%HERE%." | findstr /v "^$"
 set "MISSING=render.pack"
 if not exist "%HERE%bin\%MISSING%" goto alone
 set "MISSING=D3D12\D3D12Core.dll"
 if not exist "%HERE%bin\%MISSING%" goto alone
+:here
 if not exist "%HERE%game-dir.txt" goto ask
 set /p "GAME="<"%HERE%game-dir.txt"
 if not exist "%GAME%\game_scarlett_master.exe" goto ask
@@ -56,6 +60,6 @@ pause
 exit /b 1
 
 :alone
-echo bin\%MISSING% is missing: it comes from the release of Hustler. README.md has the steps, under "Setup".
+echo The download did not finish. Start SETUP.cmd again: it goes on where it was.
 pause
 exit /b 1

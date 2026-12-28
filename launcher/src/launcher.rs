@@ -560,6 +560,8 @@ pub fn capital(text: &str) -> String {
 /// What the game's programs do for the launcher when nobody plays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Job {
+    /// Hustler's files are downloaded into bin ([`crate::prepare`]).
+    Get,
     /// The game's PC program is made from the player's copy.
     Make,
     /// What a first start takes over and writes down is done, and no more.
@@ -574,6 +576,14 @@ pub enum Then {
     Play { series_s: bool },
     Compile,
     TakeOver(PathBuf),
+}
+
+/// What the player has to do before Play works: what the start card says, and its button.
+pub struct Step {
+    pub head: &'static str,
+    pub says: String,
+    pub button: &'static str,
+    pub item: Item,
 }
 
 /// What ended.
@@ -753,9 +763,66 @@ impl Launcher {
         if self.series_s { Item::PlayS } else { Item::PlayX }
     }
 
-    /// The page to open at: PLAY, or GAME while one of the program's files or the game is still missing.
-    pub fn first_page(&self) -> usize {
-        if self.missing().is_some() || self.game().is_err() { page("GAME") } else { 0 }
+    /// Whether Hustler's files are what is missing: the launcher downloads those.
+    fn to_get(&self) -> bool {
+        let named = self.env_value("LARP_PC_RENDER_PACK").is_some();
+        let part = |file: &str| crate::prepare::PARTS.iter().any(|part| file.starts_with(&format!("bin\\{part}")));
+        self.missing().is_some_and(|why| part(&why) && !(named && why.contains("render.pack"))) || self.missing().is_none() && self.wanting().is_some_and(|(file, _)| part(file))
+    }
+
+    /// What stands before the first start, one thing after another. None: Play works, or nothing here can help.
+    pub fn next_step(&self) -> Option<Step> {
+        if self.processor().is_some() {
+            return None;
+        }
+        if self.game().is_err() {
+            return Some(Step {
+                head: "Step 1 of 3: choose your game",
+                says: "Press Choose and pick your game file.".into(),
+                button: "Choose",
+                item: Item::Program,
+            });
+        }
+        if self.missing().is_some() && self.to_get() {
+            return Some(Step {
+                head: "Step 2 of 3: download the other files",
+                says: "Press Download. Rum gets them for you (644 MB).".into(),
+                button: "Download",
+                item: Item::Runtime,
+            });
+        }
+        if self.pc.as_ref().is_some_and(|pc| !pc.runtime) && !self.paths.bin.join("vcruntime140.dll").is_file() {
+            return Some(Step {
+                head: "One thing for Windows",
+                says: "Microsoft's Visual C++ runtime is missing. Press Get it, run what your browser downloads, then press Play.".into(),
+                button: "Get it",
+                item: Item::Pc(7),
+            });
+        }
+        None
+    }
+
+    /// Hustler's files are downloaded, by a second process of the launcher's.
+    pub(crate) fn download(&mut self) {
+        if !self.writable() {
+            return;
+        }
+        if self.job.is_some() {
+            self.set_note("One moment: something is being done already.", Tone::Fixed);
+            return;
+        }
+        let program = std::env::current_exe().unwrap_or_else(|_| self.paths.root.join("Rum.exe"));
+        let args = vec!["--get".into(), "--root".into(), self.paths.root.display().to_string()];
+        self.trouble = None;
+        match self.spawn(&sys::Start { program, args, env: Vec::new(), log: self.data_dir().join("get.log") }, Ended::Job(Job::Get)) {
+            Ok(process) => {
+                self.job = Some((Job::Get, process));
+                self.progress = None;
+                self.set_note("Downloading. You can leave this window open and do something else.", Tone::Now);
+            }
+            Err(_) if self.no_spawn => {}
+            Err(e) => self.fails(format!("The download could not be started: {e}")),
+        }
     }
 
     /// The files again (they may have been changed by hand).
@@ -813,6 +880,7 @@ impl Launcher {
     /// What is done for the game now, if anything is.
     pub fn doing(&self) -> Option<String> {
         Some(match self.job?.0 {
+            Job::Get => format!("Step 2 of 3: {}", self.progress.as_ref().map_or("the download begins", |(_, far)| far)),
             Job::Make => "The game's PC program is made from your copy of the game".into(),
             Job::Settle => "Your saves, settings and keys are looked for; a window may ask about them".into(),
             Job::Compile => format!("Everything is compiled{}", self.progress.as_ref().map_or(String::new(), |(_, far)| format!(": {far}"))),
@@ -850,7 +918,7 @@ impl Launcher {
         let pack = self.pack();
         let core = self.paths.bin.join("D3D12").join("D3D12Core.dll");
         let (_, what) = [(pack, "render.pack"), (core, "D3D12\\D3D12Core.dll")].into_iter().find(|(path, _)| !path.is_file())?;
-        Some(format!("bin\\{what} is missing: CoinToss's release has it (README.md)"))
+        Some(format!("bin\\{what} is missing: press Download"))
     }
 
     /// ... and what only some settings need: the file, and what it is for.
@@ -1086,6 +1154,8 @@ impl Launcher {
         let own = self.data_dir();
         let mut start = sys::Start { program: self.paths.exe.clone(), args: Vec::new(), env: Vec::new(), log: own.join("settle.log") };
         let (doing, what) = match job {
+            // (It needs no game: [`Self::download`].)
+            Job::Get => return false,
             Job::Make => {
                 start.program = self.paths.builder.clone();
                 // (The name is that of CoinToss's own SETUP.cmd: the same program comes of it. The library says which version it is.)
@@ -1215,11 +1285,18 @@ impl Launcher {
                 self.reload();
             }
         }
-        if let Some((Job::Compile, _)) = self.job {
-            if self.progress.as_ref().is_none_or(|(at, _)| at.elapsed() >= Duration::from_secs(1)) {
+        let due = self.progress.as_ref().is_none_or(|(at, _)| at.elapsed() >= Duration::from_secs(1));
+        match self.job {
+            Some((Job::Compile, _)) if due => {
                 let far = how_far(&more::end_of(&self.paths.compile_log, 32 << 10)).unwrap_or_else(|| "looking for what is missing".into());
                 self.progress = Some((Instant::now(), far));
             }
+            Some((Job::Get, _)) if due => {
+                let log = more::end_of(&self.data_dir().join("get.log"), 4 << 10);
+                let far = log.lines().rev().find_map(|line| line.strip_prefix("progress ")?.split_once(' ')).map_or("the download begins", |(_, far)| far);
+                self.progress = Some((Instant::now(), far.to_owned()));
+            }
+            _ => {}
         }
     }
 
@@ -1240,6 +1317,17 @@ impl Launcher {
     pub(crate) fn job_ended(&mut self, job: Job, code: u32) {
         self.job = None;
         match job {
+            Job::Get => {
+                self.progress = None;
+                let log = more::end_of(&self.data_dir().join("get.log"), 4 << 10);
+                if code == 0 && self.missing().is_none() {
+                    self.set_note("The files are in place.", Tone::Now);
+                    self.go_on();
+                    return;
+                }
+                let why = log.lines().rev().map(str::trim).find(|line| !line.is_empty() && !line.starts_with("progress ")).map(str::to_owned);
+                self.fails(why.unwrap_or_else(|| "The download ended too early. Press Download again: it goes on where it was.".into()));
+            }
             Job::Make => {
                 let log = more::end_of(&self.data_dir().join("make.log"), 16 << 10);
                 if code == 0 && self.paths.exe.is_file() {
@@ -1637,8 +1725,8 @@ impl Launcher {
         }
         let start = read_game(&self.paths.game_file).map(PathBuf::from);
         let Some(program) = self.pick(false, "The game's program", start.as_deref()) else { return };
-        let Some(folder) = program.parent().filter(|_| file_name(&program).eq_ignore_ascii_case(PROGRAM)) else {
-            self.set_note(format!("{} is not the game's program ({PROGRAM}).", file_name(&program)), Tone::Fixed);
+        let Some(folder) = program.parent().filter(|folder| folder.join(PROGRAM).is_file()) else {
+            self.set_note(format!("That is not your game's folder: {PROGRAM} is not in it."), Tone::Fixed);
             return;
         };
         if self.write_game(folder) {
@@ -1771,6 +1859,7 @@ impl Launcher {
     pub fn activate(&mut self, item: Item) {
         match item {
             Item::Program => self.browse_program(),
+            Item::Runtime if self.to_get() => self.download(),
             // The folder it goes in.
             Item::Runtime => {
                 if !self.writable() {
@@ -1836,7 +1925,7 @@ impl Launcher {
                 let (value, fixed, effect) = match (game, read_game(&self.paths.game_file)) {
                     (Ok(folder), _) if incomplete => (short(&file_name(&folder), 40), false, format!("Not a whole copy: {OFTEN_MISSING} is missing.")),
                     (Ok(folder), _) => (short(&file_name(&folder), 40), false, short(&folder.display().to_string(), 70)),
-                    (Err(_), None) => ("Not chosen".to_owned(), true, format!("Choose {PROGRAM} in your copy of the game.")),
+                    (Err(_), None) => ("Not chosen".to_owned(), true, "Choose your game file.".into()),
                     (Err(why), _) => ("Not found".to_owned(), true, capital(&why)),
                 };
                 let without = if incomplete { " Without the file that is missing the game ends a few seconds after its title: take it from a whole copy." } else { "" };
@@ -1854,15 +1943,16 @@ impl Launcher {
                 let missing = self.missing();
                 let wanting = self.wanting();
                 let effect = match (&missing, wanting) {
+                    (Some(_), _) if self.to_get() => "Not downloaded yet.".into(),
                     (Some(why), _) => format!("{}.", capital(why)),
                     (None, Some((file, what))) => format!("{file} is missing: no {what} without it."),
                     (None, None) => "Ready: every file is in place.".into(),
                 };
                 let fixed = missing.is_some();
                 action(
-                    "The program's files",
-                    "Open bin",
-                    "What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (from the bin folder of CoinToss's release of Hustler), and xess for XeSS frame generation (this version's own). hustler.exe is made from your copy of the game.".into(),
+                    "The other files",
+                    if self.to_get() { "Download" } else { "Open bin" },
+                    "What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (Download gets them from CoinToss's release of Hustler on GitHub, 644 MB, and compares its checksum), and xess for XeSS frame generation (this version's own). hustler.exe is made from your copy of the game.".into(),
                     effect,
                     if fixed || wanting.is_some() { Tone::Fixed } else { Tone::Now },
                     fixed,

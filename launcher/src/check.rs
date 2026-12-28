@@ -107,7 +107,6 @@ impl App {
         let act = |app: &mut App, a: Act| app.apply(vec![a], ctx, now);
         let test = self.l.paths.root.parent().map(Path::to_owned).unwrap_or_default();
         rec.same("ready", &format!("{:?}", self.l.ready()), &format!("{:?}", Ok::<_, String>(test.join("game"))));
-        rec.same("the page at the start", PAGES[self.l.first_page()].name, "PLAY");
 
         // 1. Every row of every page: each of its values, then back to its default.
         for (pi, page) in PAGES.iter().enumerate() {
@@ -291,7 +290,7 @@ impl App {
         let pack = self.l.paths.bin.join("render.pack");
         let away = pack.with_extension("away");
         let _ = std::fs::rename(&pack, &away);
-        rec.holds(&format!("... without render.pack: {:?}", self.status()), self.status().is_some_and(|s| s.0.contains("render.pack")));
+        rec.holds(&format!("... without render.pack: {:?}", self.status()), self.status().is_some_and(|s| s.0.contains("Step 2")));
         let _ = std::fs::rename(&away, &pack);
         if let Some(playing) = self.l.title_dir().map(|dir| dir.join("playing")) {
             let held = more::held(&playing);

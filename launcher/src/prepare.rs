@@ -2,16 +2,31 @@
 //! RecompLauncher (`recomplauncher.json`). It copies what this package may not hold from the player's Hustler release and
 //! makes bin\hustler.exe from the player's copy of the game. It prints what RecompLauncher reads: `progress <0..1> <what>`,
 //! `wrong-input <id> <why>`, and why it failed as the last line.
+//!
+//! `Rum --get`: the launcher's own download of those files ([`get`]), as a program of its own so that the window stays free.
+//! `--prepare --download` does that first, too (RecompLauncher passes it on when the player has ticked it).
 
+use std::io::Write;
+use std::os::windows::fs::OpenOptionsExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::Duration;
 
 use crate::launcher::{PROGRAM, Paths, resolve_game};
 use crate::{more, sys};
 
 /// What is needed of Hustler's release: a file of its `bin`, or a folder there. The first two have to be there.
-const PARTS: [&str; 5] = ["render.pack", "D3D12", "render.pipelines", "streamline", "dlss"];
+pub const PARTS: [&str; 5] = ["render.pack", "D3D12", "render.pipelines", "streamline", "dlss"];
 const NEEDED: [&str; 2] = ["render.pack", r"D3D12\D3D12Core.dll"];
+
+/// Where they come from: CoinToss's own release on GitHub, its size and its SHA-256 as GitHub says it.
+const FROM: &str = "https://github.com/codyrainy1/hustler-by-cointoss/releases/download/v1.0.0/hustler-by-cointoss-avx2.zip";
+const SIZE: u64 = 675_580_172;
+const SHA256: &str = "662caa699d75d9871f93dc970776c170d1ae6034d136503060fdb843e0950581";
+/// What the download and what is unpacked of it take together, with some room.
+const ROOM: u64 = 2 << 30;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Why it cannot go on, and whose fault it is: an input's id, or nobody's.
 type Failed = (Option<&'static str>, String);
@@ -23,31 +38,124 @@ fn hustler_bin(chosen: &Path) -> Option<PathBuf> {
 }
 
 /// Copies a file or a folder. A file that is there is left as it is: nothing of the player's is written over. Each is whole or not there.
-fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+/// `take`: it is moved (from the same drive), so that it does not take its room twice.
+fn copy(from: &Path, to: &Path, take: bool) -> std::io::Result<()> {
     if from.is_dir() {
         std::fs::create_dir_all(to)?;
         for entry in std::fs::read_dir(from)? {
             let entry = entry?;
-            copy(&entry.path(), &to.join(entry.file_name()))?;
+            copy(&entry.path(), &to.join(entry.file_name()), take)?;
         }
         return Ok(());
     }
     if to.exists() {
         return Ok(());
     }
+    if take {
+        return std::fs::rename(from, to);
+    }
     let new = PathBuf::from(format!("{}.new", to.display()));
     std::fs::copy(from, &new).and_then(|_| std::fs::rename(&new, to)).inspect_err(|_| drop(std::fs::remove_file(&new)))
 }
 
-fn prepare(paths: &Paths, game: &str, hustler: Option<&str>) -> Result<(), Failed> {
+/// A program of Windows' own, without a window.
+fn windows(name: &str) -> Command {
+    let folder = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let mut command = Command::new(folder.join("System32").join(name));
+    command.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
+/// A file's SHA-256 (certutil: its answer is in the language of Windows, the sum stands on a line of its own).
+fn sum(file: &Path) -> Option<String> {
+    let said = windows("certutil.exe").arg("-hashfile").arg(file).arg("SHA256").output().ok()?;
+    let lines = String::from_utf8_lossy(&said.stdout).into_owned();
+    lines.lines().map(|l| l.replace(' ', "").trim().to_ascii_lowercase()).find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Hustler's files, downloaded, compared and put into bin. What was downloaded before it broke off is gone on with.
+fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> {
+    let folder = paths.root.join("launcher-data").join("download");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("{} could not be made: {e}", folder.display()))?;
+    // (Two at once would write into one file. Windows lets go of it when this ends, however it does.)
+    let lock = std::fs::OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).open(folder.join("lock"));
+    let _lock = lock.map_err(|_| "It is being downloaded already. Wait a moment, then try again.".to_owned())?;
+    let zip = folder.join("hustler.zip");
+    let have = || std::fs::metadata(&zip).map_or(0, |m| m.len());
+    if more::free_bytes(&paths.root).is_some_and(|free| free + have() < ROOM) {
+        return Err("There is not enough room: Rum's drive needs 2 GB free for this.".into());
+    }
+    if have() > size {
+        let _ = std::fs::remove_file(&zip);
+    }
+    if have() < size {
+        let mut curl = windows("curl.exe");
+        curl.args(["--location", "--fail", "--silent", "--show-error", "--retry", "5", "--connect-timeout", "20", "--continue-at", "-", "--output"]);
+        let mut curl = curl.arg(&zip).arg(url).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("Windows' curl.exe could not be started: {e}"))?;
+        let mut said = None;
+        let ended = loop {
+            let percent = have() * 100 / size;
+            if said.replace(percent) != Some(percent) {
+                println!("progress {:.2} {} of {} MB downloaded", 0.9 * percent as f64 / 100.0, have() >> 20, size >> 20);
+                let _ = std::io::stdout().flush();
+            }
+            match curl.try_wait() {
+                Ok(None) => std::thread::sleep(Duration::from_millis(500)),
+                Ok(Some(ended)) => break ended.success(),
+                Err(_) => break false,
+            }
+        };
+        if !ended {
+            return Err("The download stopped. Check your internet connection and press Download again: it goes on where it was.".into());
+        }
+    }
+    println!("progress 0.91 The download is checked");
+    if sum(&zip).as_deref() != Some(sha256) {
+        let _ = std::fs::remove_file(&zip);
+        return Err("The download is not the file it should be, so it was deleted. Press Download again.".into());
+    }
+    println!("progress 0.93 The files are unpacked");
+    let new = folder.join("new");
+    let _ = std::fs::remove_dir_all(&new);
+    std::fs::create_dir_all(&new).map_err(|e| format!("{} could not be made: {e}", new.display()))?;
+    // (`m`: without the files' times. A drive in exFAT refuses that zip's, of 1980, and tar calls each a failure.)
+    let unpacked = windows("tar.exe").arg("-xmf").arg(&zip).arg("-C").arg(&new).args(PARTS.map(|part| format!("bin/{part}"))).status();
+    if !unpacked.is_ok_and(|code| code.success()) {
+        return Err("The download could not be unpacked. Is there 2 GB free on Rum's drive?".into());
+    }
+    for part in PARTS {
+        copy(&new.join("bin").join(part), &paths.bin.join(part), true).map_err(|e| format!("{part} could not be put into bin: {e}"))?;
+    }
+    let _ = std::fs::remove_dir_all(&new);
+    let _ = std::fs::remove_file(&zip);
+    println!("progress 1 Ready");
+    Ok(())
+}
+
+/// [`get`] as a program: its exit code. Why it failed is the last line.
+pub fn run_get(paths: &Paths) -> i32 {
+    match get(paths, FROM, SIZE, SHA256) {
+        Ok(()) => 0,
+        Err(why) => {
+            println!("{why}");
+            1
+        }
+    }
+}
+
+fn prepare(paths: &Paths, game: &str, hustler: Option<&str>, download: bool) -> Result<(), Failed> {
     let nobody = |why: String| (None, why);
     let game = resolve_game(game).map_err(|_| (Some("game"), format!("There is no {PROGRAM} in that folder. Choose the folder of your copy that has it.")))?;
-    if !NEEDED.iter().all(|file| paths.bin.join(file).is_file()) {
+    let here = || NEEDED.iter().all(|file| paths.bin.join(file).is_file());
+    if !here() && download {
+        get(paths, FROM, SIZE, SHA256).map_err(nobody)?;
+    }
+    if !here() {
         let why = "There is no bin\\render.pack in that folder. Unpack CoinToss's Hustler release v1.0.0 and choose its folder.";
         let from = hustler.and_then(|dir| hustler_bin(Path::new(dir))).ok_or((Some("hustler"), why.to_owned()))?;
         for (i, part) in PARTS.iter().enumerate().filter(|(_, part)| from.join(part).exists()) {
             println!("progress {:.2} Copying {part}", 0.1 + 0.15 * i as f32);
-            copy(&from.join(part), &paths.bin.join(part)).map_err(|e| nobody(format!("{part} could not be copied: {e}")))?;
+            copy(&from.join(part), &paths.bin.join(part), false).map_err(|e| nobody(format!("{part} could not be copied: {e}")))?;
         }
     }
     std::fs::write(&paths.game_file, sys::to_console(&format!("{}\r\n", game.display()))).map_err(|e| nobody(format!("game-dir.txt could not be written: {e}")))?;
@@ -74,7 +182,7 @@ fn prepare(paths: &Paths, game: &str, hustler: Option<&str>) -> Result<(), Faile
 /// The whole step: its exit code.
 pub fn run(paths: &Paths, args: &[String]) -> i32 {
     let value = |name: &str| args.iter().find_map(|a| a.strip_prefix(name)).filter(|v| !v.is_empty());
-    match prepare(paths, value("--game=").unwrap_or_default(), value("--hustler=")) {
+    match prepare(paths, value("--game=").unwrap_or_default(), value("--hustler="), args.iter().any(|a| a == "--download")) {
         Ok(()) => 0,
         Err((input, why)) => {
             match input {
@@ -90,6 +198,39 @@ pub fn run(paths: &Paths, args: &[String]) -> i32 {
 mod tests {
     use super::*;
 
+    /// A download from a file beside it: broken off, wrong, and right. What is there already stays as it is.
+    #[test]
+    fn a_download_goes_on_is_compared_and_lands_in_bin() {
+        let root = std::env::temp_dir().join(format!("rum-get-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let from = root.join("from");
+        for (part, text) in [("render.pack", "pack"), ("render.pipelines", "list"), (r"D3D12\D3D12Core.dll", "core"), (r"dlss\nvngx_dlss.dll", "theirs"), (r"streamline\sl.interposer.dll", "sl"), ("hustler.exe", "not wanted")] {
+            let file = from.join("bin").join(part);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        }
+        let zip = root.join("release.zip");
+        assert!(windows("tar.exe").args(["-a", "-cf"]).arg(&zip).arg("-C").arg(&from).arg("bin").status().unwrap().success());
+        let (bytes, right) = (std::fs::read(&zip).unwrap(), sum(&zip).unwrap());
+        let paths = Paths::find(Some(root.join("rum")));
+        std::fs::create_dir_all(paths.bin.join("dlss")).unwrap();
+        std::fs::write(paths.bin.join("dlss").join("nvngx_dlss.dll"), "mine").unwrap();
+        let (url, size) = (format!("file:///{}", zip.display().to_string().replace('\\', "/")), bytes.len() as u64);
+        let half = paths.root.join("launcher-data").join("download").join("hustler.zip");
+        // Not what it should be: it goes, and bin stays as it was.
+        assert!(get(&paths, &url, size, &"0".repeat(64)).unwrap_err().contains("deleted"));
+        assert!(!half.exists() && !paths.bin.join("render.pack").exists());
+        // Nothing to be had.
+        assert!(get(&paths, "file:///Z:/nowhere/rum.zip", size, &right).unwrap_err().contains("stopped"));
+        // Broken off half way: it goes on.
+        std::fs::write(&half, &bytes[..bytes.len() / 2]).unwrap();
+        get(&paths, &url, size, &right).unwrap();
+        let read = |file: &str| std::fs::read_to_string(paths.bin.join(file)).unwrap_or_default();
+        assert_eq!((read("render.pack"), read(r"D3D12\D3D12Core.dll"), read(r"dlss\nvngx_dlss.dll")), ("pack".into(), "core".into(), "mine".into()));
+        assert!(!half.exists() && !paths.bin.join("hustler.exe").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn it_takes_hustlers_files_and_says_which_folder_is_wrong() {
         let dir = std::env::temp_dir().join(format!("rum-prepare-{}", std::process::id()));
@@ -100,7 +241,7 @@ mod tests {
         }
         let paths = Paths::find(Some(root.clone()));
         let text = |p: &Path| p.display().to_string();
-        let run = |game: &Path, hustler: &Path| prepare(&paths, &text(game), Some(&text(hustler))).unwrap_err().0;
+        let run = |game: &Path, hustler: &Path| prepare(&paths, &text(game), Some(&text(hustler)), false).unwrap_err().0;
         assert_eq!(run(&game, &hustler), Some("game"));
         std::fs::write(game.join(PROGRAM), "x").unwrap();
         std::fs::write(theirs.join("render.pack"), "pack").unwrap();
@@ -121,7 +262,7 @@ mod tests {
         std::fs::create_dir_all(root.join("launcher-data")).unwrap();
         let marks = [&paths.exe, &game.join(PROGRAM), &paths.builder].map(|f| more::mark_of(f).unwrap()).join(" ");
         std::fs::write(root.join("launcher-data").join("prepared.txt"), marks).unwrap();
-        assert!(prepare(&paths, &text(&game), None).is_ok());
+        assert!(prepare(&paths, &text(&game), None, false).is_ok());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

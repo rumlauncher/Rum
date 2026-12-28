@@ -37,6 +37,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     let mut root = value("--root").map(PathBuf::from);
+    if args.iter().any(|a| a == "--get") {
+        std::process::exit(prepare::run_get(&launcher::Paths::find(root)));
+    }
     if args.iter().any(|a| a == "--prepare") {
         std::process::exit(prepare::run(&launcher::Paths::find(root), &args));
     }
