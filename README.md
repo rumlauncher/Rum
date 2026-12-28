@@ -66,7 +66,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 ## Setup
 
-All you bring is your own copy of the game. The launcher says at every step what to do next.
+All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
 1. **Unpack Rum.** Download `Rum-v0.0.1.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
