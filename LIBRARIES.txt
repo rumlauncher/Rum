@@ -1,4 +1,4 @@
-The libraries compiled into Rum, and their licences. Rum itself: LICENSE (GPL-3.0). Whose work it stands on: CREDITS.md.
+The libraries compiled into RUM, and their licences. RUM itself: LICENSE (GPL-3.0). Whose work it stands on: CREDITS.md.
 
 ====================================================================================================
 accesskit 0.25.2 (MIT OR Apache-2.0)

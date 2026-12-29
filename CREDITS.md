@@ -1,6 +1,6 @@
 # Credits
 
-Rum is put together by **the Rum project**, with code written by Claude (Anthropic). Almost everything in it was made by the people below. This page says whose
+RUM is put together by **the RUM project**, with code written by Claude (Anthropic). Almost everything in it was made by the people below. This page says whose
 work it is, what was taken, and from where. The license is theirs too: [GPL-3.0-or-later](LICENSE).
 
 If your name is missing or something is wrong, say so and it will be put right.
@@ -11,7 +11,7 @@ Each stands on the one below it.
 
 | Project | By | What it is here |
 |---|---|---|
-| [Fidelity on Hustler](https://git.gtahub.pk/808squigg/Fidelity) (branch `Hustler`, tag `hustler-5`, 776afa64) | **808squigg**, with commits by **trustno1-coder** (4), **codyrainy-bit** (4) and **r3d** (1) | What Rum is a fork of: the picture, Ray Reconstruction, ultrawide, controllers, F10 menu, launcher |
+| [Fidelity on Hustler](https://git.gtahub.pk/808squigg/Fidelity) (branch `Hustler`, tag `hustler-5`, 776afa64) | **808squigg**, with commits by **trustno1-coder** (4), **codyrainy-bit** (4) and **r3d** (1) | What RUM is a fork of: the picture, Ray Reconstruction, ultrawide, controllers, F10 menu, launcher |
 | [Hustler by CoinToss](https://github.com/codyrainy-bit/hustler-by-cointoss) | **CoinToss** (codyrainy-bit) | The build of Hustler that Fidelity starts from: DLSS, HDR, Reflex, frame generation, F10 settings |
 | Hustler d137 | **CoinTosser** | The PC version of the game's program: renderer, system, sound, input. All credit for Hustler is theirs |
 | Skodar FrameGen | **skodar** | Frame generation, and the copy of Hustler's source |
@@ -20,9 +20,9 @@ Each stands on the one below it.
 | larp (commit 1c2a608) | **CNF** | The first of them |
 | [VIctory](https://github.com/Marvisak/VIctory) | **Marvisak** and contributors | The compatibility layer larp began from |
 
-## What Rum itself took
+## What RUM itself took
 
-| In Rum | From | By |
+| In RUM | From | By |
 |---|---|---|
 | 71 programs written anew for the card (`shaders/native`), and how they are let in (`render/native.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `shaders/native` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
 | What the small F9 panel says, and that it is one thin row (`panels/figures.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `minibar.rs` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
@@ -63,7 +63,7 @@ Each stands on the one below it.
 | The indirect light keeps its history at its lowest setting (`shaders/fidelity/34fb51b8a0312e82.compute.hlsl`) | Mandy (git.gtahub.pk/Mandy/Mandy) 873a2e5d (GPL-3.0-or-later) | **OreoFR** |
 | Single glaring points held to the light around them before Ray Reconstruction (`shaders/rr_glints.hlsl`, `render/rr/guides.rs`) | Nerr (git.gtahub.pk/Nerr/larp-nerr) 2cb070bb (GPL-3.0-or-later) | **beefsugar** |
 
-Rum's own: unused images give their memory back, idle images go to ordinary memory, the code that empties heaps, reading achievements from the game's own
+RUM's own: unused images give their memory back, idle images go to ordinary memory, the code that empties heaps, reading achievements from the game's own
 table, the launcher's layout and art, and the profiles.
 
 Read for ideas or compared with, nothing taken: Longshot (MagicBeanDev), hustler-amd, Coroq (InternalEXE), RUVODKA, SHI8, larp-lnx-xsp, Optimum, ApexVI and Visix.
@@ -116,4 +116,4 @@ Its people are in [its own credits](https://github.com/ACDevkit/Kerosene/blob/HE
 
 ---
 
-There are no game files here. Rum is not affiliated with or endorsed by Rockstar Games, Take-Two, or any project named above.
+There are no game files here. RUM is not affiliated with or endorsed by Rockstar Games, Take-Two, or any project named above.

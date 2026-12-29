@@ -3,7 +3,7 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
-## Rum v0.0.4 - December 28, 2026
+## RUM v0.0.4 - December 28, 2026
 
 Seven repairs from other forks, against crashes, standstills and a missing world. There is no new look and there are no new settings.
 
@@ -18,17 +18,17 @@ The cases these repairs are for did not come up in that play, so for them there 
 * **No standstill when the engine runs out of jobs**: with its pool empty, all workers could wait for each other until the game ended. Now there are 16,384 more. The log says when they were needed. Off: `LARP_SPARE_JOBS=0`. (Mandy.)
 * **Explosions ask for no more particles than a graphics card may be given.** (Mandy.)
 
-Left out: Mandy's texture budgets that grow only once the world is there. Rum's never grow while the game loads.
+Left out: Mandy's texture budgets that grow only once the world is there. RUM's never grow while the game loads.
 
-Left out: Fidelity's repair of light trails behind cars. It mends the long memory of "Steady Indirect Light", which Rum does not have.
+Left out: Fidelity's repair of light trails behind cars. It mends the long memory of "Steady Indirect Light", which RUM does not have.
 
-## Rum v0.0.3 - December 28, 2026
+## RUM v0.0.3 - December 28, 2026
 
 **The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. v0.0.2 is still there as an older test build.
 
 If you have v0.0.1 of December 28 you miss nothing. Coming from v0.0.2, everything below under v0.0.1 is new in the setup.
 
-## Rum v0.0.1 - December 28, 2026
+## RUM v0.0.1 - December 28, 2026
 
 **The first release.**
 
@@ -44,7 +44,7 @@ New since the last test build: fewer long frames while driving fast. Tested for 
 * **In RecompLauncher** you choose your copy of the game and tick the download.
 * **`SETUP.cmd`** downloads them, too. `Rum.exe --get` does only that, `Rum.exe --prepare --game=<folder> --download` everything.
 * **Visual C++ runtime missing?** The launcher opens Microsoft's download.
-* **Installed by RecompLauncher, saves, settings and caches lie in `recompdata` in Rum's folder**, so RecompLauncher's backups hold them. It begins with new saves: those of a Rum you already have stay in
+* **Installed by RecompLauncher, saves, settings and caches lie in `recompdata` in RUM's folder**, so RecompLauncher's backups hold them. It begins with new saves: those of a RUM you already have stay in
   `%LOCALAPPDATA%\Hustler`. Without RecompLauncher everything stays where it was.
 * **One download** for every processor with AVX2.
 
@@ -69,10 +69,10 @@ New since the last test build: fewer long frames while driving fast. Tested for 
 
 ### Card memory
 
-* **Scenery is fast again sooner after the card was full.** Windows then puts textures into the PC's ordinary memory and leaves them there. Rum brings them back, but one block at a time, and only while nothing else was being tidied up: on a full card that was seldom.
+* **Scenery is fast again sooner after the card was full.** Windows then puts textures into the PC's ordinary memory and leaves them there. RUM brings them back, but one block at a time, and only while nothing else was being tidied up: on a full card that was seldom.
   In the log of a stream drawing the scenery cost up to three times as much afterwards, for two and a half minutes. Now three blocks go at a time, and they go first. It also starts when only Task Manager's counter shows that memory lies outside (after Darner). Not yet measured in the game.
-* **Rum keeps to what really fits on the card while OBS streams.** Windows' figure is too high then. In the log of a stream of 58 minutes it offered 6.4 GB, but from about 5.8 GB on it put 200 to 600 MB of the game's into ordinary memory without saying so, and
-  the card took about 1.3 ms longer for each 100 MB of that. Rum now learns the true figure from Windows' own counter and stays 64 MB below: far textures get coarser first, then the pool of what is streamed gets smaller, but not below 2.5 GB for this. When the stream is over it tries more again, slowly.
+* **RUM keeps to what really fits on the card while OBS streams.** Windows' figure is too high then. In the log of a stream of 58 minutes it offered 6.4 GB, but from about 5.8 GB on it put 200 to 600 MB of the game's into ordinary memory without saying so, and
+  the card took about 1.3 ms longer for each 100 MB of that. RUM now learns the true figure from Windows' own counter and stays 64 MB below: far textures get coarser first, then the pool of what is streamed gets smaller, but not below 2.5 GB for this. When the stream is over it tries more again, slowly.
   Only with a graphics memory limit set, as in `Stream Live`. `LARP_CARD_FITS=0` turns it off. In a play of 31 minutes with OBS recording (not streaming) it held 29.9 real frames on average, never under 25, and Windows put 16 MB away at the most; the stream before had 28.2, 17.8 and 605. OBS had less to do in that one, so a stream has yet to show it.
 * **Memory the card still had open could not go back to Windows**, and the log had an error for each time (601 in that stream, a few blocks of 2 MB in all). Whoever got it next found old contents in it where new memory is empty. It is made empty now.
 * **A limit for the card's memory no longer makes textures come and go.** The pool of what is streamed followed the player's limit, and lost up to 1.9 GB with room still left on the card. It follows what Windows gives now; the limit still makes far textures coarser.
@@ -94,7 +94,7 @@ New since the last test build: fewer long frames while driving fast. Tested for 
 
 ### Long sessions
 
-* **Rum no longer runs out of short addresses.** The game's programs name data by an address below 2 GiB, and there is room for 1 GiB of them. The data of each frame took new ones all the time and gave none back. In our logs of three plays of over an
+* **RUM no longer runs out of short addresses.** The game's programs name data by an address below 2 GiB, and there is room for 1 GiB of them. The data of each frame took new ones all the time and gave none back. In our logs of three plays of over an
   hour they were gone after 9, 53 and 66 minutes. From then on data was copied again and again, and a copy could stay old, which can show as wrong light or colours. That data has one address for all of it now, free ones are joined, and copies are kept up to date.
   In 11 minutes in the city the count stayed the same from beginning to end, where it rose all the time before. Whether this is what made the end of long streams slow is not known. `LARP_SHORT_FRAMES=0`, `LARP_SHORT_JOIN=0` and `LARP_COPIES_FOLLOW=0` bring the old ways back.
 

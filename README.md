@@ -1,13 +1,33 @@
-<p align="center"><img src="docs/rum.png" width="900" alt="Rum"></p>
+<p align="center"><img src="docs/rum.png" width="900" alt="RUM"></p>
 
-<h3 align="center">A PC compatibility layer for cards of 8 GB, made to look good and stay smooth on a stream.</h3>
+<h3 align="center">Your own copy of the console game, running on Windows. Made for graphics cards of 8 GB, and for playing and streaming on one PC.</h3>
 
----
+<p align="center">
+<a href="https://github.com/rumlauncher/Rum/releases/latest"><b>Download</b></a> ·
+<a href="#setup"><b>Setup</b></a> ·
+<a href="https://youtu.be/ZrpTBwtLeG4"><b>Setup video</b></a> ·
+<a href="https://youtu.be/IkR_4h0JN7U"><b>Every page explained</b></a> ·
+<a href="https://rumlauncher.github.io"><b>Website</b></a> ·
+<a href="https://ko-fi.com/rumlauncher"><b>Ko-fi</b></a>
+</p>
 
-### WHAT IT IS
+> [!IMPORTANT]
+> Official downloads are only on [github.com/rumlauncher](https://github.com/rumlauncher) and RecompLauncher. Other projects named RUM are not connected to us.
 
-A build for playing and streaming on one PC with a graphics card of 8 GB. The goal is 60 real frames a second with ray tracing, also with OBS
-running. It is about half way: 30 real frames on the PC it is made on.
+<p align="center"><img src="docs/launcher.png" width="760" alt="The RUM launcher on its Play page"></p>
+
+### AT A GLANCE
+
+| | |
+|---|---|
+| **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
+| **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. |
+| **How fast** | 29.9 real frames a second on average in 14 minutes of play with a limit of 30, and 26.9 in the worst ten seconds. With frame generation the screen shows about twice that. (v0.0.4, RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction, without OBS.) |
+| **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
+| **Setup** | Unpack it, choose your copy of the game, press `Download`, press `Play`. The first start makes the shaders, about 10 minutes. |
+| **Your PC** | Windows 11 24H2 or newer, a ray tracing card with Resizable BAR on (RTX 30, RX 6000 or newer), a processor with AVX2. [The whole list](#what-you-need) |
+
+So far it is tested on one PC. **Does it run on yours? [Tell us](https://github.com/rumlauncher/Rum/issues), good or bad.** A star helps others find it.
 
 ### WHAT IS DIFFERENT
 
@@ -19,7 +39,7 @@ running. It is about half way: 30 real frames on the PC it is made on.
 
 ### WHOSE WORK IT STANDS ON
 
-Rum is Fidelity on Hustler 5 (776afa64), by 808squigg, changed since December 25, 2026. It stands on Hustler (CoinTosser, CoinToss, skodar), VODKA (skuza),
+RUM is Fidelity on Hustler 5 (776afa64), by 808squigg, changed since December 25, 2026. It stands on Hustler (CoinTosser, CoinToss, skodar), VODKA (skuza),
 LarpCity, larp (CNF) and VIctory (Marvisak), and takes from Vodka Continued (ClemEsBot1), Darner (TrustNo1, Baphomet), SHADDER (shadder6), larp-more-better,
 Yotikz (Kosko4578), Tequila (recompdev), Anachronic (LITH), larp-more-better-6gb (IffyChan) and Vilocity (Voidopcode).
 **Everybody by name: [CREDITS.md](CREDITS.md).** What each release changes: [CHANGELOG.md](CHANGELOG.md).
@@ -43,7 +63,7 @@ for settings.
 
 Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be installed side by side.
 
-**What you need**
+#### What you need
 
 | | Series X (the full picture) | Series S (lighter) |
 |---|---|---|
@@ -58,7 +78,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
   Without it the game does not start, and says so.
 * A processor with AVX2, and Windows' page file switched on.
 * The Visual C++ 2015-2022 runtime (x64).
-* An internet connection for the setup: Rum downloads the rest itself, 644 MB, and needs 2 GB free on its drive for that.
+* An internet connection for the setup: RUM downloads the rest itself, 644 MB, and needs 2 GB free on its drive for that.
 * For XeSS frame generation: `libxess_fg.dll` and `libxell.dll` of Intel's in `bin\xess`. They are not in the download: take them from `bin` of [Intel's XeSS SDK](https://github.com/intel/xess).
 * For Ray Reconstruction: `nvngx_dlssd.dll`. If you play Fidelity with it, it is in Fidelity's `bin\dlss`.
 
@@ -68,17 +88,17 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack Rum.** Download `Rum-v0.0.4.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+1. **Unpack RUM.** Download `Rum-v0.0.4.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
 3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
    checksum and puts what is needed into `bin`: `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss`. If the connection breaks off, press `Download` again: it goes on where it was.
-5. **Press `Play`.** Rum makes `bin\hustler.exe` from your copy and starts the game.
+5. **Press `Play`.** RUM makes `bin\hustler.exe` from your copy and starts the game.
 
 `SETUP.cmd` does the same without a window, and `START.cmd` starts the game from then on. If you have CoinToss's release already, you can copy those five from its `bin` yourself instead of step 4.
 
 **With RecompLauncher**: it asks for your copy of the game and for your leave to download the other files, and does the rest. Saves, settings and caches then lie in
-`recompdata` in Rum's folder.
+`recompdata` in RUM's folder.
 
 To play what you built yourself, see [Building](#building).
 
