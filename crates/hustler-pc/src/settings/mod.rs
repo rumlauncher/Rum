@@ -502,7 +502,7 @@ pub(crate) fn figures_look() -> Looks {
 
 /// ... whether they are at the right side, and at the bottom; and whether the small ones say more than how many frames there are.
 pub(crate) fn figures_place() -> [bool; 2] {
-    let corner = look(Target::PanelCorner, 1.0) as u32;
+    let corner = look(Target::PanelCorner, 0.0) as u32;
     [corner & 1 != 0, corner & 2 != 0]
 }
 

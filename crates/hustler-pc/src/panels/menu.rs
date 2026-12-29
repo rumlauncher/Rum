@@ -1,12 +1,14 @@
 //! The player's settings on a panel: where the choice stands, what a key does to it, and how it looks. What comes of a change is not done here:
-//! every key is answered with what is to be done ([`Act`]).
+//! every key is answered with what is to be done ([`Act`]). How it is laid out (pages above, switches and sliders at the right of each line, what there is
+//! to say of an option beside them) is as in Vodka Continued's and Tequila's menus (GPL-3.0-or-later), so that whoever knows those knows this one.
 use std::time::{Duration, Instant};
 
+use super::figures::{Figures, VERSION};
 use super::page::*;
 use super::words::{say, wide};
 
 /// How many lines there are for settings; with more of them the page moves along.
-const LINES: usize = 14;
+const LINES: usize = 12;
 /// A value stands for so long before it counts: whoever goes through many of them means the last one.
 const RESTS: Duration = Duration::from_millis(450);
 
@@ -92,12 +94,51 @@ pub(super) struct Menu {
     asked: Option<Do>,
     /// What there is to say of the last change, and its colour: whether it went wrong.
     said: Option<(String, Colour)>,
+    /// How the game runs meanwhile.
+    figures: Figures,
+}
+
+/// How a value is shown.
+#[derive(PartialEq, Debug)]
+enum Looks {
+    /// On or off.
+    Switch(bool),
+    /// So far along, and what is written beside it.
+    Slider(f32, String),
+    /// One of so many, and which.
+    Pick(usize, usize),
+}
+
+impl Looks {
+    /// Values that are only on and off are a switch, numbers are a slider. `usual`: the first is what it is if the player says nothing, `default (on)`.
+    fn of(of: &[String], at: usize, usual: bool) -> Looks {
+        let pick = Looks::Pick(of.len(), at);
+        let Some(said) = of.get(at) else { return pick };
+        let all = &of[usize::from(usual)..];
+        let shown = if at > 0 || !usual { said } else { said.split_once('(').map_or("", |(_, inner)| inner.trim_end_matches(')')) };
+        let (on, off) = (say("menu.choice.on", "on"), say("menu.choice.off", "off"));
+        if all.len() == 2 && [on, off].iter().all(|word| all.iter().any(|v| v == word)) && (shown == on || shown == off) {
+            return Looks::Switch(shown == on);
+        }
+        let number = |text: &str| text.trim_end_matches('%').trim().parse::<f32>().ok();
+        let numbers: Option<Vec<f32>> = all.iter().map(|text| number(text)).collect();
+        if let (Some(numbers), Some(n)) = (numbers.filter(|all| all.len() > 3 && all.is_sorted()), number(shown)) {
+            let below = numbers.iter().filter(|&&other| other < n).count();
+            return Looks::Slider(below as f32 / (numbers.len() - 1) as f32, shown.to_owned());
+        }
+        pick
+    }
 }
 
 impl Menu {
     pub(super) fn new(leaves: Vec<Leaf>) -> Menu {
         let places = vec![(0, 0); leaves.len()];
-        Menu { leaves, leaf: 0, places, changed: None, listening: false, asked: None, said: None }
+        Menu { leaves, leaf: 0, places, changed: None, listening: false, asked: None, said: None, figures: Figures::default() }
+    }
+
+    /// How the game runs by now.
+    pub(super) fn knows(&mut self, figures: Figures) {
+        self.figures = figures;
     }
 
     /// The settings as they are by now. The player stays where they are.
@@ -262,107 +303,185 @@ impl Menu {
     }
 
     pub(super) fn page(&self) -> Page {
-        const WIDTH: f32 = 64.0;
-        const MARGIN: f32 = 1.2;
-        const INSIDE: f32 = WIDTH - 2.0 * MARGIN;
-        const HIGH: f32 = 1.75;
-        /// Where the values are: from here to the right side.
-        const VALUES: f32 = 34.0;
-        /// Room for what there is to say of an option: three lines.
-        const ABOUT: f32 = 4.2;
+        const WIDTH: f32 = px(1420.0);
+        const MARGIN: f32 = px(26.0);
+        const TOP: f32 = px(76.0);
+        const FOOT: f32 = px(50.0);
+        /// Where the lines end, and what there is to say of them begins.
+        const LINE: f32 = px(944.0);
+        const BESIDE: f32 = MARGIN + LINE + px(30.0);
+        const WIDE: f32 = WIDTH - MARGIN - BESIDE;
+        const EACH: f32 = px(51.0);
         let mut p = Page::wide(WIDTH);
-        let y = p.more(3.0);
-        p.fill([0.0, y], [WIDTH, 3.0], HEAD);
-        let title = say("menu.title", "Settings");
-        let titled = 0.9 * wide(title) + 0.6;
-        p.words([MARGIN, y], [titled, 3.0], title, How::of(TEXT).em(1.45).bold());
+        let y = p.more(TOP);
+        p.fill([0.0, y], [WIDTH, TOP], HEAD);
+        p.marks.push(Mark::Logo { at: [MARGIN, y + px(14.0)], high: px(46.0) });
+        let rate = self.figures.frame.filter(|&ms| ms > 0.0).map(|ms| 1000.0 / ms * self.figures.shown.unwrap_or(1.0));
+        let right = if let Some(rate) = rate {
+            p.words([WIDTH - MARGIN - px(34.0), y + px(8.0)], [px(34.0), px(58.0)], "FPS", How::of(QUIET).em(0.8).at(Side::Right));
+            p.words([WIDTH - MARGIN - px(124.0), y], [px(86.0), px(70.0)], format!("{rate:.0}"), How::of(VALUE).em(1.8).bold().at(Side::Right));
+            px(120.0)
+        } else {
+            0.0
+        };
         // (Some languages have long words: then the names of the pages are smaller, so that all of them are seen.)
-        let widths: Vec<f32> = self.leaves.iter().map(|leaf| 0.62 * wide(leaf.name) + 1.4).collect();
-        let em = ((INSIDE - titled) / widths.iter().sum::<f32>()).min(1.0);
-        let mut x = WIDTH - MARGIN;
-        for (i, (leaf, width)) in self.leaves.iter().zip(&widths).enumerate().rev() {
+        let left = MARGIN + px(46.0) * LOGO + px(18.0);
+        let widths: Vec<f32> = self.leaves.iter().map(|leaf| 0.58 * wide(leaf.name) + 1.5).collect();
+        let em = ((WIDTH - MARGIN - right - left) / widths.iter().sum::<f32>()).min(1.0);
+        let mut x = left;
+        for (i, (leaf, width)) in self.leaves.iter().zip(&widths).enumerate() {
             let width = width * em;
-            x -= width;
             let this = i == self.leaf;
-            let how = How::of(if this { TEXT } else { QUIET }).em(em).at(Side::Middle);
-            p.words([x, y], [width, 3.0], leaf.name, if this { how.bold() } else { how });
             if this {
-                p.fill([x + 0.4, y + 2.86], [width - 0.8, 0.14], ACCENT);
+                p.round([x, y + px(18.0)], [width, px(38.0)], [ACCENT, VALUE], 0.5);
             }
+            let how = How::of(if this { DARK } else { QUIET }).em(em * 0.96).bold().at(Side::Middle);
+            p.words([x, y + px(18.0)], [width, px(38.0)], leaf.name, how);
+            x += width;
         }
-        p.more(0.5);
+        let waves = |i: i32| 0.5 + 0.22 * (i as f32 * 0.31).sin() + 0.16 * (i as f32 * 0.13 + 1.0).sin();
+        p.marks.push(Mark::Graph { at: [0.0, TOP - px(8.0)], size: [WIDTH, px(16.0)], numbers: (0..=240).map(waves).collect(), top: 1.0, lines: vec![], filled: false });
+        let from = p.more(px(24.0)) + px(24.0);
         let (items, (at, top)) = match (self.leaves.get(self.leaf), self.places.get(self.leaf)) {
             (Some(leaf), Some(&place)) => (&leaf.items[..], place),
             _ => (&[][..], (0, 0)),
         };
         for line in 0..LINES {
-            let y = p.more(HIGH);
+            let y = p.more(EACH);
             let Some(item) = items.get(top + line) else { continue };
             let this = top + line == at;
             if this {
-                p.fill([0.5, y], [WIDTH - 1.0, HIGH], CHOSEN);
-                p.fill([0.5, y], [0.22, HIGH], ACCENT);
+                p.round([MARGIN, y], [LINE, EACH], [CHOSEN, SHADE], 0.6);
+                p.round([MARGIN, y + px(6.0)], [px(4.0), EACH - px(12.0)], [ACCENT; 2], 0.1);
+            } else {
+                p.fill([MARGIN, y + EACH - 0.06], [LINE, 0.06], CARD);
             }
-            let label = How::of(if this { TEXT } else { QUIET });
-            p.words([MARGIN, y], [VALUES - 1.4 - MARGIN, HIGH], item.label, if this { label.bold() } else { label });
-            let (value, colour) = match &item.is {
-                _ if this && self.listening => ("press a key or a mouse button".into(), WARN),
-                // (What nobody chose stands back.)
-                Is::One { of, at } => (of.get(*at).cloned().unwrap_or_default(), if *at == 0 { QUIET } else { VALUE }),
-                Is::Key(key) => (key.clone(), VALUE),
-                Is::Does => ("Enter".into(), QUIET),
-                Is::Shown(value) | Is::Fixed { value, .. } => (value.clone(), QUIET),
-            };
-            let room = ([VALUES, y], [WIDTH - MARGIN - 1.5 - VALUES, HIGH]);
-            p.words(room.0, room.1, value, How::of(if this && colour == QUIET { TEXT } else { colour }).at(Side::Right));
-            if this && matches!(item.is, Is::One { .. }) {
-                p.words([VALUES - 1.4, y], [1.2, HIGH], "\u{2039}", How::of(ACCENT).em(1.3).bold());
-                p.words([WIDTH - MARGIN - 1.2, y], [1.2, HIGH], "\u{203a}", How::of(ACCENT).em(1.3).bold().at(Side::Right));
-            }
+            let label = How::of(if this { TEXT } else { QUIET }).em(1.06);
+            p.words([MARGIN + 1.0, y], [LINE - px(350.0), EACH], item.label, if this { label.bold() } else { label });
+            self.value(&mut p, item, this, [MARGIN + LINE - px(316.0), y], [px(300.0), EACH]);
         }
-        // How far along the page is, at its right side.
+        // How far along the page is, beside the lines.
         if items.len() > LINES {
-            let (all, high) = (LINES as f32 * HIGH, items.len() as f32);
-            let from = p.size[1] - all;
-            p.fill([WIDTH - 0.32, from], [0.12, all], LINE);
-            p.fill([WIDTH - 0.32, from + all * top as f32 / high], [0.12, all * LINES as f32 / high], EDGE);
+            let (all, high) = (LINES as f32 * EACH, items.len() as f32);
+            let x = MARGIN + LINE + px(10.0);
+            p.round([x, from], [px(4.0), all], [CARD; 2], 0.12);
+            p.round([x, from + all * top as f32 / high], [px(4.0), all * LINES as f32 / high], [EDGE; 2], 0.12);
         }
-        p.more(0.4);
-        p.rule(MARGIN);
-        p.more(0.35);
-        let y = p.more(ABOUT);
+        p.more(px(18.0));
+        // Beside them: the card's memory, and what there is to say of the option.
+        let mut beside = Page::wide(WIDTH);
+        beside.more(from);
+        if self.figures.card_memory.is_some() {
+            beside.round([BESIDE, from], [WIDE, px(76.0)], [CARD; 2], 0.7);
+            beside.more(px(14.0));
+            self.figures.memory(&mut beside, BESIDE + px(20.0), WIDE - px(40.0), false);
+            beside.size[1] = from + px(92.0);
+        }
+        let (x, inside, y) = (BESIDE + px(20.0), WIDE - px(40.0), beside.size[1]);
         let item = items.get(at);
-        p.words([MARGIN, y], [INSIDE, ABOUT], item.map_or("", |i| &i.about), How::of(TEXT).wrap());
-        let y = p.more(1.5);
-        let when = || item.and_then(|i| i.when).map(|when| (when.to_owned(), QUIET));
-        let said = self.said.clone();
-        if let Some((text, colour)) = said.or_else(when) {
-            p.words([MARGIN, y], [INSIDE, 1.5], text, How::of(colour));
+        beside.round([BESIDE, y], [WIDE, from + LINES as f32 * EACH - y], [CARD; 2], 0.7);
+        beside.more(px(14.0));
+        let y = beside.more(px(54.0));
+        beside.words([x, y], [inside, px(54.0)], item.map_or("", |i| i.label), How::of(TEXT).em(1.24).bold().wrap());
+        let end = from + LINES as f32 * EACH;
+        let y = beside.more(px(8.0)) + px(4.0);
+        beside.words([x, y], [inside, end - px(186.0) - y], item.map_or("", |i| &i.about), How::of(TEXT).em(0.94).wrap());
+        let when = item.and_then(|i| i.when);
+        if let Some((text, colour)) = self.said.clone().or_else(|| when.map(|when| (when.to_owned(), VALUE))) {
+            beside.words([x, end - px(180.0)], [inside, px(92.0)], text, How::of(colour).em(0.94).wrap());
         }
-        p.more(0.3);
-        let y = p.more(2.0);
-        p.fill([0.0, y], [WIDTH, 2.0], HEAD);
-        let all = |keys: &[(&str, &str)]| keys.iter().map(|(key, does)| format!("{key}  {does}")).collect::<Vec<_>>().join("      ");
+        let usual = item.filter(|i| i.usual).and_then(|i| if let Is::One { of, .. } = &i.is { of.first()?.split_once('(').map(|(_, v)| v.trim_end_matches(')').to_owned()) } else { None });
+        for (n, (what, value)) in [("Applies", when.map_or("Now", |_| "See above").to_owned()), ("Default", usual.unwrap_or_default())].into_iter().enumerate() {
+            if item.is_none() || value.is_empty() {
+                continue;
+            }
+            let y = end - px(80.0) + px(30.0) * n as f32;
+            beside.words([x, y], [inside, px(30.0)], what, How::of(QUIET).em(0.94));
+            beside.words([x + 5.0, y], [inside - 5.0, px(30.0)], value, How::of(TEXT).em(0.94).bold().at(Side::Right));
+        }
+        p.marks.extend(beside.marks);
+        let y = p.more(FOOT);
+        p.fill([0.0, y], [WIDTH, FOOT], HEAD);
+        let count = if items.is_empty() { VERSION.to_owned() } else { format!("{VERSION}   {} / {}", at + 1, items.len()) };
+        p.words([MARGIN, y], [px(300.0), FOOT], count, How::of(QUIET).em(0.9));
         let [change, page, close] =
             [("look.foot.select", "Select"), ("look.foot.switch_tab", "Switch tab"), ("look.foot.back", "Back")].map(|(key, ours)| say(key, ours));
-        let keys = match item.map(|i| &i.is) {
-            _ if self.listening => all(&[("Esc", "as it was"), ("Delete", "no key")]),
-            Some(Is::Key(_)) => all(&[("Enter", "another key"), ("Tab", page), ("Esc", close)]),
-            Some(Is::Does) => all(&[("Enter", change), ("Tab", page), ("Esc", close)]),
-            Some(Is::Shown(_)) => all(&[("Tab", page), ("Esc", close)]),
-            _ if item.is_some_and(|i| i.usual) => {
-                let (one, whole) = (say("look.foot.reset_default", "Reset to default"), say("look.foot.reset_all", "Reset all"));
-                all(&[("Left/Right", change), ("X", one), ("F", whole), ("Tab", page), ("Esc", close)])
-            }
-            _ => all(&[("Left/Right", change), ("Tab", page), ("Esc", close)]),
+        let one = say("look.foot.reset_default", "Reset to default");
+        let whole = say("look.foot.reset_all", "Reset all");
+        let keys: &[(&str, &str)] = match item.map(|i| &i.is) {
+            _ if self.listening => &[("Esc", "as it was"), ("Delete", "no key")],
+            Some(Is::Key(_)) => &[("Enter", "another key"), ("Tab", page), ("Esc", close)],
+            Some(Is::Does) => &[("Enter", change), ("Tab", page), ("Esc", close)],
+            Some(Is::Shown(_)) => &[("Tab", page), ("Esc", close)],
+            _ if item.is_some_and(|i| i.usual) => &[("Left/Right", change), ("X", one), ("F", whole), ("Tab", page), ("Esc", close)],
+            _ => &[("Left/Right", change), ("Tab", page), ("Esc", close)],
         };
-        p.words([MARGIN, y], [INSIDE, 2.0], keys, How::of(QUIET).em(0.9));
-        if !items.is_empty() {
-            p.words([MARGIN, y], [INSIDE, 2.0], format!("{} / {}", at + 1, items.len()), How::of(QUIET).em(0.9).at(Side::Right));
+        let mut x = WIDTH - MARGIN;
+        for (key, does) in keys.iter().rev() {
+            let (says, chip) = (0.5 * wide(does) + 0.6, 0.5 * wide(key) + 0.9);
+            x -= says;
+            p.words([x, y], [says + 1.0, FOOT], *does, How::of(QUIET).em(0.9));
+            x -= chip + 0.4;
+            p.round([x, y + px(13.0)], [chip, px(24.0)], [EDGE; 2], 0.35);
+            p.round([x + 0.07, y + px(13.0) + 0.07], [chip - 0.14, px(24.0) - 0.14], [CARD; 2], 0.3);
+            p.words([x, y + px(13.0)], [chip, px(24.0)], *key, How::of(TEXT).em(0.8).bold().at(Side::Middle));
+            x -= 1.2;
         }
         p
     }
+
+    /// What an option is, at the right of its line.
+    fn value(&self, p: &mut Page, item: &Item, this: bool, at: [f32; 2], size: [f32; 2]) {
+        let ([x, y], [width, high]) = (at, size);
+        let plain = |p: &mut Page, text: String, colour: Colour| p.words(at, size, text, How::of(colour).bold().at(Side::Right));
+        let (of, n) = match &item.is {
+            _ if this && self.listening => return plain(p, "press a key or a mouse button".into(), WARN),
+            Is::Key(key) => return plain(p, key.clone(), VALUE),
+            Is::Does => return plain(p, "Enter".into(), if this { TEXT } else { QUIET }),
+            Is::Shown(value) | Is::Fixed { value, .. } => return plain(p, value.clone(), QUIET),
+            Is::One { of, at } => (of, *at),
+        };
+        // (What nobody chose stands back.)
+        let chosen = n > 0 || !item.usual;
+        let usual = |p: &mut Page| if !chosen { p.words(at, [width - px(70.0), high], say("menu.value.default", "default"), How::of(QUIET).em(0.82).at(Side::Right)) };
+        match Looks::of(of, n, item.usual) {
+            Looks::Switch(on) => {
+                let (from, middle) = (x + width - px(54.0), y + (high - px(29.0)) / 2.0);
+                p.round([from, middle], [px(54.0), px(29.0)], if on { RUM } else { [LINE_OFF; 2] }, 1.0);
+                p.round([from + px(if on { 29.0 } else { 4.0 }), middle + px(4.0)], [px(21.0); 2], [if on { DARK } else { QUIET }; 2], 1.0);
+                usual(p);
+            }
+            Looks::Slider(part, text) => {
+                let (long, middle) = (width - px(80.0), y + high / 2.0);
+                p.bar([x, middle - px(3.0)], [long, px(6.0)], part, RUM);
+                p.round([x + long * part - px(9.0), middle - px(9.0)], [px(18.0); 2], [if chosen { TEXT } else { QUIET }; 2], 1.0);
+                p.words([x + long, y], [width - long, high], text, How::of(if chosen { VALUE } else { QUIET }).bold().at(Side::Right));
+            }
+            Looks::Pick(many, n) => {
+                let (upper, tall) = (y + px(4.0), high - px(8.0));
+                p.round([x, upper], [width, tall], [HEAD; 2], 0.6);
+                let dashes = (2..=9).contains(&many);
+                let how = How::of(if chosen { VALUE } else { TEXT }).em(0.94).bold().at(Side::Middle);
+                p.words([x + 1.4, upper], [width - 2.8, if dashes { tall - px(8.0) } else { tall }], of.get(n).cloned().unwrap_or_default(), how);
+                if dashes {
+                    let from = x + (width - many as f32 * px(19.0) + px(4.0)) / 2.0;
+                    for i in 0..many {
+                        p.round([from + i as f32 * px(19.0), upper + tall - px(9.0)], [px(15.0), px(3.0)], [if i == n { VALUE } else { LINE_OFF }; 2], 0.1);
+                    }
+                }
+                if this {
+                    p.words([x + 0.5, upper - 0.1], [1.2, tall], "\u{2039}", How::of(ACCENT).em(1.4).bold());
+                    p.words([x + width - 1.7, upper - 0.1], [1.2, tall], "\u{203a}", How::of(ACCENT).em(1.4).bold().at(Side::Right));
+                }
+            }
+        }
+    }
 }
+
+/// Words on the rum's own colour; the end of the chosen line; a switch that is off.
+const DARK: Colour = [0x22, 0x10, 0x04];
+const SHADE: Colour = [0x26, 0x24, 0x18];
+const LINE_OFF: Colour = [0x2b, 0x55, 0x58];
 
 #[cfg(test)]
 mod tests {
@@ -403,20 +522,35 @@ mod tests {
     }
 
     #[test]
+    fn a_value_is_a_switch_a_slider_or_one_of_several() {
+        let of = |all: &[&str], at| Looks::of(&all.iter().map(ToString::to_string).collect::<Vec<_>>(), at, !all.first().is_some_and(|first| *first == "off"));
+        let switch = ["default (on)", "off", "on"];
+        assert_eq!([0, 1, 2].map(|at| of(&switch, at)), [Looks::Switch(true), Looks::Switch(false), Looks::Switch(true)]);
+        assert_eq!([0, 1].map(|at| of(&["off", "on"], at)), [Looks::Switch(false), Looks::Switch(true)]);
+        // (Nobody knows what it is if the player says nothing: then it is no switch.)
+        assert_eq!(of(&["default", "off", "on"], 0), Looks::Pick(3, 0));
+        let numbers = ["default (50%)", "0%", "25%", "50%", "75%", "100%"];
+        assert_eq!([0, 1, 5].map(|at| of(&numbers, at)), [Looks::Slider(0.5, "50%".into()), Looks::Slider(0.0, "0%".into()), Looks::Slider(1.0, "100%".into())]);
+        assert_eq!(of(&["default (low)", "low", "high"], 2), Looks::Pick(3, 2));
+        assert_eq!(of(&[], 0), Looks::Pick(0, 0));
+    }
+
+    #[test]
     fn the_page_moves_along_with_the_player() {
         let (mut m, t) = (menu(), Instant::now());
-        let seen = |m: &Menu| m.page().text().iter().filter(|t| t.len() == 1 && t.is_ascii()).map(ToString::to_string).collect::<String>();
-        assert_eq!(seen(&m), "abcdefghijklmn");
-        for _ in 0..14 {
+        let seen = |m: &Menu| m.page().marks.iter().filter_map(|m| if let Mark::Words { at, text, .. } = m { (at[0] < 10.0).then(|| text.clone()) } else { None }).filter(|t| t.len() == 1 && t.is_ascii()).collect::<String>();
+        assert_eq!(seen(&m), "abcdefghijkl");
+        for _ in 0..12 {
             m.act(Do::Down, t);
         }
-        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("bcdefghijklmno", "o"));
-        m.act(Do::Down, t);
-        m.act(Do::Down, t);
-        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("abcdefghijklmn", "a"), "the first follows the last");
+        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("bcdefghijklm", "m"));
+        for _ in 0..4 {
+            m.act(Do::Down, t);
+        }
+        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("abcdefghijkl", "a"), "the first follows the last");
         m.act(Do::Up, t);
-        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("cdefghijklmnop", "p"));
-        assert!(m.page().text().contains(&"16 / 16"));
+        assert_eq!((seen(&m).as_str(), m.item().unwrap().key), ("efghijklmnop", "p"));
+        assert!(m.page().text().iter().any(|t| t.ends_with("16 / 16")));
         // Fewer of them: nobody stands beside the page.
         let mut fewer = menu().leaves;
         fewer[0].items.truncate(3);

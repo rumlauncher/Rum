@@ -246,6 +246,10 @@ impl Programs {
         self.pipelines.stats().waiting
     }
 
+    pub(crate) fn made(&self) -> u64 {
+        self.pipelines.stats().made
+    }
+
     /// Whether some draw waits for its pipeline, now or since somebody asked last. (For one: [`super::ends`].)
     pub(super) fn stood(&self) -> bool {
         self.counts.stood.swap(0, Relaxed) > 0 || self.counts.standing.load(Relaxed) > 0

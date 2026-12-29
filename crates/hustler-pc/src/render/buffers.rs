@@ -388,6 +388,11 @@ impl Buffers {
         text
     }
 
+    /// Bytes copied so far.
+    pub(crate) fn copied(&self) -> u64 {
+        self.counts.bytes.load(Relaxed)
+    }
+
     pub(crate) fn line(&self) -> String {
         let c = &self.counts;
         let n = |v: &AtomicU64| v.load(Relaxed);

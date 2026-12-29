@@ -98,6 +98,11 @@ pub(super) fn memory_used() -> Option<[u64; 2]> {
     memory_of(DXGI_MEMORY_SEGMENT_GROUP_LOCAL)
 }
 
+/// The same of ordinary memory that the card reads.
+pub(super) fn memory_beside() -> Option<[u64; 2]> {
+    memory_of(DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL)
+}
+
 /// So much of what Windows gives us is left free, or the card's memory is short.
 const SHORT: u64 = 768 << 20;
 static IS_SHORT: AtomicBool = AtomicBool::new(false);

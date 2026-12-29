@@ -674,6 +674,11 @@ impl Card {
         heaps.iter().flatten().flatten().fold((0, 0), |(all, free), h| (all + h.bytes, free + h.bytes - h.used))
     }
 
+    /// Bytes copied into textures so far.
+    pub(super) fn uploaded(&self) -> u64 {
+        self.counts.uploaded.load(Relaxed)
+    }
+
     /// What Windows lets us have of the card's memory, and what we have.
     pub(super) fn budget(&self) -> Option<(u64, u64)> {
         let mut info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();

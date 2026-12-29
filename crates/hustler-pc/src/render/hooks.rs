@@ -99,6 +99,17 @@ pub(super) fn pipelines_waiting() -> u64 {
     STATE.get().map_or(0, |s| s.r.programs.waiting())
 }
 
+/// What there is of everything, for the player.
+pub(super) fn has() -> Option<super::Has> {
+    let s = STATE.get()?;
+    let (r, files) = (&s.r, s.r.views.files.has());
+    Some(super::Has {
+        kinds: [files[0], r.textures.on_card(), r.space.on_card(), r.rays.on_card()],
+        copied: files[1] + r.space.counts.written.load(Relaxed) + s.buffers.copied(),
+        made: r.programs.made(),
+    })
+}
+
 pub(super) fn pictures_given_up() -> u64 {
     STATE.get().map_or(0, |s| s.r.textures.given_up())
 }

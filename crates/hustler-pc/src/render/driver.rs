@@ -204,21 +204,23 @@ impl Place {
     }
 }
 
+/// The time a thread has taken so far.
+pub(crate) fn time_of(id: u32) -> Option<Duration> {
+    // SAFETY: a handle for the one question, closed behind it.
+    unsafe {
+        let thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, id).ok()?;
+        let [mut made, mut gone, mut kernel, mut user] = [FILETIME::default(); 4];
+        let asked = GetThreadTimes(thread, &mut made, &mut gone, &mut kernel, &mut user);
+        let _ = CloseHandle(thread);
+        asked.ok()?;
+        let hundreds = |t: FILETIME| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime);
+        Some(Duration::from_nanos((hundreds(kernel) + hundreds(user)) * 100))
+    }
+}
+
 /// The time the threads of this process took that the driver compiles on with behind everybody.
 pub(super) fn behind() -> Duration {
-    let of = |id| {
-        // SAFETY: a handle for the one question, closed behind it.
-        unsafe {
-            let thread = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, id).ok()?;
-            let [mut made, mut gone, mut kernel, mut user] = [FILETIME::default(); 4];
-            let asked = GetThreadTimes(thread, &mut made, &mut gone, &mut kernel, &mut user);
-            let _ = CloseHandle(thread);
-            asked.ok()?;
-            let hundreds = |t: FILETIME| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime);
-            Some(Duration::from_nanos((hundreds(kernel) + hundreds(user)) * 100))
-        }
-    };
-    larp_loader::Thread::others().iter().filter(|t| t.name().starts_with("D3D Background")).filter_map(|t| of(t.id())).sum()
+    larp_loader::Thread::others().iter().filter(|t| t.name().starts_with("D3D Background")).filter_map(|t| time_of(t.id())).sum()
 }
 
 /// Waits until those threads have nothing more to do. `look` gets the time they have taken, again and again, and says whether to go on waiting.

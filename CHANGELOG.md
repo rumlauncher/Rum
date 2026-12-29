@@ -3,6 +3,16 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.6 - December 29, 2026
+
+A new F9 counter and a new F10 menu, and the first long stream that held its frame rate.
+
+Played and streamed with OBS from one PC for more than two hours, on an RTX 5060 with 8 GB and a Ryzen 7 9700X at 1080p (30 frames set, DLSS Balanced, Ray Reconstruction, generated frames 2x): 30.0 real frames a second on average, 27.2 in the worst five seconds, no single frame longer than 66 ms, no crash, and the card's memory stayed under what Windows allows.
+That is one PC and one stream. The build of that stream is made for one kind of processor; the download is made from the same source for every one with AVX2.
+
+* **A new F9 counter**, laid out like Vodka Continued's so that nobody has to learn it anew, in RUM's own look. F9 once: a small counter with the frame rate and how full the graphics card is. F9 again: the full panel, with real and shown frames, a graph, the slowest frames, what holds the game back and what helps, how busy the graphics card, the processor and its busiest thread are, what is copied for each frame, what the card's memory is used for, Windows' budget, shared memory, input delay and pipelines. F9 once more: off. It is at the upper left and lets a fifth of the game through; F10, page HUD and stats, changes both.
+* **A new F10 menu**: switches and sliders instead of words, what an option does beside the list, and the card's memory and the frame rate always in sight. All options are where they were.
+
 ## RUM v0.0.5 - December 28, 2026
 
 Fewer textures that come in late, and a page for mods in the launcher.

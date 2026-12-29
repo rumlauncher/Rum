@@ -211,7 +211,7 @@ impl Target {
             Target::DrawScale | Target::CrowdDensity | Target::TrafficDensity | Target::CarDetailDistance | Target::PanelScale | Target::HudScale => Some("100%"),
             Target::Figures => Some("off"),
             Target::PanelOpacity => Some("100%"),
-            Target::PanelCorner => Some("top right"),
+            Target::PanelCorner => Some("top left"),
             Target::PanelColour => Some("hustler"),
             Target::PanelDetail => Some("on"),
             Target::MenuText => Some("small"),
@@ -1394,7 +1394,7 @@ pub const SETTINGS: &[Setting] = &[
         key: "perf_overlay",
         page: Page::Picture,
         label: "Performance panel at start (F9)",
-        about: "The size the performance panel shows at from the start. F9 goes through small, medium and off while playing.",
+        about: "The size the performance panel shows at from the start. F9 goes through the small counter, the full panel and off while playing.",
         target: Target::Figures,
         choices: FIGURES,
         when: When::Now,
@@ -1715,7 +1715,7 @@ mod tests {
         // It was the side once, always at the top.
         let def = &SETTINGS[at("panel_corner")];
         let named = |text| def.choice_named(text).map(|i| def.choices[i].text);
-        assert_eq!((named("left"), named("right"), def.target.layer_default()), (Some("top left"), Some("top right"), Some("top right")));
+        assert_eq!((named("left"), named("right"), def.target.layer_default()), (Some("top left"), Some("top right"), Some("top left")));
     }
 
     #[test]

@@ -1351,6 +1351,11 @@ impl Files {
         }
     }
 
+    /// Bytes of the card's memory for the textures, and bytes copied there so far.
+    pub(crate) fn has(&self) -> [u64; 2] {
+        [self.card.memory().0, self.card.uploaded()]
+    }
+
     pub(crate) fn line(&self) -> String {
         let c = &self.counts;
         let n = |v: &AtomicU64| v.load(Relaxed);

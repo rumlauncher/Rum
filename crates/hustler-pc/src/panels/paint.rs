@@ -4,10 +4,14 @@ use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Graphics::Gdi::*;
 
-use super::page::{COVERS, Colour, EDGE, How, Mark, Page, Side};
+use super::page::{ACCENT, Colour, EDGE, GOOD, How, LOGO, Mark, Page, Side, VALUE};
 
 /// How round its corners are, in the height of its text.
-const ROUND: f32 = 0.55;
+const ROUND: f32 = 0.75;
+
+/// The bottle and the name (red, green, blue, alpha), made of the launcher's.
+static LOGO_TEXELS: &[u8] = include_bytes!("../../assets/logo.rgba");
+const LOGO_SIZE: [usize; 2] = [336, 96];
 
 /// Texels with room for words of Windows'.
 pub(super) struct Canvas {
@@ -80,6 +84,79 @@ impl Canvas {
         }
     }
 
+    /// The same with round corners, and from one colour to another.
+    fn fill_round(&mut self, from: [f32; 2], to: [f32; 2], colour: [Colour; 2], round: f32) {
+        let ([width, height], size) = (self.size, [to[0] - from[0], to[1] - from[1]]);
+        let round = round.min(size[0].min(size[1]) / 2.0);
+        let texels = self.texels();
+        for y in from[1].max(0.0) as usize..(to[1].ceil().max(0.0) as usize).min(height) {
+            for x in from[0].max(0.0) as usize..(to[0].ceil().max(0.0) as usize).min(width) {
+                let at = [x as f32 + 0.5 - from[0], y as f32 + 0.5 - from[1]];
+                let t = &mut texels[y * width + x];
+                *t = mixed(*t, between(colour, at[0] / size[0]), (inside(at, size, round) + 0.5).clamp(0.0, 1.0));
+            }
+        }
+    }
+
+    /// Numbers as a line from one corner to the other, and what is below it.
+    fn graph(&mut self, from: [f32; 2], to: [f32; 2], numbers: &[f32], top: f32, filled: bool) {
+        let Some(last) = numbers.len().checked_sub(1).filter(|&last| last > 0) else { return };
+        let ([width, height], [wide, high]) = (self.size, [to[0] - from[0], to[1] - from[1]]);
+        let thick = (high / 60.0).clamp(0.8, 3.0);
+        let row = |x: f32| {
+            let at = ((x - from[0]) / wide).clamp(0.0, 1.0) * last as f32;
+            let i = (at as usize).min(last - 1);
+            let n = numbers[i] + (numbers[i + 1] - numbers[i]) * (at - i as f32);
+            to[1] - (n / top).clamp(0.0, 1.0) * high
+        };
+        let texels = self.texels();
+        for x in from[0].max(0.0) as usize..(to[0].max(0.0) as usize).min(width) {
+            let (a, b) = (row(x as f32), row(x as f32 + 1.0));
+            let (upper, lower) = (a.min(b) - thick, a.max(b) + thick);
+            for y in from[1].max(0.0) as usize..(to[1].max(0.0) as usize).min(height) {
+                let t = &mut texels[y * width + x];
+                let (above, below) = (y as f32, y as f32 + 1.0);
+                if filled && below > lower {
+                    *t = mixed(*t, ACCENT, 0.42 - 0.27 * (above - from[1]) / high);
+                }
+                *t = mixed(*t, if filled { VALUE } else { ACCENT }, (below.min(lower) - above.max(upper)).clamp(0.0, 1.0));
+            }
+        }
+    }
+
+    /// The logo with its upper left corner here, as high as this.
+    fn logo(&mut self, from: [f32; 2], high: f32) {
+        let [width, height] = self.size;
+        let step = LOGO_SIZE[1] as f32 / high;
+        let texels = self.texels();
+        for y in 0..high as usize {
+            for x in 0..(high * LOGO) as usize {
+                let at = [from[0] as usize + x, from[1] as usize + y];
+                if at[0] >= width || at[1] >= height {
+                    continue;
+                }
+                // (All of the texels one of ours stands for, by how much each of them covers.)
+                let span = |n: usize, most: usize| {
+                    let first = ((n as f32 * step) as usize).min(most - 1);
+                    first..(((n + 1) as f32 * step).ceil() as usize).clamp(first + 1, most)
+                };
+                let (mut sum, mut covers, mut n) = ([0.0; 3], 0.0, 0.0);
+                for sy in span(y, LOGO_SIZE[1]) {
+                    for sx in span(x, LOGO_SIZE[0]) {
+                        let from = &LOGO_TEXELS[4 * (sy * LOGO_SIZE[0] + sx)..][..4];
+                        let alpha = f32::from(from[3]) / 255.0;
+                        (0..3).for_each(|i| sum[i] += f32::from(from[i]) * alpha);
+                        (covers, n) = (covers + alpha, n + 1.0);
+                    }
+                }
+                if covers > 0.0 {
+                    let t = &mut texels[at[1] * width + at[0]];
+                    *t = mixed(*t, sum.map(|c| (c / covers).round() as u8), covers / n);
+                }
+            }
+        }
+    }
+
     fn font(&mut self, height: i32, bold: bool) -> HFONT {
         if let Some(&(.., font)) = self.fonts.iter().find(|f| (f.0, f.1) == (height, bold)) {
             return font;
@@ -143,6 +220,16 @@ fn texel([r, g, b]: Colour) -> u32 {
     u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)
 }
 
+/// The colour as far between two as this.
+fn between([a, b]: [Colour; 2], part: f32) -> Colour {
+    [0, 1, 2].map(|i| (f32::from(a[i]) + (f32::from(b[i]) - f32::from(a[i])) * part.clamp(0.0, 1.0)).round() as u8)
+}
+
+/// A texel with a colour laid over it that covers it so much.
+fn mixed(t: u32, colour: Colour, covers: f32) -> u32 {
+    if covers <= 0.0 { t } else { texel(between([[t >> 16, t >> 8, t].map(|c| c as u8), colour], covers)) }
+}
+
 /// The page with text `em` texels high: its size, and its texels as [`super::Pane`] has them.
 pub(super) fn paint(page: &Page, em: f32) -> Result<([u32; 2], Vec<u32>), String> {
     let size = page.size.map(|n| (n * em).ceil().clamp(1.0, 8192.0) as usize);
@@ -153,20 +240,17 @@ pub(super) fn paint(page: &Page, em: f32) -> Result<([u32; 2], Vec<u32>), String
     let far = |at: [f32; 2], size: [f32; 2]| [(at[0] + size[0]) * em, (at[1] + size[1]) * em];
     for mark in &page.marks {
         match *mark {
-            Mark::Box { at, size, colour } => canvas.fill(px(at), far(at, size), colour),
-            Mark::Columns { at, size, ref numbers, top, ref lines, colour } => {
+            Mark::Box { at, size, colour: [colour, _], round: 0.0 } => canvas.fill(px(at), far(at, size), colour),
+            Mark::Box { at, size, colour, round } => canvas.fill_round(px(at), far(at, size), colour, round * em),
+            Mark::Graph { at, size, ref numbers, top, ref lines, filled } => {
                 let ([left, up], [right, down]) = (px(at), far(at, size));
-                let height = |n: f32| (n / top).clamp(0.0, 1.0) * (down - up);
-                let each = (right - left) / numbers.len().max(1) as f32;
-                for (i, &n) in numbers.iter().enumerate() {
-                    let x = left + each * i as f32;
-                    canvas.fill([x, down - height(n)], [x + each, down], colour(n));
-                }
                 for &n in lines {
-                    let y = down - height(n);
-                    canvas.fill([left, y], [right, y], super::page::EDGE);
+                    let y = down - (n / top).clamp(0.0, 1.0) * (down - up);
+                    canvas.fill_round([left, y.round()], [right, y.round() + 1.0], [between([super::page::HEAD, GOOD], 0.4); 2], 0.0);
                 }
+                canvas.graph([left, up], [right, down], numbers, top, filled);
             }
+            Mark::Logo { at, high } => canvas.logo(px(at), (high * em).round()),
             Mark::Words { .. } => {}
         }
     }
@@ -179,7 +263,7 @@ pub(super) fn paint(page: &Page, em: f32) -> Result<([u32; 2], Vec<u32>), String
     let round = (ROUND * em).min(width.min(height) as f32 / 2.0);
     let mut texels = canvas.texels().to_vec();
     for (i, (t, &ground)) in texels.iter_mut().zip(&ground).enumerate() {
-        *t = laid(*t, inside([i % width, i / width], size, round), covering(*t, ground, page.covers));
+        *t = laid(*t, inside([i % width, i / width].map(|n| n as f32 + 0.5), size.map(|n| n as f32), round), covering(*t, ground, page.covers));
     }
     Ok((size.map(|n| n as u32), texels))
 }
@@ -204,15 +288,12 @@ fn covering(t: u32, ground: u32, covers: f32) -> f32 {
     /// What is so far from it is none of it.
     const APART: f32 = 96.0;
     let far = [0, 8, 16].map(|shift| (t >> shift & 255).abs_diff(ground >> shift & 255)).into_iter().max().unwrap_or(0);
-    covers + (COVERS - covers).max(0.0) * (far as f32 / APART).min(1.0)
+    covers + (1.0 - covers) * (far as f32 / APART).min(1.0)
 }
 
-/// How far inside the panel's edge the middle of a texel lies (below nought: outside), where its corners are as round as this.
-fn inside(at: [usize; 2], size: [usize; 2], round: f32) -> f32 {
-    let [x, y] = [0, 1].map(|i| {
-        let middle = at[i] as f32 + 0.5;
-        middle.min(size[i] as f32 - middle)
-    });
+/// How far inside the edge of a box of this size a place lies (below nought: outside), where its corners are as round as this.
+fn inside(at: [f32; 2], size: [f32; 2], round: f32) -> f32 {
+    let [x, y] = [0, 1].map(|i| at[i].min(size[i] - at[i]));
     if x < round && y < round { round - (round - x).hypot(round - y) } else { x.min(y) }
 }
 
@@ -232,7 +313,7 @@ fn laid(t: u32, inside: f32, covers: f32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panels::page::{ACCENT, GOOD, GROUND, GROUNDS, TEXT, WARN};
+    use crate::panels::page::{GROUND, GROUNDS, HEAD, TEXT};
 
     #[test]
     fn what_is_on_a_ground_that_lets_the_game_through_does_not() {
@@ -242,7 +323,7 @@ mod tests {
         for (covers, ground) in [(0.0, GROUNDS[0]), (0.47, GROUNDS[2])] {
             let ([width, height], texels) = paint(&Page { covers, ground, ..page.clone() }, 10.0).unwrap();
             let at = |x: u32, y: u32| texels[(y * width + x) as usize];
-            assert_eq!((at(60, 30), at(150, 30) >> 24), (laid(texel(ACCENT), 50.0, COVERS), (covers * 255.0).round() as u32));
+            assert_eq!((at(60, 30), at(150, 30) >> 24), (laid(texel(ACCENT), 50.0, 1.0), (covers * 255.0).round() as u32));
             // (Its corners are of the four colours; there the panel is round, so a little inside.)
             let lighter = |a: u32, b: u32| [0, 8, 16].iter().all(|shift| (a >> shift & 255) > (b >> shift & 255));
             assert_eq!(lighter(at(width - 8, 8), at(8, height - 8)), covers > 0.0);
@@ -259,20 +340,20 @@ mod tests {
         page.fill([1.0, 1.0], [4.0, 2.0], ACCENT);
         page.words([6.0, 1.0], [12.0, 2.0], "Settings", How::of(TEXT).em(1.5).bold());
         page.words([6.0, 5.0], [12.0, 1.0], "in the middle", How::of(TEXT).at(Side::Middle));
-        let numbers = vec![1.0, 2.0, 4.0, 40.0];
-        page.marks.push(Mark::Columns { at: [1.0, 5.0], size: [4.0, 4.0], numbers, top: 4.0, lines: vec![3.0], colour: |n| if n > 3.0 { WARN } else { GOOD } });
+        page.marks.push(Mark::Graph { at: [1.0, 5.0], size: [4.0, 4.0], numbers: vec![0.0, 40.0], top: 40.0, lines: vec![], filled: true });
         let ([w, h], texels) = paint(&page, 10.0).unwrap();
         assert_eq!(([w, h], texels.len()), ([200, 100], 20_000));
         let at = |x: usize, y: usize| texels[y * 200 + x];
-        let over = |c: Colour| laid(texel(c), 50.0, page.covers);
-        let whole = (COVERS * 255.0).round() as u32;
-        assert_eq!(over([255, 255, 255]), whole * 0x0101_0101, "the colours are multiplied by how much it covers");
+        let over = |c: Colour| laid(texel(c), 50.0, covering(texel(c), texel(GROUND), page.covers));
+        let whole = (page.covers * 255.0).round() as u32;
+        assert_eq!(laid(texel([255; 3]), 50.0, page.covers), whole * 0x0101_0101, "the colours are multiplied by how much it covers");
         assert_eq!((at(100, 2), at(30, 20), at(9, 20), at(50, 20)), (over(GROUND), over(ACCENT), over(GROUND), over(GROUND)));
-        // Columns: a quarter, a half, all, and no higher than all; the line lies over them.
-        let column = |x: usize| (50..90).filter(|&y| at(x, y) != over(GROUND) && at(x, y) != over(EDGE)).count();
-        assert_eq!([15, 25, 35, 45].map(column), [10, 20, 39, 39]);
-        assert_eq!([at(15, 60), at(35, 60)], [over(EDGE); 2]);
-        assert_eq!((at(15, 85), at(35, 85), at(45, 55)), (over(GOOD), over(WARN), over(WARN)));
+        // The line goes from the lower left corner to the upper right one, and what is below it is coloured.
+        let column = |x: usize| (50..90).filter(|&y| at(x, y) != over(GROUND)).count();
+        for (x, high) in [(15, 5), (30, 20), (45, 35)] {
+            assert!(column(x).abs_diff(high) <= 2, "{x}: {}", column(x));
+        }
+        assert_eq!(at(30, 69), over(VALUE));
         // The corner is round, with nothing outside and a line along the edge.
         assert_eq!((at(0, 0), at(199, 99)), (0, 0));
         assert_eq!(at(100, 0) >> 24, whole);
@@ -283,6 +364,22 @@ mod tests {
         assert_eq!(drawn(60..180, 32..48), 0);
         let (left, right) = (drawn(60..80, 50..60), drawn(160..180, 50..60));
         assert!(drawn(80..160, 50..60) > 50 && left == 0 && right == 0, "{left} {right}");
+    }
+
+    #[test]
+    fn a_round_box_has_no_corners_and_goes_from_one_colour_to_another() {
+        let mut page = Page::wide(20.0);
+        page.more(10.0);
+        page.round([2.0, 2.0], [16.0, 6.0], [HEAD, TEXT], 2.0);
+        page.marks.push(Mark::Logo { at: [2.0, 2.0], high: 3.0 });
+        let ([w, _], texels) = paint(&page, 10.0).unwrap();
+        let at = |x: usize, y: usize| texels[y * w as usize + x];
+        assert_eq!((at(20, 79), at(179, 20)), (laid(texel(GROUND), 50.0, page.covers), laid(texel(GROUND), 50.0, page.covers)));
+        assert!(at(22, 70) & 255 < at(100, 70) & 255 && at(100, 70) & 255 < at(177, 60) & 255);
+        // The logo is there: more colours than the box has.
+        let colours: std::collections::HashSet<_> = (22..50).flat_map(|y| (22..120).map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
+        assert!(colours.len() > 300, "{}", colours.len());
+        assert_eq!(LOGO_TEXELS.len(), LOGO_SIZE[0] * LOGO_SIZE[1] * 4);
     }
 
     /// The menu has such texts. Windows read at address 2 for them, and the game was over.

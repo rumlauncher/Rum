@@ -948,6 +948,12 @@ impl Textures {
         gone.push_back(Gone { frame: self.frame.load(Relaxed), held: false, tex: t });
     }
 
+    /// Bytes of the card's memory in all of them, and in those that were given up and are not gone yet.
+    pub(crate) fn on_card(&self) -> u64 {
+        let there = self.by_object.read().unwrap_or_else(|e| e.into_inner()).values().filter(|t| !t.beside).map(|t| t.bytes).sum::<u64>();
+        there + self.given_up()
+    }
+
     /// How many bytes were given up and are not gone yet.
     pub(crate) fn given_up(&self) -> u64 {
         self.gone.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|g| g.tex.bytes).sum()

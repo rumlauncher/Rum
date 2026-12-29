@@ -1782,6 +1782,11 @@ impl Space {
         Ok(())
     }
 
+    /// Bytes of the card's memory behind addresses, and for the frames' data.
+    pub(crate) fn on_card(&self) -> u64 {
+        self.counts.heaps.load(Relaxed) + self.arena.get().map_or(0, |b| b.on_card)
+    }
+
     /// The counters in one line.
     pub(crate) fn line(&self) -> String {
         let c = &self.counts;

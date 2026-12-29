@@ -15,6 +15,17 @@ pub(super) const VALUE: Colour = [0xff, 0xcd, 0x76];
 pub(super) const GOOD: Colour = [0x7e, 0xda, 0xb0];
 pub(super) const WARN: Colour = [0xff, 0x92, 0x68];
 pub(super) const BAD: Colour = [0xff, 0x60, 0x6c];
+/// What something lies on that belongs together, and how the rum looks: from deep to bright.
+pub(super) const CARD: Colour = [0x10, 0x2c, 0x2f];
+pub(super) const RUM: [Colour; 2] = [[0xd6, 0x70, 0x22], VALUE];
+
+/// Texels of the drawing this was made after, in the height of a panel's text.
+pub(super) const fn px(n: f32) -> f32 {
+    n / 16.9
+}
+
+/// How wide the logo is, for its height.
+pub(super) const LOGO: f32 = 336.0 / 96.0;
 
 /// Where words stand in the room they have.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -60,15 +71,18 @@ impl How {
 
 #[derive(Clone, Debug)]
 pub(super) enum Mark {
-    Box { at: [f32; 2], size: [f32; 2], colour: Colour },
+    /// Its colour goes from the first at the left to the second at the right; its corners are as round as this.
+    Box { at: [f32; 2], size: [f32; 2], colour: [Colour; 2], round: f32 },
     Words { at: [f32; 2], size: [f32; 2], text: String, how: How },
-    /// Numbers side by side, the last at the right, each as a column as high as it is large: one of `top` fills the room. Each of `lines` is a
-    /// line across.
-    Columns { at: [f32; 2], size: [f32; 2], numbers: Vec<f32>, top: f32, lines: Vec<f32>, colour: fn(f32) -> Colour },
+    /// Numbers from the left to the right as one line, as high as they are large: one of `top` is at the upper edge. Each of `lines` is a thin
+    /// line across. `filled`: what lies below it is coloured too.
+    Graph { at: [f32; 2], size: [f32; 2], numbers: Vec<f32>, top: f32, lines: Vec<f32>, filled: bool },
+    /// The bottle and the name, as high as this.
+    Logo { at: [f32; 2], high: f32 },
 }
 
-/// How much a panel covers of the picture under it.
-pub(super) const COVERS: f32 = 0.82;
+/// How much a panel's ground covers of the picture under it. (As much as Vodka Continued's.)
+pub(super) const COVERS: f32 = 0.8;
 
 /// The colours a panel's ground can have, each in its corners: upper left, upper right, lower left, lower right. The first is a panel's own; the others are
 /// Fidelity's, a little lighter in one corner.
@@ -109,7 +123,22 @@ impl Page {
     }
 
     pub(super) fn fill(&mut self, at: [f32; 2], size: [f32; 2], colour: Colour) {
-        self.marks.push(Mark::Box { at, size, colour });
+        self.round(at, size, [colour; 2], 0.0);
+    }
+
+    /// ... with round corners, and from one colour to another.
+    pub(super) fn round(&mut self, at: [f32; 2], size: [f32; 2], colour: [Colour; 2], round: f32) {
+        self.marks.push(Mark::Box { at, size, colour, round });
+    }
+
+    /// How much there is of something, as a part of a bar.
+    pub(super) fn bar(&mut self, at: [f32; 2], size: [f32; 2], part: f32, colour: [Colour; 2]) {
+        self.round(at, size, [LINE; 2], size[1] / 2.0);
+        // (A bar shorter than it is high would be no bar.)
+        let long = size[0] * part.clamp(0.0, 1.0);
+        if long > 0.0 {
+            self.round(at, [long.max(size[1]), size[1]], colour, size[1] / 2.0);
+        }
     }
 
     pub(super) fn words(&mut self, at: [f32; 2], size: [f32; 2], text: impl Into<String>, how: How) {

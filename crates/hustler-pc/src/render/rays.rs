@@ -890,6 +890,11 @@ impl Rays {
         text
     }
 
+    /// Bytes of the card's memory for structures and what is kept beside them.
+    pub(crate) fn on_card(&self) -> u64 {
+        self.structures.bytes().1 + self.pool.bytes().1
+    }
+
     /// The counters in one line.
     pub(crate) fn line(&self) -> String {
         let c = &self.counts;

@@ -218,6 +218,33 @@ pub(crate) fn card_memory_used() -> Option<[u64; 2]> {
     card::memory_used()
 }
 
+/// ... of ordinary memory that it reads, slowly.
+pub(crate) fn card_memory_beside() -> Option<[u64; 2]> {
+    card::memory_beside()
+}
+
+/// How much memory the card has.
+pub(crate) fn card_memory_all() -> Option<u64> {
+    card::get().map(|card| card.memory)
+}
+
+/// What the renderer has and has done so far.
+#[derive(Clone, Copy, Default, Debug)]
+pub(crate) struct Has {
+    /// Bytes of the card's memory: the files' textures, the pictures the card draws into, buffers, and structures for rays.
+    pub(crate) kinds: [u64; 4],
+    /// Bytes that were copied to the card.
+    pub(crate) copied: u64,
+    /// Pipelines made.
+    pub(crate) made: u64,
+}
+
+pub(crate) fn has() -> Option<Has> {
+    hooks::has()
+}
+
+pub(crate) use driver::time_of;
+
 /// How busy the card is, in percent, if its driver says so.
 pub(crate) fn card_busy() -> Option<f32> {
     driver_profile::busy()

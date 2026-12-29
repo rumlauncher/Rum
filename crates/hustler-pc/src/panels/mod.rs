@@ -330,6 +330,8 @@ struct Panels {
     figures: u8,
     load: Option<Load>,
     next: Option<Instant>,
+    /// When the open menu is painted anew with how the game runs.
+    menu_next: Option<Instant>,
     /// What the player is to be told, one after the other; and until when the first of it is there.
     notices: VecDeque<[&'static str; 2]>,
     until: Option<Instant>,
@@ -345,6 +347,8 @@ impl Panels {
     const PADS: Duration = Duration::from_millis(12);
     /// How often there are new figures.
     const FIGURES: Duration = Duration::from_millis(250);
+    /// ... in the menu.
+    const MENU: Duration = Duration::from_millis(500);
     /// How long a notice is there.
     const NOTICE: Duration = Duration::from_secs(6);
 
@@ -438,29 +442,42 @@ impl Panels {
         let figures_due = figures > 0 && (another || figures != self.figures || self.next.is_none_or(|next| now >= next));
         let notice_over = self.until.is_some_and(|until| now >= until);
         let notice_due = notice_over || self.until.map_or(!self.notices.is_empty(), |_| another);
-        if !menu_changed && !figures_due && !notice_due && figures == self.figures {
+        let menu_due = self.menu.is_some() && self.menu_next.is_none_or(|next| now >= next);
+        if !menu_changed && !menu_due && !figures_due && !notice_due && figures == self.figures {
             return;
         }
         self.figures = figures;
         if picture[0] == 0 {
             return;
         }
+        if self.menu.is_some() && self.menu_next.is_none_or(|next| now >= next) {
+            self.menu_next = Some(now + Self::MENU);
+            let numbers = self.numbers(now, figures == 2);
+            if let Some(menu) = &mut self.menu {
+                menu.knows(numbers);
+            }
+            menu_changed = true;
+        }
         if menu_changed {
             self.painted[0] = self.menu.as_ref().map(Menu::page).and_then(|page| self.paint(page, settings::menu_look(), [None; 2]));
         }
+        if self.menu.is_none() {
+            self.menu_next = None;
+        }
         if figures == 0 {
-            (self.painted[1], self.next, self.load) = (None, None, None);
+            (self.painted[1], self.next) = (None, None);
+            if self.menu.is_none() {
+                self.load = None;
+            }
         } else if figures_due {
             self.next = Some(now + Self::FIGURES);
             let all = figures == 2;
-            let load = self.load.get_or_insert_with(Load::default);
-            let mut numbers = Figures { shown: crate::streamline::shown_for_each(), maker: crate::dlss::maker(), ..Figures::of_frames(&render::frames::last_minute()) };
-            load.fill(&mut numbers, now);
+            let mut numbers = self.numbers(now, all);
             if all {
                 numbers.delay = crate::streamline::input_delay();
             }
             let page = numbers.page(all, settings::figures_say_more());
-            self.painted[1] = self.paint(page, settings::figures_look(), settings::figures_place().map(Some));
+            self.painted[1] = self.paint(page, { let looks = settings::figures_look(); settings::Looks { scale: looks.scale * figures::SIZE, ..looks } }, settings::figures_place().map(Some));
         }
         if notice_due {
             if notice_over {
@@ -476,6 +493,14 @@ impl Panels {
         let any = !panes.is_empty();
         *lock(&PANES) = panes;
         ANY.store(any, Release);
+    }
+
+    /// How the game runs by now.
+    fn numbers(&mut self, now: Instant, all: bool) -> Figures {
+        let frames = Figures::of_frames(&render::frames::last_minute());
+        let mut numbers = Figures { shown: crate::streamline::shown_for_each(), maker: crate::dlss::maker(), output: Some(self.picture), ..frames };
+        self.load.get_or_insert_with(Load::default).fill(&mut numbers, now, all);
+        numbers
     }
 
     /// A panel for the picture as it is, in the middle or in a corner (at the right side, at the bottom).
@@ -591,6 +616,39 @@ mod tests {
         assert_eq!([which(0x10, 0x2a << 16), which(0x10, 0x36 << 16)], [0xa0, 0xa1]);
         // Without the thread nobody would close it again.
         assert!(!message(WM_KEYDOWN, 0x79, 0) && !open());
+    }
+
+    /// `RUM_PANELS=folder` writes the panels there as they look, with numbers made up for it.
+    #[test]
+    fn the_panels_as_pictures() {
+        let Ok(folder) = std::env::var("RUM_PANELS") else { return };
+        let mut times = vec![33.4; 3000];
+        for (i, t) in times.iter_mut().enumerate() {
+            *t += 2.0 * (i as f32 * 1.7).sin() + if i % 67 == 5 { 12.0 } else { 0.0 };
+        }
+        let mut f = Figures { shown: Some(2.0), maker: Some(["Ray Reconstruction".into(), "1120 x 624".into()]), output: Some([1920, 1080]), ..Figures::of_frames(&times) };
+        (f.card, f.warm, f.processor, f.busiest) = (Some(94.0), Some(67), Some([46.0, 61.0]), Some(78.0));
+        (f.card_memory, f.card_has, f.kinds) = (Some([5_900 << 20, 7_100 << 20]), Some(8 << 30), Some([2_400 << 20, 1_000 << 20, 900 << 20, 700 << 20]));
+        (f.beside, f.memory, f.copied) = (Some([600 << 20, 15_600 << 20]), Some([13 << 30, 9 << 30, 32 << 30]), Some(4e5));
+        (f.waiting, f.made, f.delay) = (14, Some(15_704), Some([61.0, 78.0]));
+        f.advice = Some(f.limit());
+        // (All options there are, as if nobody had chosen any.)
+        let mut all = leaves();
+        for (tab, (_, name, _)) in tabs::TABS.iter().enumerate() {
+            let on = larp_game::settings::SETTINGS.iter().filter(|def| tabs::place(def).0 == tab);
+            let items = on.map(|def| item(&settings::Shown { def, usual: def.target.layer_default().unwrap_or_default().into(), pick: None, fixed: None, later: false }));
+            all.insert(tab, Leaf { name, items: items.collect() });
+        }
+        let mut menu = Menu::new(all);
+        menu.act(Do::LeafAfter, Instant::now());
+        menu.act(Do::LeafAfter, Instant::now());
+        menu.act(Do::Down, Instant::now());
+        menu.knows(f.clone());
+        for (name, page, size) in [("small", f.page(false, true), figures::SIZE), ("full", f.page(true, true), figures::SIZE), ("menu", menu.page(), 1.0)] {
+            let ([w, h], texels) = paint::paint(&page, 1080.0 / 64.0 * size).unwrap();
+            let bytes: Vec<u8> = [w, h].into_iter().chain(texels).flat_map(u32::to_le_bytes).collect();
+            std::fs::write(std::path::Path::new(&folder).join(name), bytes).unwrap();
+        }
     }
 
     #[test]
