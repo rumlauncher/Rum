@@ -683,7 +683,7 @@ extern "system" fn begin(bytes: usize, _memory: usize) -> bool {
 }
 
 /// Once a second the pool's size follows the room on the card. (`LARP_STREAM_POOL_MB`: the least it may get to, in MiB; 0: it stays as it is.)
-pub(super) fn follow(left: i64, over: bool, coarse: bool) {
+pub(super) fn follow(left: i64, room: i64, coarse: bool) {
     NEVER_WAITS.set(true);
     static LEAST: OnceLock<u64> = OnceLock::new();
     let least = *LEAST.get_or_init(|| std::env::var("LARP_STREAM_POOL_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(cap::LEAST, |mib| mib << 20));
@@ -696,9 +696,7 @@ pub(super) fn follow(left: i64, over: bool, coarse: bool) {
     *when = Instant::now();
     let was = cap.whole();
     let used = pool.figures.used.load(Relaxed);
-    // (Windows gives it and it does not fit: some of it lies in ordinary memory. Textures that come and go would be worse than that.)
-    let left = if !over && used.min(cap.now) <= cap::ENOUGH { left.max(0) } else { left };
-    if cap.step(used, left, coarse) {
+    if cap.step(used, cap::goes_by(cap.now, used, left, room), coarse) {
         pool.figures.budget.store(cap.now, Relaxed);
         if was != cap.whole() {
             tracing::info!("streamed memory: {}", if was { "the card is over-full, and the pool gets smaller" } else { "the card has room, and the pool has its size again" });

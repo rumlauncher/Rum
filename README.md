@@ -22,7 +22,7 @@
 |---|---|
 | **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
 | **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. |
-| **How fast** | 29.9 real frames a second on average in 14 minutes of play with a limit of 30, and 26.9 in the worst ten seconds. With frame generation the screen shows about twice that. (v0.0.4, RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction, without OBS.) |
+| **How fast** | 29.8 real frames a second on average in about ten minutes of play with a limit of 30, and 25.8 in the worst ten seconds. With frame generation the screen shows about twice that. (v0.0.5, RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction, without OBS.) |
 | **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
 | **Setup** | Unpack it, choose your copy of the game, press `Download`, press `Play`. The first start makes the shaders, about 10 minutes. |
 | **Your PC** | Windows 11 24H2 or newer, a ray tracing card with Resizable BAR on (RTX 30, RX 6000 or newer), a processor with AVX2. [The whole list](#what-you-need) |
@@ -88,7 +88,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.0.4.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+1. **Unpack RUM.** Download `Rum-v0.0.5.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
 3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its

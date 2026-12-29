@@ -147,11 +147,12 @@ pub fn frame([used, given]: [u64; 2]) {
     let Some(limit) = *LIMIT.get_or_init(|| limit(std::env::var("LARP_CARD_BUDGET_MB").ok().as_deref())) else { return };
     // (The pool goes by what Windows gives. By a lower limit of the player's it lost 1.9 GB with room on the card, and textures came and went.)
     let less = fits_less(used, given);
-    let (left, over) = (given as i64 - less as i64 - used as i64, used > given);
+    let room = given as i64 - used as i64;
+    let (left, over) = (room - less as i64, room < 0);
     let fits = given.saturating_sub(less);
     let given = given.min(limit);
     let step = PRESSURE.lock().unwrap_or_else(PoisonError::into_inner).frame(used, given, fits.min(given));
-    crate::system::card_has_left(left, over, STEP.load(Relaxed) >= if over { COARSEST } else { FITTING });
+    crate::system::card_has_left(left, room, STEP.load(Relaxed) >= if over { COARSEST } else { FITTING });
     if let Some(step) = step {
         STEP.store(step, Relaxed);
         tracing::info!("streaming pressure: step {step} of {LAST} (0: as the engine chooses; from {} on objects are drawn less far); {} of {} MiB on the card, {} wanted", COARSEST + 1, used >> 20, given >> 20, target(given) >> 20);

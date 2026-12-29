@@ -1,4 +1,4 @@
-//! Rum's look: a bottle against the sea at night. Bottle green, cream paper and one gold (#F0A030); bars and cards of glass, through which
+//! RUM's look: a bottle against the sea at night. Bottle green, cream paper and one gold (#F0A030); bars and cards of glass, through which
 //! what lies behind the window shows, blurred by Windows ([`glass`]); soft corners all round. The bottle, the name filled with rum, and the
 //! banner (rum behind a wavy edge, the head of a cask) are drawn by art/draw.py. It draws on what was here before: Kelvaroq's launcher
 //! (its levels of ink, glows, motion and controls).

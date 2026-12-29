@@ -22,6 +22,7 @@ mod game;
 mod ini;
 mod launcher;
 mod launcher_more;
+mod mods;
 mod more;
 mod png;
 mod prepare;
@@ -88,7 +89,7 @@ fn main() {
         }
     };
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Rum")
+        .with_title("RUM")
         .with_transparent(true)
         .with_inner_size([app::W * zoom, app::H * zoom])
         // Resizable from its edges and corners (app.rs's grips), down to MIN_W x MIN_H.
@@ -122,7 +123,7 @@ fn main() {
     let frames = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
     let (rc, sv, fl, fr) = (result_code.clone(), saved.clone(), failed.clone(), frames.clone());
     let run = eframe::run_native(
-        "Rum",
+        "RUM",
         options,
         Box::new(move |cc| {
             let mut app = app::App::new(cc, l, zoom, shots, tested);
@@ -205,6 +206,6 @@ fn message(text: &str) {
     use windows::core::{HSTRING, w};
     // SAFETY: a plain message box with no owner.
     unsafe {
-        MessageBoxW(None, &HSTRING::from(text), w!("Rum"), MB_ICONERROR);
+        MessageBoxW(None, &HSTRING::from(text), w!("RUM"), MB_ICONERROR);
     }
 }

@@ -1,15 +1,15 @@
 @echo off
-title Rum - setup
+title RUM - setup
 setlocal
 set "HERE=%~dp0"
-echo Rum - setup
+echo RUM - setup
 echo.
 rem This version's own: from its download, or built from this folder by BUILD.cmd.
 set "MISSING=hustler_builder.exe"
 if not exist "%HERE%bin\%MISSING%" goto unbuilt
 set "MISSING=hustler_game.dll"
 if not exist "%HERE%bin\%MISSING%" goto unbuilt
-rem From CoinToss's release of Hustler: Rum downloads it (644 MB), compares its checksum and puts what it needs into bin.
+rem From CoinToss's release of Hustler: RUM downloads it (644 MB), compares its checksum and puts what it needs into bin.
 if exist "%HERE%bin\render.pack" if exist "%HERE%bin\D3D12\D3D12Core.dll" goto here
 echo Downloading the other files from CoinToss's Hustler on GitHub, 644 MB...
 "%HERE%Rum.exe" --get --root "%HERE%." | findstr /v "^$"

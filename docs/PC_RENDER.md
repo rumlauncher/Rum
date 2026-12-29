@@ -305,6 +305,9 @@ Memory comes in heaps of 64 MiB, dealt out in steps of 64 KiB; textures whose fi
 first heap with room is taken, so that the last ones run empty and go. When the card is short of memory, and when many heaps have holes, the textures that are
 left in the emptiest move together: each is copied into a new place, its slots change over, and the old one goes when the last list that read it
 is done. (A trip into the rain went 824 MB over the card's memory before, 52 MB with it.)
+A heap is only chosen when the others have a stretch for each texture in it (`finds_room`), and while the card is short one empty heap stays for five seconds
+for what comes next, if it was made since the card was last full. Before that a texture that fitted no hole got a new heap, which was the emptiest and the next to go: 22,924 heaps and 89 GiB of
+copies in 100 minutes. (After Darner.) `LARP_PC_RENDER_HEAPS_KEPT=0` is the way back; the `files:` line counts what was left alone and what was kept.
 
 **Nobody hands a slot what it is to show.** A slot hears "look again" and looks itself, under its own lock (`Shows::arrived`, `awaited`: they get a
 function to ask, not an answer). Two threads that each carry an answer of their own time to a slot may arrive in the wrong order: the older one stood

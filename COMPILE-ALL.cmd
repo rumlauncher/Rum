@@ -1,5 +1,5 @@
 @echo off
-title Rum - compile all pipelines
+title RUM - compile all pipelines
 setlocal
 rem Only this file's switches count, not what this window happens to have.
 for /f "delims==" %%v in ('set LARP_ 2^>nul') do set "%%v="

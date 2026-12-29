@@ -20,7 +20,7 @@ use windows::Win32::UI::Shell::{
     FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem,
     SHCreateItemFromParsingName, SIGDN_FILESYSPATH, ShellExecuteW,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SPI_GETWORKAREA, SW_SHOWNORMAL, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW};
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IDOK, MB_ICONWARNING, MB_OKCANCEL, MessageBoxW, SPI_GETWORKAREA, SW_SHOWNORMAL, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW};
 use windows::core::{BOOL, HSTRING, PCSTR, PCWSTR, PWSTR, w};
 
 /// COM for the pickers (the window's thread, apartment-threaded as Windows' dialogs want it).
@@ -29,21 +29,39 @@ pub fn init_com() {
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) };
 }
 
-/// The picker of a program (`folder` false: `.exe` files) or a folder, opening at `start` (or its folder) when
+/// A question before something the player should know about: true for OK.
+pub fn sure(text: &str) -> bool {
+    // SAFETY: a plain message box over the window in front.
+    unsafe { MessageBoxW(Some(GetForegroundWindow()), &HSTRING::from(text), w!("RUM"), MB_OKCANCEL | MB_ICONWARNING) == IDOK }
+}
+
+/// What [`pick`] asks for: a folder, a program (`.exe` files), a mod (`crate::mods`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    Folder,
+    Program,
+    Mod,
+}
+
+/// The picker of a file or a folder, opening at `start` (or its folder) when
 /// it is there, over the launcher's window. `None` when cancelled.
-pub fn pick(folder: bool, title: &str, start: Option<&Path>) -> Option<PathBuf> {
+pub fn pick(what: Pick, title: &str, start: Option<&Path>) -> Option<PathBuf> {
     unsafe {
         let owner: HWND = GetForegroundWindow();
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let mut options = dialog.GetOptions().ok()?;
         options |= FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST;
-        if folder {
+        if what == Pick::Folder {
             options |= FOS_PICKFOLDERS;
         }
         dialog.SetOptions(options).ok()?;
-        if !folder {
+        if what != Pick::Folder {
             let types = [
-                COMDLG_FILTERSPEC { pszName: w!("Programs (*.exe)"), pszSpec: w!("*.exe") },
+                if what == Pick::Mod {
+                    COMDLG_FILTERSPEC { pszName: w!("Mods (*.zip, *.7z, *.rar, *.asi, *.dll)"), pszSpec: w!("*.zip;*.7z;*.rar;*.asi;*.dll") }
+                } else {
+                    COMDLG_FILTERSPEC { pszName: w!("Programs (*.exe)"), pszSpec: w!("*.exe") }
+                },
                 COMDLG_FILTERSPEC { pszName: w!("All files"), pszSpec: w!("*.*") },
             ];
             let _ = dialog.SetFileTypes(&types);

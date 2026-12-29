@@ -1,5 +1,5 @@
 @echo off
-title Rum - make the program
+title RUM - make the program
 setlocal
 set "HERE=%~dp0"
 if not exist "%HERE%bin\hustler_builder.exe" (

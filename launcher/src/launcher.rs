@@ -31,6 +31,9 @@ pub const TITLE: &str = "7952987A";
 /// The game's program in the player's copy.
 pub const PROGRAM: &str = "game_scarlett_master.exe";
 
+/// The add-ons the game asks the store about: their names, and their Store IDs.
+pub const ADD_ONS: [(&str, &str); 2] = [("Ultimate Edition", "9PN4LLBR8RCH"), ("Vice City Pack", "9PLVSSH8849X")];
+
 /// Whether `item` is one of the rows of `launcher_more.rs`.
 pub fn more_item(item: Item) -> bool {
     matches!(
@@ -39,6 +42,7 @@ pub fn more_item(item: Item) -> bool {
             | Item::Switch(_)
             | Item::SwitchOther
             | Item::OwnedDlc
+            | Item::AddOn(_)
             | Item::Profile(_)
             | Item::ProfileNew
             | Item::ProfileSave
@@ -56,6 +60,9 @@ pub fn more_item(item: Item) -> bool {
             | Item::BackupNow
             | Item::BackupsFolder
             | Item::Run(_)
+            | Item::ModAdd
+            | Item::ModsFolder
+            | Item::Mod(_)
     )
 }
 
@@ -93,6 +100,8 @@ pub enum Item {
     SwitchOther,
     /// The add-ons the player has: names with commas in env.ini.
     OwnedDlc,
+    /// One of `ADD_ONS`: whether the player has it.
+    AddOn(u16),
     /// A profile of `profiles\`, by its place in `Launcher::profiles`: applied.
     Profile(u16),
     ProfileNew,
@@ -120,6 +129,11 @@ pub enum Item {
     BackupsFolder,
     /// The run `i` of `Launcher::runs` (newest first): its kept log opened.
     Run(u16),
+    /// A mod taken in from a file of the player's choice.
+    ModAdd,
+    ModsFolder,
+    /// The mod `i` of `Launcher::mods`: a step turns it on or off, its button takes it out.
+    Mod(u16),
 }
 
 /// The place of the one called `key` in a list of names.
@@ -191,13 +205,12 @@ pub enum Icon {
     Gamepad,
     Keyboard,
     Bolt,
-    #[allow(dead_code)]
     Chip,
     Picture,
     Sliders,
 }
 
-pub const PAGES: [Page; 13] = [
+pub const PAGES: [Page; 14] = [
     Page {
         name: "PLAY",
         icon: Icon::Play,
@@ -298,9 +311,17 @@ pub const PAGES: [Page; 13] = [
         blurb: "The game's files, what it starts with, and the folders.",
         groups: &[
             ("Program", &[Item::Program, Item::Runtime, Item::TakeOver]),
-            ("Game", &[x("movies"), g("first_person"), g("first_person_fov"), x("mods"), x("trainer"), Item::OwnedDlc, g("language")]),
+            ("Game", &[x("movies"), g("first_person"), g("first_person_fov"), x("trainer"), g("language")]),
+            ("Add-ons you own", &[Item::AddOn(0), Item::AddOn(1), Item::OwnedDlc]),
             ("Folders", &[Item::Folder(0), Item::Folder(1)]),
         ],
+    },
+    // (and the mods that are there: `Launcher::page_groups`)
+    Page {
+        name: "MODS",
+        icon: Icon::Chip,
+        blurb: "Drop a mod's .zip on this window to add it, then switch it on or off. For .asi and .dll mods.",
+        groups: &[("Add", &[Item::ModAdd, Item::ModsFolder, x("mods")])],
     },
     // (its first sections, the switches in env.ini and others for playing: `Launcher::page_groups`)
     Page {
@@ -338,7 +359,7 @@ const BRIEFS: &[(&str, &str)] = &[
     ("storage_workers", "Threads that read and unpack textures and the rest of the world."),
     ("priority", "The priority Windows gives the game."),
     ("movies", "Which of the game's movies are skipped."),
-    ("mods", "Loads what is in the mods folders."),
+    ("mods", "Off: the game starts without any mod."),
     ("trainer", "The Z-ROX trainer's menu with a pad."),
     ("log_level", "What logs\\play.log says."),
     ("gpu_debug", "The log names the card's last work when it is lost. Costs speed."),
@@ -652,6 +673,7 @@ pub struct Launcher {
     pub auto_backup: bool,
     pub pc: Option<more::Pc>,
     pub runs: Vec<more::Run>,
+    pub mods: Vec<crate::mods::Mod>,
     /// When the game started from here began (seconds since 1970), for its run.
     pub run_start: Option<u64>,
     /// A prompt the window is to show.
@@ -696,7 +718,7 @@ impl Launcher {
 
     /// Which build this folder holds, for the left panel's foot.
     pub fn release_name(&self) -> &str {
-        self.package().0.as_deref().unwrap_or("Rum")
+        self.package().0.as_deref().unwrap_or("RUM")
     }
 
     /// Where the files of this version itself come from, if one is missing.
@@ -750,6 +772,7 @@ impl Launcher {
             auto_backup: true,
             pc: None,
             runs: Vec::new(),
+            mods: Vec::new(),
             run_start: None,
             ask: None,
             confirm: None,
@@ -786,7 +809,7 @@ impl Launcher {
         if self.missing().is_some() && self.to_get() {
             return Some(Step {
                 head: "Step 2 of 3: download the other files",
-                says: "Press Download. Rum gets them for you (644 MB).".into(),
+                says: "Press Download. RUM gets them for you (644 MB).".into(),
                 button: "Download",
                 item: Item::Runtime,
             });
@@ -1504,6 +1527,8 @@ impl Launcher {
                 self.save_state();
             }
             Item::ProfileKeys | Item::AutoBackup => self.more_activate(item),
+            Item::Mod(i) => self.turn_mod(usize::from(i)),
+            Item::AddOn(i) => self.turn_add_on(usize::from(i)),
             _ => {
                 if let Some((_, list)) = self.choices(item) {
                     let at = self.at(item).unwrap_or(0) as i32;
@@ -1530,6 +1555,7 @@ impl Launcher {
                 self.save_state();
             }
             Item::OwnedDlc => self.prompt_done(Ask::OwnedDlc, ""),
+            Item::AddOn(i) if self.has_add_on(usize::from(i)) => self.turn_add_on(usize::from(i)),
             Item::CpuProfile => self.choose(item, 0),
             Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.more_reset(item),
             Item::Extra(i) => {
@@ -1677,7 +1703,7 @@ impl Launcher {
     }
 
     /// What a picker answers: the test's answer in the test modes (none: nothing is shown), else the dialog's.
-    fn pick(&mut self, folder: bool, title: &str, start: Option<&Path>) -> Option<PathBuf> {
+    pub(crate) fn pick(&mut self, what: sys::Pick, title: &str, start: Option<&Path>) -> Option<PathBuf> {
         if self.no_spawn {
             let answer = self.test_pick.take();
             if answer.is_none() {
@@ -1685,7 +1711,7 @@ impl Launcher {
             }
             return answer;
         }
-        sys::pick(folder, title, start)
+        sys::pick(what, title, start)
     }
 
     pub fn browse_folder(&mut self, i: usize) {
@@ -1693,7 +1719,7 @@ impl Launcher {
             return;
         }
         let start = self.folder_path(i).or_else(|| self.folders[i].as_deref().map(|p| self.under_root(p)));
-        let Some(dir) = self.pick(true, FOLDER_LABELS[i], start.as_deref()) else { return };
+        let Some(dir) = self.pick(sys::Pick::Folder, FOLDER_LABELS[i], start.as_deref()) else { return };
         // (The program refuses to keep anything of the game's in a tree of sources.)
         if dir.ancestors().any(|d| d.join(".larp-root").exists()) {
             self.set_note("Not in a source tree: what is made of the game may not lie there.", Tone::Fixed);
@@ -1724,7 +1750,7 @@ impl Launcher {
             return;
         }
         let start = read_game(&self.paths.game_file).map(PathBuf::from);
-        let Some(program) = self.pick(false, "The game's program", start.as_deref()) else { return };
+        let Some(program) = self.pick(sys::Pick::Program, "The game's program", start.as_deref()) else { return };
         let Some(folder) = program.parent().filter(|folder| folder.join(PROGRAM).is_file()) else {
             self.set_note(format!("That is not your game's folder: {PROGRAM} is not in it."), Tone::Fixed);
             return;
@@ -1756,7 +1782,7 @@ impl Launcher {
             self.set_note("This bin\\hustler_game.dll does that at its first start only.", Tone::Fixed);
             return;
         }
-        let Some(folder) = self.pick(true, "Fidelity's folder", self.paths.root.parent().map(Path::to_owned).as_deref()) else { return };
+        let Some(folder) = self.pick(sys::Pick::Folder, "Fidelity's folder", self.paths.root.parent().map(Path::to_owned).as_deref()) else { return };
         self.want(Then::TakeOver(folder));
     }
 

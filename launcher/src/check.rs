@@ -285,6 +285,31 @@ impl App {
         let asked = format!("open {SUPPORT}");
         rec.holds("the page for gifts is what Support opens", self.l.spawned.last() == Some(&asked));
 
+        // The mods: one from its file, turned off and on, taken out at the second click.
+        act(self, Act::Page(page("MODS")));
+        let file = test.join("Some.asi");
+        let _ = std::fs::write(&file, "uses ViceHook.dll");
+        self.l.test_pick = Some(file);
+        act(self, Act::Activate(Item::ModAdd));
+        let its = root.join("mods").join("Some.asi");
+        rec.holds(&format!("a mod is added: {}", self.said()), its.is_file() && self.l.row(Item::Mod(0)).fixed);
+        act(self, Act::Step(Item::Mod(0), 1));
+        rec.holds(&format!("... off: {}", self.said()), !its.exists() && root.join("mods").join("Some.asi.off").is_file());
+        act(self, Act::Step(Item::Mod(0), 1));
+        rec.holds(&format!("... on: {}", self.said()), its.is_file());
+        act(self, Act::Activate(Item::Mod(0)));
+        rec.holds(&format!("... removed: asked first: {}", self.said()), its.is_file());
+        act(self, Act::Activate(Item::Mod(0)));
+        rec.holds(&format!("... removed: {}", self.said()), !its.exists() && self.l.mods.is_empty());
+        rec.same("the mods folder", &started(self, Act::Activate(Item::ModsFolder)), &under("mods"));
+
+        // Several at once, as they are dropped: one that is no mod does not keep the others out.
+        let [two, no] = ["Two.asi", "holiday.jpg"].map(|name| test.join(name));
+        let _ = (std::fs::write(&two, "a mod"), std::fs::write(&no, "a picture"));
+        self.l.add_mods(&[no, two]);
+        let said = self.said();
+        rec.holds(&format!("two dropped, one of them a mod: {said}"), self.l.mods.len() == 1 && said.contains("holiday.jpg: Not added") && said.contains("Two.asi added"));
+
         // 6. The status beside the window's buttons.
         rec.same("the status when all is ready", &format!("{:?}", self.status()), "None");
         let pack = self.l.paths.bin.join("render.pack");

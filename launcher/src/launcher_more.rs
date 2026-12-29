@@ -7,12 +7,13 @@ use std::time::Instant;
 
 use crate::game;
 use crate::ini::{self, Place};
+use crate::mods;
 use crate::launcher::{Ask, Control, FOLDER_KEYS, Item, Job, Launcher, PAGES, Row, Tone, capital, page, short, style_of};
 use crate::more::{self, KEY_OPTIONS};
 use crate::presets;
 
 /// How long a button that asks for a second click waits for it.
-const CONFIRM_FOR: f64 = 4.0;
+pub(crate) const CONFIRM_FOR: f64 = 4.0;
 
 /// Switches for playing that have a name of their own here.
 const NAMES: &[(&str, &str)] = &[
@@ -164,6 +165,100 @@ impl Launcher {
         self.switch_rows = rows;
         self.profiles = more::profile_names(&self.profiles_dir());
         self.runs = more::runs(&self.data_dir().join("runs.txt"));
+        self.mods = mods::list(&self.mods_dir());
+    }
+
+    // ---- mods ------------------------------------------------------------------------------------------------
+
+    fn mods_dir(&self) -> PathBuf {
+        self.paths.root.join("mods")
+    }
+
+    /// Whether the mods' files may be changed now.
+    fn mods_free(&mut self) -> bool {
+        if !self.writable() {
+            return false;
+        }
+        if self.somebody_plays() {
+            self.set_note("The game is running and holds its mods: close it first.", Tone::Fixed);
+            return false;
+        }
+        true
+    }
+
+    fn add_mod(&mut self) {
+        if !self.mods_free() {
+            return;
+        }
+        if let Some(file) = self.pick(crate::sys::Pick::Mod, "A mod: its .zip, .asi or .dll", None) {
+            self.add_mods(&[file]);
+        }
+    }
+
+    /// The mods the player picked or dropped on the window, once they said they trust them.
+    pub(crate) fn add_mods(&mut self, files: &[PathBuf]) {
+        if !self.mods_free() {
+            return;
+        }
+        let names = files.iter().map(|f| crate::launcher::file_name(f)).collect::<Vec<_>>().join("\n");
+        let ask = format!("A mod is a program: it can do on this PC whatever you can. RUM does not check it. Only add mods you trust.\n\nAdd this?\n{names}");
+        if !self.no_spawn && !crate::sys::sure(&ask) {
+            return;
+        }
+        // (What is wrong with one is said whatever became of the others.)
+        let (mut said, mut worst) = (Vec::new(), Tone::Dim);
+        for file in files {
+            self.take_in_mod(file);
+            let Some((text, tone, _)) = self.note.take() else { continue };
+            said.push(if files.len() > 1 && tone == Tone::Fixed { format!("{}: {text}", crate::launcher::file_name(file)) } else { text });
+            worst = if [tone, worst].contains(&Tone::Fixed) { Tone::Fixed } else { tone };
+        }
+        self.set_note(said.join(" "), worst);
+    }
+
+    fn take_in_mod(&mut self, file: &std::path::Path) {
+        let done = mods::install(file, &self.mods_dir(), &self.data_dir().join("mod-unpacked"), &self.data_dir().join("removed-mods"));
+        self.more_reload();
+        match done {
+            Ok(did) if did.files.is_empty() => self.set_note("Nothing added: it has only ViceHook, and you have that already.", Tone::Dim),
+            Ok(did) => {
+                let names = did.files.join(", ");
+                let missing = self.mods.iter().any(|m| m.without_host && did.files.contains(&m.file));
+                match (missing, did.kept_host) {
+                    (true, _) => self.set_note(format!("{names} added. It may need ViceHook, which is not on or not there."), Tone::Later),
+                    (_, true) => self.set_note(format!("{names} added, for the next start. Your ViceHook stayed as it is."), Tone::Later),
+                    _ => self.set_note(format!("{names} added, for the next start."), Tone::Later),
+                }
+            }
+            Err(why) => self.set_note(format!("Not added: {why}."), Tone::Fixed),
+        }
+    }
+
+    pub(crate) fn turn_mod(&mut self, i: usize) {
+        if !self.mods_free() {
+            return;
+        }
+        let Some(m) = self.mods.get(i).cloned() else { return };
+        match mods::turn(&self.mods_dir(), &m) {
+            Ok(()) => self.set_note(format!("{}: {}, for the next start.", m.name(), if m.on { "off" } else { "on" }), Tone::Later),
+            Err(why) => self.set_note(format!("{} not changed: {why}.", m.name()), Tone::Fixed),
+        }
+        self.more_reload();
+    }
+
+    fn remove_mod(&mut self, i: usize) {
+        if !self.mods_free() {
+            return;
+        }
+        let Some(m) = self.mods.get(i).cloned() else { return };
+        if !self.confirmed(Item::Mod(i as u16), &format!("Take {} out", m.name())) {
+            return;
+        }
+        match mods::remove(&self.mods_dir(), &m, &self.data_dir().join("removed-mods")) {
+            Ok(_) => self.set_note(format!("{} is out. Its files are kept in launcher-data\\removed-mods.", m.name()), Tone::Now),
+            Err(why) => self.set_note(format!("{} not taken out: {why}.", m.name()), Tone::Fixed),
+        }
+        self.more_reload();
     }
 
     /// The game's settings: those with a row first (`game::ROWS`), in its order, then all others.
@@ -404,6 +499,7 @@ impl Launcher {
             // (Until Play works: the two things it takes, first.)
             "PLAY" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
             "THIS PC" => vec![("This PC", (0..9).map(Item::Pc).collect())],
+            "MODS" => own().chain([("Your mods", (0..self.mods.len()).map(|i| Item::Mod(n16(i))).collect())]).collect(),
             "RUNS" => vec![("Last runs", (0..self.runs.len()).map(|i| Item::Run(n16(i))).collect())],
             _ => own().collect(),
         };
@@ -569,12 +665,16 @@ impl Launcher {
     pub(crate) fn more_activate(&mut self, item: Item) {
         match item {
             Item::OwnedDlc => self.ask = Some(Ask::OwnedDlc),
+            Item::AddOn(i) => self.turn_add_on(usize::from(i)),
             Item::SwitchOther => self.ask = Some(Ask::Switch),
             Item::Profile(i) => {
                 if let Some(name) = self.profiles.get(usize::from(i)).cloned() {
                     self.apply_profile(&name);
                 }
             }
+            Item::ModAdd => self.add_mod(),
+            Item::ModsFolder => self.open_own(self.mods_dir(), "The mods folder"),
+            Item::Mod(i) => self.remove_mod(usize::from(i)),
             Item::ProfileNew => self.ask = Some(Ask::ProfileNew),
             Item::ProfileSave => match self.profile.clone() {
                 Some(name) => self.save_profile(&name),
@@ -741,6 +841,22 @@ impl Launcher {
     /// The add-ons env.ini names.
     pub fn owned_dlc(&self) -> &str {
         self.env_value("LARP_OWNED").unwrap_or_default()
+    }
+
+    /// Whether env.ini names the add-on `i` of `ADD_ONS`.
+    pub(crate) fn has_add_on(&self, i: usize) -> bool {
+        self.owned_dlc().split(',').any(|id| id.trim().eq_ignore_ascii_case(crate::launcher::ADD_ONS[i].1))
+    }
+
+    /// The add-on `i` of `ADD_ONS` named in env.ini, or no longer; the others stay.
+    pub(crate) fn turn_add_on(&mut self, i: usize) {
+        let id = crate::launcher::ADD_ONS[i].1;
+        let list = if self.has_add_on(i) {
+            self.owned_dlc().split(',').filter(|own| !own.trim().eq_ignore_ascii_case(id)).collect::<Vec<_>>().join(",")
+        } else {
+            format!("{},{id}", self.owned_dlc())
+        };
+        self.save_owned_dlc(&list);
     }
 
     pub(crate) fn valid_dlc_list(text: &str) -> bool {
@@ -1026,6 +1142,11 @@ impl Launcher {
                 Tone::Dim,
                 false,
             ),
+            Item::AddOn(i) => {
+                let (name, id) = crate::launcher::ADD_ONS[usize::from(i)];
+                let about = format!("On: the game takes it as yours without asking the store, from its next start. Only if you bought it. Nothing is downloaded. (env.ini: LARP_OWNED, {id})");
+                toggle(name, self.has_add_on(usize::from(i)), false, &about, "Turn it on if you bought it.")
+            }
             Item::OwnedDlc => {
                 let current = self.owned_dlc();
                 let valid = Self::valid_dlc_list(current);
@@ -1037,11 +1158,11 @@ impl Launcher {
                     n => format!("{n} IDs"),
                 };
                 action(
-                    "Add-ons you own",
+                    "Add-ons by Store ID",
                     "Edit",
                     value,
                     "The Store IDs of the add-ons you own, with commas: the game takes them as yours without the store. Its log says which it asks for. Nothing is downloaded. (env.ini: LARP_OWNED)",
-                    if valid { "Their Store IDs, for playing without the store.".into() } else { "An ID has letters and digits; commas stand between them.".into() },
+                    if valid { "All that are on, and any others you own.".into() } else { "An ID has letters and digits; commas stand between them.".into() },
                     if valid { Tone::Dim } else { Tone::Fixed },
                     false,
                 )
@@ -1220,6 +1341,31 @@ impl Launcher {
                 "Copies the saves before each Play from here. The last 10 copies are kept, in launcher-data\\save-backups.",
                 "The last 10 copies are kept.",
             ),
+            Item::ModAdd => action(
+                "Add a mod",
+                "Choose file",
+                String::new(),
+                "Takes a mod into the mods folder: its .zip (also .7z, .rar), or its .asi or .dll file. An older one of that name is replaced, its settings stay. Mods run with all your rights on this PC: take them only from their author's own page.",
+                "Or drop its .zip anywhere on this window, several at once. Only add mods you trust.".into(),
+                Tone::Dim,
+                false,
+            ),
+            Item::ModsFolder => action("The mods folder", "Open", String::new(), "Opens the folder mods beside the launcher, with the mods' own settings and logs.", "The mods, their settings and their logs.".into(), Tone::Dim, false),
+            Item::Mod(i) => {
+                let Some(m) = self.mods.get(usize::from(i)) else {
+                    return row("Gone".into(), Control::Info, String::new(), String::new(), String::new(), Tone::Dim, false);
+                };
+                let all_off = self.ini.get("mods") == "off";
+                let effect = match (m.on, all_off, m.without_host) {
+                    (false, ..) => "Off: the game does not load it.",
+                    (_, true, _) => "Not loaded: Load mods is off.",
+                    (_, _, true) => "It may need ViceHook, which is not on or not there.",
+                    _ => "Loaded at the next start.",
+                };
+                let warn = m.on && !all_off && m.without_host;
+                let about = format!("{} in the mods folder. Off, its file has .off behind its name. Remove takes it out with what has its name (settings, log, folder), into launcher-data\\removed-mods.", m.file);
+                Row { fixed: warn, tone: if warn { Tone::Fixed } else { Tone::Dim }, ..toggle(m.name(), m.on, m.on, &about, effect) }
+            }
             Item::BackupNow => action("Copy the saves now", "Copy", String::new(), "Copies the saves now, into launcher-data\\save-backups (the last 10 copies are kept).", "The last 10 copies are kept.".into(), Tone::Dim, false),
             Item::BackupsFolder => {
                 action("The saves' copies", "Open", String::new(), "launcher-data\\save-backups: one folder a copy, named by the time it was made. To go back to one, close the game and copy its saves and storage into the data folder's 7952987A.", "Opens them in Explorer.".into(), Tone::Dim, false)
@@ -1407,6 +1553,14 @@ mod tests {
         assert_eq!(read(&file), "; keep\r\nLARP_OWNED = Test00000001,TEST00000002\r\nLARP_OTHER = on\r\n");
         l.prompt_done(Ask::Switch, "LARP_OWNED=test00000003");
         assert_eq!(l.owned_dlc(), "test00000003");
+        // The switches: each its own ID, the others stay.
+        l.step(Item::AddOn(0), 1);
+        l.activate(Item::AddOn(1));
+        assert_eq!(l.owned_dlc(), "test00000003,9PN4LLBR8RCH,9PLVSSH8849X");
+        assert!(l.has_add_on(0) && l.has_add_on(1) && !l.row(Item::AddOn(0)).is_default);
+        l.step(Item::AddOn(0), 1);
+        l.reset(Item::AddOn(0));
+        assert_eq!(l.owned_dlc(), "test00000003,9PLVSSH8849X");
         l.reset(Item::OwnedDlc);
         assert_eq!((l.owned_dlc(), read(&file).as_str()), ("", "; keep\r\nLARP_OTHER = on\r\n"));
         l.read_only = true;

@@ -59,7 +59,7 @@ fn copy(from: &Path, to: &Path, take: bool) -> std::io::Result<()> {
 }
 
 /// A program of Windows' own, without a window.
-fn windows(name: &str) -> Command {
+pub(crate) fn windows(name: &str) -> Command {
     let folder = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
     let mut command = Command::new(folder.join("System32").join(name));
     command.stdin(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
@@ -83,7 +83,7 @@ fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> 
     let zip = folder.join("hustler.zip");
     let have = || std::fs::metadata(&zip).map_or(0, |m| m.len());
     if more::free_bytes(&paths.root).is_some_and(|free| free + have() < ROOM) {
-        return Err("There is not enough room: Rum's drive needs 2 GB free for this.".into());
+        return Err("There is not enough room: RUM's drive needs 2 GB free for this.".into());
     }
     if have() > size {
         let _ = std::fs::remove_file(&zip);
@@ -121,7 +121,7 @@ fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> 
     // (`m`: without the files' times. A drive in exFAT refuses that zip's, of 1980, and tar calls each a failure.)
     let unpacked = windows("tar.exe").arg("-xmf").arg(&zip).arg("-C").arg(&new).args(PARTS.map(|part| format!("bin/{part}"))).status();
     if !unpacked.is_ok_and(|code| code.success()) {
-        return Err("The download could not be unpacked. Is there 2 GB free on Rum's drive?".into());
+        return Err("The download could not be unpacked. Is there 2 GB free on RUM's drive?".into());
     }
     for part in PARTS {
         copy(&new.join("bin").join(part), &paths.bin.join(part), true).map_err(|e| format!("{part} could not be put into bin: {e}"))?;
@@ -172,7 +172,7 @@ fn prepare(paths: &Paths, game: &str, hustler: Option<&str>, download: bool) -> 
     let code = Command::new(&paths.builder).arg("pc-program").args([&program, &paths.exe]).arg("d137").status();
     let code = code.map_err(|e| nobody(format!("bin\\hustler_builder.exe could not be started: {e}")))?;
     if !code.success() || !paths.exe.is_file() {
-        return Err(nobody("bin\\hustler.exe could not be made. Rum needs the Xbox Series build 1.0.2.1 of the game.".into()));
+        return Err(nobody("bin\\hustler.exe could not be made. RUM needs the Xbox Series build 1.0.2.1 of the game.".into()));
     }
     std::fs::create_dir_all(paths.root.join("launcher-data")).and_then(|()| std::fs::write(&stamp, marks())).map_err(|e| nobody(format!("launcher-data could not be written: {e}")))?;
     println!("progress 1 Ready");

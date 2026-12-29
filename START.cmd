@@ -1,5 +1,5 @@
 @echo off
-title Rum
+title RUM
 setlocal
 rem Only these files' switches count, not what this window happens to have. env.ini beside this file has the player's own (docs\SWITCHES.md).
 for /f "delims==" %%v in ('set LARP_ 2^>nul') do set "%%v="

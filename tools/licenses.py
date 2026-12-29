@@ -15,6 +15,6 @@ for d in (root, os.path.join(root, 'launcher')):
 for who, f in (('Opus 1.5.2', 'third-party/opus-1.5.2/COPYING'), ('libdeflate 1.27', 'third-party/libdeflate-1.27/COPYING'), ("Plus Jakarta Sans, the launcher's face", 'launcher/assets/fonts/OFL.txt')): add(who, os.path.join(root, f))
 line = '=' * 100
 with open(sys.argv[1], 'w', encoding='utf-8', newline='\n') as o:
-    o.write('The libraries compiled into Rum, and their licences. Rum itself: LICENSE (GPL-3.0). Whose work it stands on: CREDITS.md.\n')
+    o.write('The libraries compiled into RUM, and their licences. RUM itself: LICENSE (GPL-3.0). Whose work it stands on: CREDITS.md.\n')
     for t, who in sorted(texts.items(), key=lambda x: min(x[1]).lower()): o.write(f"\n{line}\n{', '.join(sorted(who, key=str.lower))}\n{line}\n\n{t}\n")
 print(len(seen) + 3, 'libraries,', len(texts), 'texts')

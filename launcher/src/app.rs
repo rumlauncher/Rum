@@ -186,7 +186,7 @@ struct Group {
 const NAV: [(&str, &[&str]); 3] = [
     ("GAME TIME", &["PLAY", "PRESETS"]),
     ("MAKE IT YOURS", &["DISPLAY", "UPSCALING", "RAY TRACING", "GRAPHICS", "PERFORMANCE"]),
-    ("SET IT UP", &["MOUSE AND KEYBOARD", "CONTROLLER", "GAME", "ADVANCED", "THIS PC"]),
+    ("SET IT UP", &["MOUSE AND KEYBOARD", "CONTROLLER", "GAME", "MODS", "ADVANCED", "THIS PC"]),
 ];
 
 /// The pages in the tabs' order (the keys go through them so).
@@ -237,6 +237,22 @@ pub enum Input {
     Text(String),
     /// The window made this size (points).
     Size(f32, f32),
+    /// A file let go over the window.
+    Drop(PathBuf),
+}
+
+/// A file let go in the pictures' run.
+#[derive(Debug)]
+struct Let(PathBuf);
+
+impl egui::DroppedFile for Let {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }
 
 pub struct ShotStep {
@@ -245,6 +261,9 @@ pub struct ShotStep {
     pub frames: Vec<Vec<Input>>,
     pub name: String,
 }
+
+/// The picture with a file held over the window.
+const HELD: &str = "play-file-held-over";
 
 enum Phase {
     Start,
@@ -350,6 +369,8 @@ impl Shots {
             for i in nav_order() {
                 add(Some(i), vec![], &PAGES[i].name.to_lowercase().replace(' ', "-"));
             }
+            add(Some(pg("MODS")), keys(&[egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown]), "mods-keyboard-focus");
+            add(Some(pg("PLAY")), vec![], HELD);
             add(Some(pg("PLAY")), moved(Target::Play(false)), "play-hover");
             add(Some(pg("RAY TRACING")), moved(Target::Info(Line::Item(setting("ray_reconstruction")))), "ray-tracing-about");
             add(Some(pg("GAME")), moved(row(Item::Runtime)), "game-runtime-hover");
@@ -369,6 +390,13 @@ impl Shots {
             add(Some(pg("PLAY")), vec![], "wide-play");
         } else {
             let line = |it: Item| Line::Item(it);
+            let mod_file = dir.join("Dropped.asi");
+            let _ = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&mod_file, "a mod"));
+            add(Some(pg("PLAY")), then(vec![vec![Input::Drop(mod_file)]], idle(3)), "drop-a-mod");
+            add(None, click(row(Item::Mod(0))), "click-mod-off");
+            add(Some(pg("PRESETS")), then(wheel(Target::List, -40.0), click(row(Item::ProfileNew))), "click-new-preset");
+            add(None, vec![vec![Input::Text("Typed by key".to_owned())]], "type-its-name");
+            add(None, then(keys(&[egui::Key::Enter]), idle(2)), "enter-its-name");
             add(Some(pg("RAY TRACING")), vec![], "click-before");
             add(None, click(row(setting("ray_reconstruction"))), "click-ray-reconstruction-switch");
             add(None, right_click(row(setting("ray_reconstruction"))), "right-click-ray-reconstruction-default");
@@ -376,7 +404,7 @@ impl Shots {
             add(Some(pg("DISPLAY")), then(click(Target::Type), typed("73")), "type-frame-rate-73");
             add(None, click(Target::Next(line(setting("frame_rate")))), "click-frame-rate-default");
             add(None, click(Target::Next(line(setting("frame_rate")))), "click-frame-rate-uncapped");
-            add(Some(pg("PRESETS")), click(row(Item::Preset(3))), "click-preset-ultra-rr");
+            add(Some(pg("PRESETS")), then(wheel(Target::List, 40.0), click(row(Item::Preset(3)))), "click-preset-ultra-rr");
             add(None, click(row(Item::Preset(0))), "click-preset-standard");
             add(None, click(Target::Rail(pg("PLAY"))), "click-rail-play");
             add(None, click(row(Item::SkipIntro)), "click-skip-intro-switch");
@@ -846,13 +874,14 @@ impl App {
         match stop {
             Stop::Hero => 2,
             Stop::Row(Line::Item(Item::Folder(_))) => 3,
+            Stop::Row(Line::Item(Item::Mod(_))) => 2,
             _ => 1,
         }
     }
 
-    /// The control the keyboard lands on in a stop: Play on the start card, else the first.
+    /// The control the keyboard lands on in a stop: Play on the start card, a mod's switch (not its Remove), else the first.
     fn first_part(stop: Stop) -> usize {
-        if stop == Stop::Hero { 1 } else { 0 }
+        if matches!(stop, Stop::Hero | Stop::Row(Line::Item(Item::Mod(_)))) { 1 } else { 0 }
     }
 
     fn enter_page(&mut self, last: bool) {
@@ -1008,6 +1037,10 @@ impl App {
     /// Left or Right on a row with a value: its next value that way (none at the end); None for a row without one.
     fn key_step(&self, stop: Stop, right: bool) -> Option<Option<Act>> {
         let Stop::Row(Line::Item(it)) = stop else { return None };
+        // (Left and Right go between its two controls.)
+        if matches!(it, Item::Mod(_)) {
+            return None;
+        }
         match self.l.row(it).control {
             Control::Toggle(on) => Some((on != right).then_some(Act::Step(it, 1))),
             Control::Choice { values, at, style, .. } => {
@@ -1035,6 +1068,7 @@ impl App {
             }
             Stop::Row(Line::ResetAll) => Some(Act::ResetAll),
             Stop::Row(Line::Item(it)) => match self.l.row(it).control {
+                Control::Toggle(_) if matches!(it, Item::Mod(_)) && part == 0 => Some(Act::Activate(it)),
                 Control::Toggle(_) => Some(Act::Step(it, 1)),
                 Control::Choice { style: Style::Rate, .. } => Some(Act::TypeRate(it)),
                 Control::Choice { style, .. } => {
@@ -1066,6 +1100,7 @@ impl App {
             Act::FolderMode(i, _) => row(Item::Folder(i), 0),
             Act::Activate(Item::Folder(i)) => row(Item::Folder(i), 1),
             Act::OpenFolder(i) => row(Item::Folder(i), 2),
+            Act::Step(it @ Item::Mod(_), _) => row(it, 1),
             Act::Choose(it, _) | Act::Step(it, _) | Act::Reset(it) | Act::Activate(it) | Act::OpenList(it, _) | Act::TypeRate(it) | Act::Rate(it, _) => row(it, 0),
             Act::ResetPage(_) => Some(Focus::Page(Stop::ResetPage, 0)),
             Act::ResetAll => Some(Focus::Page(Stop::Row(Line::ResetAll), 0)),
@@ -1314,7 +1349,7 @@ impl App {
                 let ink = theme::button_face(p, r, Tint::Secondary, hot, resp.is_pointer_button_down_on(), true);
                 theme::text(p, r.center().x, r.center().y, Align::Center, "Support", T_SM, true, ink);
                 if resp.hovered() {
-                    self.want_tip(id.with("tip"), format!("Rum is free and stays free. If you like it, you can leave a tip.\n\nOpens {} in your browser.", SUPPORT.trim_start_matches("https://")), r, TIP_DELAY);
+                    self.want_tip(id.with("tip"), format!("RUM is free and stays free. If you like it, you can leave a tip.\n\nOpens {} in your browser.", SUPPORT.trim_start_matches("https://")), r, TIP_DELAY);
                 }
                 if resp.clicked() {
                     acts.push(Act::Support);
@@ -1826,9 +1861,16 @@ impl App {
                     }
                 }
                 theme::switch(p, sr, knob, hot, s.warn);
-                parts.push(sr);
                 left = sr.left();
                 row_click = item.map(|it| Act::Step(it, 1));
+                if let Some(it @ Item::Mod(_)) = item {
+                    let asking = self.l.confirm.is_some_and(|c| c.0 == it && c.1.elapsed().as_secs_f64() < crate::launcher_more::CONFIRM_FOR);
+                    let (label, tint) = if asking { ("Click again", Tint::Danger) } else { ("Remove", Tint::Secondary) };
+                    let br = self.button(ui, p, view, sr.left() - 14.0, mid, label, tint, true, Some(Target::Open(line)), Id::unique(("mod-out", page, line)), |a| a.push(Act::Activate(it)), acts);
+                    parts.push(br);
+                    left = br.left();
+                }
+                parts.push(sr);
             }
             Kind::Segments { labels, at } if segments_width(p, labels) <= SEG_MAX => {
                 let ws: Vec<f32> = labels.iter().map(|l| theme::measure(p, l, T_SM, false) + 22.0).collect();
@@ -2528,6 +2570,12 @@ impl App {
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.l.poll();
+        // Mods dropped on the window, whatever page it shows.
+        let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_owned()).collect());
+        if !dropped.is_empty() {
+            self.set_page(page("MODS"), ctx.input(|i| i.time));
+            self.l.add_mods(&dropped);
+        }
         if self.l.minimise {
             self.l.minimise = false;
             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
@@ -2542,6 +2590,12 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         self.frame(ui);
         let ctx = ui.ctx().clone();
+        if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
+            let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, Id::unique("drop")));
+            let r = ctx.content_rect();
+            p.rect_filled(r, CornerRadius::ZERO, col(SURFACE, 0.88));
+            theme::text(&p, r.center().x, r.center().y, Align::Center, "Drop to add to your mods", T_HEADING, true, col(ACCENT, 1.0));
+        }
         self.shots_step(&ctx);
         if let Some(dir) = self.check.take() {
             let code = self.feature_checks(&ctx, &dir);
@@ -2573,6 +2627,11 @@ impl eframe::App for App {
             raw.events.retain(|e| !matches!(e, egui::Event::Key { key: egui::Key::Enter | egui::Key::Escape | egui::Key::Tab, .. }));
             return;
         }
+        // (A prompt is egui's own window: it takes Enter and Esc itself.)
+        if self.prompt.is_some() {
+            raw.events.retain(|e| !matches!(e, egui::Event::Key { key: egui::Key::Tab, .. }));
+            return;
+        }
         raw.events.retain(|e| match e {
             egui::Event::Key { key, pressed, modifiers, .. } => {
                 if *pressed {
@@ -2597,6 +2656,10 @@ impl App {
     /// The pictures' run: the step's pointer events and keys, aimed at where the last frame drew their targets.
     fn inject(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         let Some(shots) = &mut self.shots else { return };
+        // (Windows says it for as long as it is held there.)
+        if shots.steps.get(shots.at).is_some_and(|s| s.name.ends_with(HELD)) {
+            raw.hovered_files.push(egui::HoveredFile::default());
+        }
         if !matches!(shots.phase, Phase::Input) {
             return;
         }
@@ -2628,6 +2691,10 @@ impl App {
                     ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(w, h)));
                     continue;
                 }
+                Input::Drop(file) => {
+                    raw.dropped_files.push(Arc::new(Let(file)));
+                    continue;
+                }
                 Input::Move(t) | Input::Press(t, _, _) | Input::Wheel(t, _) => t,
             };
             let Some(pos) = at(target) else {
@@ -2652,7 +2719,7 @@ impl App {
                     source: egui::MouseWheelSource::Wheel,
                     modifiers: Default::default(),
                 },
-                Input::Gone | Input::Idle | Input::Key(..) | Input::Text(_) | Input::Size(..) => egui::Event::PointerGone,
+                Input::Gone | Input::Idle | Input::Key(..) | Input::Text(_) | Input::Size(..) | Input::Drop(_) => egui::Event::PointerGone,
             });
         }
     }

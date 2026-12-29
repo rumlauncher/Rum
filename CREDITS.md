@@ -26,6 +26,7 @@ Each stands on the one below it.
 |---|---|---|
 | 71 programs written anew for the card (`shaders/native`), and how they are let in (`render/native.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `shaders/native` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
 | What the small F9 panel says, and that it is one thin row (`panels/figures.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `minibar.rs` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| Textures move out of a heap only when the others have room for them, and a full card keeps one empty heap (`render/files_card.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 738fa445 and `finds_room` (GPL-3.0-or-later) | **TrustNo1** and Darner's contributors |
 | What Windows put away unseen comes back (`render/strayed.rs`, `Card::strayed`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) dadeba34 (GPL-3.0-or-later) | **TrustNo1** |
 | More room for script objects (`engine/object_room.rs`), short waits for textures written again and again (`render/views.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) bc59b57d and edfb76ca (GPL-3.0-or-later), by way of [Tequila](https://github.com/recompdev/tequila) 68c3becd and 27b9f87b | **TrustNo1** |
 | Places scripts name stay named (`engine/steady_areas.rs`) | [Tequila](https://github.com/recompdev/tequila) pull request 241 (GPL-3.0-or-later) | **mayathaim-hue** |

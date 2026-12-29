@@ -56,7 +56,8 @@ If the folder chosen for the cache has other things in it, the cache gets a fold
 | Presets | ready ones, some for cards with less memory, and the player's own |
 | Display, Upscaling, Ray tracing, Graphics, Performance | F10's settings by what they do, with the few of `options.ini` beside them; compiling everything, and the cache |
 | Mouse and keyboard, Controller | the mouse's options, driving and flying, and what a DualSense has |
-| Game | the program's files, what one has in Fidelity, films, mods, add-ons, the folders |
+| Game | the program's files, what one has in Fidelity, films, add-ons, the folders |
+| Mods | adds a mod from its `.zip`, `.asi` or `.dll`, turns each on and off, takes it out (kept in `launcher-data\removed-mods`) |
 | Advanced | other switches, the saves' copies, what the log says |
 | This PC | the card, memory, processor, disk, Windows |
 

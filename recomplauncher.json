@@ -18,8 +18,8 @@
     "options": [
       {
         "id": "hustler",
-        "label": "Download the other files Rum needs (644 MB)",
-        "note": "From CoinToss's Hustler v1.0.0 on GitHub. Its checksum is compared, and only what Rum needs is kept.",
+        "label": "Download the other files RUM needs (644 MB)",
+        "note": "From CoinToss's Hustler v1.0.0 on GitHub. Its checksum is compared, and only what RUM needs is kept.",
         "required": true,
         "args": ["--download"]
       }

@@ -3,6 +3,20 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.5 - December 28, 2026
+
+Fewer textures that come in late, and a page for mods in the launcher.
+
+Played on an RTX 5060 with 8 GB at 1080p, without OBS (30 frames set, DLSS Balanced, Ray Reconstruction, generated frames 2x): 29.8 real frames a second on average in about ten minutes of play, 25.8 in the worst ten seconds, no crash, and the card's memory stayed under what Windows allows.
+The build of that play is made for one kind of processor; the download is made from the same source for every one with AVX2. What a stream with OBS does with this version is not known yet.
+
+* **A full graphics card shuffles textures less**: textures moved out of half-empty stretches of memory although the others had no room for them, so new memory was made and soon given back, some 230 times a minute in a play of 100 minutes on an RTX 5060 with 8 GB. Now they only move when there is room, and one empty stretch stays ready. Measured only by how the memory behaves: whether it gives more frames is not known. Off: `LARP_PC_RENDER_HEAPS_KEPT=0`. (Darner.)
+* **Textures that came in late**: after a moment with a full graphics card, the pool that textures and models are streamed into stayed small for up to ten minutes, although the card had room again, and most requests were refused. It now keeps at least 3 GB while Windows gives the game more than it uses, and grows back at once. Found in the log of a real session of 33 minutes.
+* **Switches for the Ultimate Edition and the Vice City Pack** on the Game page, for those who bought them. Until now their Store IDs had to be typed. They are off by default and download nothing.
+* **Typing works again in the launcher's own boxes**: a new preset's name, a preset renamed, another switch, add-ons by Store ID. The keyboard did not reach them.
+* **A page for mods in the launcher**: drop a `.zip`, `.asi` or `.dll` anywhere on its window, several at once, or choose one, turn each on and off, take it out. Nothing is deleted: what is replaced or taken out is kept in `launcher-data\removed-mods`, and a mod's own settings survive an update. Mods that replace the game's files, script mods without a script loader, and VISE cannot be added there.
+* **The name is RUM in capitals everywhere.** Files, folders and addresses stay as they were. Official downloads are only on github.com/rumlauncher and RecompLauncher; other projects named RUM are not connected to us.
+
 ## RUM v0.0.4 - December 28, 2026
 
 Seven repairs from other forks, against crashes, standstills and a missing world. There is no new look and there are no new settings.
@@ -24,7 +38,7 @@ Left out: Fidelity's repair of light trails behind cars. It mends the long memor
 
 ## RUM v0.0.3 - December 28, 2026
 
-**The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. v0.0.2 is still there as an older test build.
+**The same program as v0.0.1 under a higher number.** An earlier test build was called v0.0.2, so launchers that go by the number did not offer v0.0.1 to whoever had it. There is no v0.0.2 to download any more.
 
 If you have v0.0.1 of December 28 you miss nothing. Coming from v0.0.2, everything below under v0.0.1 is new in the setup.
 

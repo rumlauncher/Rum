@@ -1,5 +1,5 @@
 @echo off
-title Rum - build
+title RUM - build
 setlocal
 set "HERE=%~dp0"
 rem BUILD.cmd [processor]: znver5 (Ryzen 9000), znver4 (Ryzen 7000), x86-64-v3 (any with AVX2); without one, for the processor of this PC.
@@ -13,8 +13,8 @@ if errorlevel 1 (
 )
 cd /d "%HERE%"
 rem The first line of logs\play.log says this name.
-set "HUSTLER_BUILD_ID=Rum"
-for /f "delims=" %%v in ('git describe --always --dirty 2^>nul') do set "HUSTLER_BUILD_ID=Rum %%v"
+set "HUSTLER_BUILD_ID=RUM"
+for /f "delims=" %%v in ('git describe --always --dirty 2^>nul') do set "HUSTLER_BUILD_ID=RUM %%v"
 set "RUSTFLAGS=-C target-cpu=%CPU%"
 cargo build --release --locked -p hustler-game
 if errorlevel 1 (
