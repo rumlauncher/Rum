@@ -117,6 +117,7 @@ mod rect;
 mod sampler;
 mod shader;
 mod speed;
+mod strands;
 mod threading;
 pub mod validator;
 mod wave;
@@ -136,6 +137,7 @@ pub use lower::{
     set_host_native_fp16, set_host_nvidia,
 };
 pub use lower::window_rooms::with_night_windows;
+pub use strands::with_narrow_hair;
 pub use rect::rect_list_gs;
 pub use speed::{constant_buffers, fast_multiplies, host_zero_first, set_host_own_words, speed, user_buffer};
 pub use shader::{
@@ -397,7 +399,8 @@ pub struct UserData {
 pub fn translate(container: &[u8]) -> Result<HostShader, ShaderError> {
     let _zone = larp_tracy::zone!("shader: translate");
     let c = Container::parse(container)?;
-    let native = translated_program(&c)?;
+    let mut native = translated_program(&c)?;
+    strands::apply(&c, &mut native)?;
     let p = crate::spill::build(&native)?;
     // Host ray queries in place of listed structure walks ([`sites`]); as before if that
     // form does not translate.

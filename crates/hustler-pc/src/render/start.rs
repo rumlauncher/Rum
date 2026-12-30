@@ -149,6 +149,7 @@ pub unsafe fn install(base: usize, places: &Places) -> Result<(), String> {
     let thread = |name: String, f: Box<dyn FnOnce() + Send>| {
         std::thread::Builder::new().name(name).spawn(f).map(drop).map_err(|e| format!("PC renderer: a thread: {e}"))
     };
+    thread("pc-away".into(), Box::new(super::away::work))?;
     {
         let f = files.clone();
         thread("pc-files".into(), Box::new(move || f.work()))?;
@@ -197,9 +198,13 @@ pub unsafe fn install(base: usize, places: &Places) -> Result<(), String> {
         thread("pc-building".into(), Box::new(move || building::turns(&mut || r.programs.waits())))?;
     }
     {
-        let (r, own) = (r.clone(), prepare::own_list(places));
+        let (r, own, lists) = (r.clone(), prepare::own_list(places), known(places));
         let ahead = move || {
             let wait = r.programs.ahead(&before);
+            let began = std::time::Instant::now();
+            let others = super::ahead::often(lists.iter().filter_map(|l| super::created::pipelines(l).ok()).flatten().collect(), &before);
+            let made = r.programs.often(&others, before.len());
+            tracing::info!("PC renderer: {} pipelines of earlier runs are made ahead, and {made} of {} others often drew with; looked up in {} ms", before.len(), others.len(), began.elapsed().as_millis());
             match driver::wake(&device) {
                 Ok(took) => tracing::info!("PC renderer: the driver's compiler is awake after {:.0} ms", took.as_secs_f64() * 1000.0),
                 Err(why) => tracing::warn!(why, "PC renderer: the driver's compiler was not woken"),

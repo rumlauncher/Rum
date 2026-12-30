@@ -101,6 +101,8 @@ pub enum Target {
     /// How the presentation window is shown (`larp_gpu::ask_display_mode`):
     /// 0 windowed, 1 borderless fullscreen (default; Alt+Enter toggles).
     DisplayMode,
+    /// Whether every picture waits for the screen's refresh: 0 off, 1 on.
+    Vsync,
     /// HDR10 output (`larp_gpu::hdr::ask_hdr`): 0 off (SDR), 1 on (HDR10).
     Hdr,
     /// How bright white is, in nits, in what the title makes no HDR version of (its interface, films, the panels).
@@ -120,6 +122,8 @@ pub enum Target {
     CarDetailDistance,
     /// The engine's async compute: 0 off, 1 kept, with the five recording threads it needs.
     AsyncCompute,
+    /// The engine's async compute beside all recording threads (`engine/parallel.rs` of `hustler-pc`): 0 off, 1 on.
+    ParallelCompute,
     /// The F9 performance overlay that is there from the start: 0 none,
     /// 1 the medium one, 2 the small one.
     Figures,
@@ -190,7 +194,7 @@ impl Target {
             Target::Sharpener => Some("rcas"),
             Target::Reflex => Some("on"),
             Target::FrameWarp => Some("off"),
-            Target::AsyncCompute => Some("off"),
+            Target::AsyncCompute | Target::ParallelCompute => Some("off"),
             Target::FrameGeneration => Some("off"),
             Target::FrameGenerator => Some("dlss"),
             Target::TextureDetail => Some("full"),
@@ -204,6 +208,7 @@ impl Target {
             Target::ScreenEffect(_) => Some("on"),
             Target::HudPlacement => Some("centered"),
             Target::DisplayMode => Some("borderless"),
+            Target::Vsync => Some("off"),
             Target::Hdr => Some("off"),
             Target::HdrWhite => Some("150"),
             Target::HdrBrightest => Some("screen"),
@@ -257,6 +262,7 @@ impl Target {
             | Target::HudPlacement
             | Target::HudScale
             | Target::DisplayMode
+            | Target::Vsync
             | Target::Hdr
             | Target::HdrWhite
             | Target::HdrBrightest
@@ -265,6 +271,7 @@ impl Target {
             | Target::TrafficDensity
             | Target::CarDetailDistance
             | Target::AsyncCompute
+            | Target::ParallelCompute
             | Target::Figures
             | Target::PanelScale
             | Target::PanelCorner
@@ -933,6 +940,16 @@ pub const SETTINGS: &[Setting] = &[
         env: Some("LARP_FRAME_RATE"),
     },
     Setting {
+        key: "vsync",
+        page: Page::Picture,
+        label: "VSync",
+        about: "Every picture waits for the screen, so none is torn. Off: no wait, for tests without a frame limit. It counts at once.",
+        target: Target::Vsync,
+        choices: &[c("off", 0.0), c("on", 1.0)],
+        when: When::Now,
+        env: Some("LARP_VSYNC"),
+    },
+    Setting {
         key: "upscaler",
         page: Page::Picture,
         label: "Upscaler",
@@ -1292,6 +1309,16 @@ pub const SETTINGS: &[Setting] = &[
         choices: SWITCH,
         when: When::Start("the title's recording threads are set up once, before it runs"),
         env: Some("LARP_ASYNC_COMPUTE"),
+    },
+    Setting {
+        key: "parallel_compute",
+        page: Page::Picture,
+        label: "Parallel compute",
+        about: "The game's async compute beside all 8 recording threads: 8 to 10 % less work for the card on an RTX 5060 8 GB. Experimental. Takes effect at the next start.",
+        target: Target::ParallelCompute,
+        choices: SWITCH,
+        when: When::Start("the title's recording threads are set up once, before it runs"),
+        env: Some("LARP_PARALLEL_COMPUTE"),
     },
     Setting {
         key: "scaling_mode",

@@ -784,6 +784,7 @@ extern "system" fn async_queue(this: usize, b: usize, c: usize, d: usize) -> usi
         for slot in BUILT + 1..(async_queue_size(live.table) - q.events_at) / 8 {
             ((this + q.events_at + slot * 8) as *mut usize).write(create());
         }
+        super::parallel::queue_made(this, std::mem::transmute::<usize, extern "system" fn(usize) -> usize>(live.base + live.table.slot_viewports.allocate));
         result
     }
 }
@@ -930,7 +931,8 @@ pub fn recording_threads(base: usize) {
 
     match place(s, base, tls, threads) {
         Ok(replayed) => tracing::info!(
-            "recording threads: {threads} (index bytes {added:?} for the added ones), {replayed} setters reach each; async compute off"
+            "recording threads: {threads} (index bytes {added:?} for the added ones), {replayed} setters reach each; async compute {}",
+            if super::parallel::asked() { "on beside them" } else { "off" }
         ),
         Err(e) => tracing::warn!("recording threads: {e}; the title keeps its {BUILT}"),
     }
@@ -1040,7 +1042,12 @@ fn place(s: &'static Subrender, base: usize, tls: u32, threads: usize) -> Result
         .map_err(|e| format!("the state record's clearing at title+{:#x} not replaced: {e}", s.track_made.rva))?;
     patch("the contexts' slot mask", s.context_slots.rva, s.context_slots.old, &with_last(&s.context_slots, &[((1u32 << threads) - 1) as u8]))?;
     detour("frame_run_render_phases", s.run_phases, run_phases as *const () as usize, &RUN_PHASES)?;
-    patch("async compute's switch", s.async_compute.rva, s.async_compute.old, &with_last(&s.async_compute, &[0]))?;
+    if super::parallel::asked() {
+        // SAFETY: as above.
+        unsafe { super::parallel::install(base, threads) }.map_err(|e| format!("parallel compute: {e}"))?;
+    } else {
+        patch("async compute's switch", s.async_compute.rva, s.async_compute.old, &with_last(&s.async_compute, &[0]))?;
+    }
     patch("the count", s.count.rva, s.count.old, &with_last(&s.count, &(threads as u32).to_le_bytes()))?;
     Ok(s.replay.len())
 }

@@ -16,6 +16,8 @@ const SAID: Duration = Duration::from_secs(5);
 /// Nought: as many as the engine likes.
 static MOST: AtomicU32 = AtomicU32::new(0);
 static BEGUN: AtomicU64 = AtomicU64::new(0);
+/// How long the last frame that began should be, in microseconds.
+static EVERY: AtomicU32 = AtomicU32::new(0);
 static IN_THE_WORLD: AtomicBool = AtomicBool::new(false);
 
 /// At most so many frames a second from here on; none: as many as the engine likes.
@@ -25,6 +27,11 @@ pub fn limit(most: Option<u32>) {
 
 pub(super) fn most() -> Option<u32> {
     Some(MOST.load(Relaxed)).filter(|&n| n > 0)
+}
+
+/// The shortest a frame may be now, in microseconds, rounded up (0: none has begun).
+pub(crate) fn every() -> u32 {
+    EVERY.load(Relaxed)
 }
 
 /// The number of the frame the engine is at.
@@ -38,7 +45,8 @@ pub fn world_drawn() -> bool {
 }
 
 /// A frame begins: its number.
-pub(super) fn begins(_: Duration) -> u64 {
+pub(super) fn begins(every: Duration) -> u64 {
+    EVERY.store(every.as_nanos().div_ceil(1000) as u32, Relaxed);
     BEGUN.fetch_add(1, Relaxed) + 1
 }
 

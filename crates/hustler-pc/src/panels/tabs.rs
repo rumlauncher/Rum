@@ -13,6 +13,7 @@ pub(super) const TABS: [(&str, &str, &[&str]); 9] = [
             "hdr_interface_white",
             "hdr_brightest",
             "frame_rate",
+            "vsync",
             "sync_interval",
             "gamma",
             "exposure",
@@ -68,7 +69,7 @@ pub(super) const TABS: [(&str, &str, &[&str]); 9] = [
     (
         "look.tab.frames",
         "Frames",
-        &["frame_generation", "frame_generator", "mfg_unlocker", "reflex", "frame_warp", "async_compute", "motion_blur", "motion_blur_limit", "motion_blur_scale"],
+        &["frame_generation", "frame_generator", "mfg_unlocker", "reflex", "frame_warp", "async_compute", "parallel_compute", "motion_blur", "motion_blur_limit", "motion_blur_scale"],
     ),
     ("look.tab.quality", "Quality", &["draw_scale", "crowd_density", "traffic_density", "car_detail_distance", "night_lights"]),
     ("look.tab.shadows", "Shadows", &[]),

@@ -413,6 +413,7 @@ fn tell(o: &Opt) {
         Target::Upscaler => crate::dlss::answers(value),
         Target::UpscalerScale => crate::dlss::draws(value),
         Target::DlssPreset => crate::dlss::takes_model(value),
+        Target::Vsync => crate::render::wait_for_the_screen(value == Some(1.0)),
         Target::Reflex => crate::streamline::wants_reflex(value),
         Target::FrameGeneration => crate::streamline::wants_between(value),
         Target::HdrWhite => crate::render::bright::white_is(value),

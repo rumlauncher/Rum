@@ -1675,10 +1675,12 @@ impl Space {
             while others.len() < 64 && (others.len() as u64 + 1) * (card + own) <= TRIED {
                 let (a, b) = (self.heap(card)?, self.heap_of(own, ordinary, D3D12_HEAP_FLAG_NONE)?);
                 if b.cpu == a.cpu + card as usize {
+                    self.counts.heaps.fetch_sub(others.len() as u64 * (card + own), Relaxed);
                     return Ok(vec![(card, a), (own, b)]);
                 }
                 others.push((a, b));
             }
+            self.counts.heaps.fetch_sub(others.len() as u64 * (card + own), Relaxed);
         }
         Ok(vec![(card + own, self.heap_of(card + own, ordinary, D3D12_HEAP_FLAG_NONE)?)])
     }

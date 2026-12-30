@@ -48,6 +48,9 @@ pub(super) fn key(hash: u64, stage: Stage, code: &[u8]) -> [u8; 32] {
     if list::at_night(hash, stage) {
         all.update(b"night lights");
     }
+    if list::narrow_hair(hash, stage) {
+        all.update(b"narrow hair");
+    }
     *all.finalize().as_bytes()
 }
 

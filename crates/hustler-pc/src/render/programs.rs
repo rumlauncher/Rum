@@ -72,6 +72,9 @@ pub(crate) struct Counts {
     standing: AtomicU64,
     /// How often one did for longer than a moment since [`Programs::stood`].
     stood: AtomicU64,
+    /// Made because a draw waited for one that earlier runs met beside them, and the microseconds in which they were asked for.
+    beside: Arc<AtomicU64>,
+    beside_us: Arc<AtomicU64>,
 }
 
 impl Counts {
@@ -128,6 +131,19 @@ impl Programs {
         let (wait, now): (Vec<_>, Vec<_>) = before.iter().take(self.pipelines.most() * 3 / 4).partition(|(of, _)| self.pipelines.awaits(of));
         now.into_iter().for_each(|(of, quad)| drop(self.pipelines.prepare(of, *quad)));
         wait
+    }
+
+    /// Makes what others often drew with ([`super::ahead::often`]) behind that, `had` of which there were: as much as may stay but for an eighth, and as the
+    /// PC has the memory for. How many.
+    pub(crate) fn often(&self, some: &[Wanted], had: usize) -> usize {
+        /// What the driver has for each, and some more.
+        const EACH: u64 = 512 << 10;
+        let most = self.pipelines.most();
+        let room = (most * 7 / 8).saturating_sub(had.min(most * 3 / 4)).min(some.len());
+        if room == 0 || !super::beside::has(room as u64 * EACH) {
+            return 0;
+        }
+        some[..room].iter().filter(|(of, _)| !self.pipelines.awaits(of)).map(|(of, quad)| drop(self.pipelines.prepare(of, *quad))).count()
     }
 
     /// Makes those too, as their programs come, for as long as `most`: some the engine may not make in this run at all.
@@ -220,6 +236,7 @@ impl Programs {
         let began = Instant::now();
         let there = self.counts.while_it_stands(|| {
             let _ = self.pipelines.get(&p.of, quad);
+            self.beside(&p.of, quad);
             !self.wait.is_zero() && made.wait(self.wait).is_some()
         });
         self.counts.waited_us.fetch_add(began.elapsed().as_micros() as u64, Relaxed);
@@ -232,6 +249,20 @@ impl Programs {
             self.counts.late.fetch_add(1, Relaxed);
         }
         there.then_some(made)
+    }
+
+    /// A draw waits for a pipeline: has those made that earlier runs met beside it. Only what is kept on disk: whoever has no more than the one to
+    /// compile gets the processor for that. (After Darner 8f43f8d4, by trustno1-coder. `LARP_PC_RENDER_BESIDE=0`: each when it is drawn with.)
+    fn beside(&self, of: &Pipeline, quad: bool) {
+        static ON: OnceLock<bool> = OnceLock::new();
+        if !*ON.get_or_init(|| std::env::var("LARP_PC_RENDER_BESIDE").map_or(true, |v| v.trim() != "0")) {
+            return;
+        }
+        let Some(drawn) = self.drawn.as_ref().filter(|_| !self.wait.is_zero()) else { return };
+        let others: Vec<Wanted> = drawn.beside(of, quad, self.pipelines.turn_now(), super::pipelines::STAYS).cloned().collect();
+        if !others.is_empty() {
+            self.pipelines.prepare_beside((of.clone(), quad), others, self.counts.beside.clone(), self.counts.beside_us.clone());
+        }
     }
 
     fn say(&self, why: &str) {
@@ -268,7 +299,7 @@ impl Programs {
         format!(
             "pipelines: {} objects of the engine's ({} not understood), {} made in {:.0} ms of threads (longest {:.0} ms), {} of them from disk in {:.0} ms, {} gone again ({} \
              may stay), {} waiting, {} failed; \
-             {} draws left out until theirs is there, {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs",
+             {} draws left out until theirs is there, {} for good; waited {} ms; {} root signatures; {}; {} drawn with so far, in all runs; {} asked for beside one a draw waited for, in {} ms",
             n(&c.objects),
             n(&c.unknown),
             s.made,
@@ -285,7 +316,9 @@ impl Programs {
             n(&c.waited_us) / 1000,
             s.signatures,
             self.pipelines.kept(),
-            self.drawn.as_ref().map_or(0, Drawn::len)
+            self.drawn.as_ref().map_or(0, Drawn::len),
+            n(&c.beside),
+            n(&c.beside_us) / 1000
         )
     }
 }

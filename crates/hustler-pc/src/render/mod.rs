@@ -18,6 +18,7 @@
 //! * [`hooks`]: the engine's functions that all this takes the place of, [`on256`]: numbers changed in others; [`start`]: how it gets there. [`sheet`]: what is in our textures,
 //!   [`listing`]: what was drawn, [`crash`]: what the card was at when it stopped, [`driver`]: what the driver does about pipelines.
 mod ahead;
+mod away;
 pub mod bindings;
 pub(crate) mod bright;
 pub(crate) mod buffers;
@@ -109,6 +110,7 @@ mod trial;
 mod turns;
 pub(crate) mod views;
 mod water;
+mod written;
 #[cfg(test)]
 pub(crate) mod testgpu;
 #[cfg(test)]
@@ -119,7 +121,7 @@ pub(crate) use fidelity::words::haze;
 pub(crate) use files::Landing;
 pub(crate) use recorder::Recorder;
 pub(crate) use samplers::soften;
-pub(crate) use screen::screen_light;
+pub(crate) use screen::{screen_light, wait_for_the_screen};
 pub use prepare::{compile_everything, compiles_by_hand, only_compiles};
 pub use start::{Places, install};
 
@@ -256,6 +258,7 @@ pub(crate) fn card_warm() -> Option<i32> {
 }
 
 pub(crate) use driver_profile::least_queue;
+pub(crate) use pace::hold;
 
 /// Where so many bytes of the game's files go that somebody wants at this address.
 pub(crate) fn landing(at: usize, bytes: usize) -> Landing {

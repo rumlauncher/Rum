@@ -218,13 +218,13 @@ pub(super) fn device_made(device: &ID3D12Device) -> Option<ID3D12CommandQueue> {
         Ok(f) => f,
         Err(why) => return failed(unmet.unwrap_or(why)),
     };
-    let reflex = super::reflex(REFLEX_MODE.load(Relaxed));
+    let reflex = super::reflex(REFLEX_MODE.load(Relaxed), 0);
     // SAFETY: filled options.
     let code = unsafe { (functions.reflex_set_options)(&reflex) };
     if code != abi::RESULT_OK {
         return failed(format!("Reflex does not start: {} ({code})", abi::result_name(code)));
     }
-    super::keeps_least_queued(device, REFLEX_MODE.load(Relaxed));
+    super::keeps_least_queued(device, REFLEX_MODE.load(Relaxed), 0);
     let proxy_device = {
         let mut raw = device.as_raw();
         // SAFETY: Streamline upgrades the device interface to its proxy, with its own reference.

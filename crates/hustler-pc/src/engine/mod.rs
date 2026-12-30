@@ -21,6 +21,7 @@ mod low_latency;
 mod near_far;
 mod night_lights;
 pub(crate) mod order;
+pub(crate) mod parallel;
 mod phone;
 pub mod rain;
 mod rain_range;

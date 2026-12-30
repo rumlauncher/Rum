@@ -36,8 +36,6 @@ pub(crate) use super::handles::is_handle;
 
 /// Frames after which no list reads a slot any more that belonged to a handle the engine gave up.
 const FRAMES: u64 = 6;
-/// Of the card's memory, what textures nobody shows leave to everybody else.
-const RESERVE: u64 = 1 << 30;
 /// The same if Windows does not say how much there is: bytes of such textures.
 const UNTOLD: u64 = 1 << 30;
 
@@ -54,6 +52,16 @@ fn ceiling_of(asked: Option<&str>, card: u64) -> u64 {
         None if card != 0 && card < 10 << 30 => 256 << 20,
         None => u64::MAX,
     }
+}
+
+#[test]
+fn holes_in_heaps_are_no_room_for_long() {
+    let mib = 1_u64 << 20;
+    let mut store = Store { kept_bytes: 128 * mib, ..Store::default() };
+    let mut at = |free: u64, short| store.may_stay(Some((8192 * mib, (8192 - free) * mib)), 300 * mib, short, 512 * mib) / mib;
+    assert_eq!([at(300, true), at(300, true), at(300, true), at(300, true)], [216, 216, 0, 0]);
+    assert_eq!((at(600, false), at(300, true)), (516, 216));
+    assert_eq!(store.may_stay(None, 0, false, 0), UNTOLD);
 }
 
 #[test]
@@ -258,6 +266,8 @@ struct Store {
     kept: BTreeMap<u64, Name>,
     kept_bytes: u64,
     times: u64,
+    /// Readings in a row at which the card was short of memory.
+    short: u8,
 }
 
 impl Store {
@@ -303,6 +313,18 @@ impl Store {
             self.kept.insert(s.since, name);
             self.kept_bytes += s.bytes;
         }
+    }
+
+    /// How many bytes of those nobody has may stay, of `budget` (what Windows gives, what is in use), when `leaves` are to stay free. `spare`: what is
+    /// free in heaps. That counts as room, but not from the third short reading in a row on: heaps with nothing in them are gone by then, and the holes in the others
+    /// help nobody else. (Vodka Continued's `idle_limit`, 854f9354, by Sinkleberg; GPL-3.0-or-later.)
+    fn may_stay(&mut self, budget: Option<(u64, u64)>, spare: u64, short: bool, leaves: u64) -> u64 {
+        self.short = if short { self.short.saturating_add(1) } else { 0 };
+        let spare = if self.short >= 3 { 0 } else { spare };
+        budget.map_or(UNTOLD, |(budget, used)| {
+            let others = used.saturating_sub(spare).saturating_sub(self.kept_bytes);
+            budget.saturating_sub(leaves).saturating_sub(others)
+        })
     }
 
     /// Lets go of those nobody has, but for so many bytes. How many went.
@@ -1221,11 +1243,8 @@ impl Files {
         self.card.strayed(super::strayed::bytes());
         let (_, spare) = self.card.memory();
         let mut books = self.books();
-        let kept = books.store.kept_bytes;
-        let most = budget.map_or(UNTOLD, |(budget, used)| {
-            let others = used.saturating_sub(spare + kept);
-            budget.saturating_sub(RESERVE).saturating_sub(others)
-        });
+        let short = budget.is_some_and(|(budget, used)| used + super::card::short_below() > budget);
+        let most = books.store.may_stay(budget, spare, short, super::card::leaves());
         let most = most.min(kept_ceiling());
         let gone = books.store.trim(most);
         self.counts.trimmed.fetch_add(gone, Relaxed);

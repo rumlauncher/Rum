@@ -71,7 +71,7 @@ If something looks wrong, these leave out one thing at a time (`env.ini` beside 
 | `LARP_AMD_GLASS_PREPASS=1` | on AMD cards, that the pass before breaking glass is left out |
 | `LARP_VIEW_LIMIT=0` | the question whether a texture's number is one, before a program looks for it; on AMD cards, the sizes that are asked for by handles of their own. (Nearly all of them are compiled again at the next start) |
 | `LARP_WATER_DISTURBER_ORDER=0` | the order of the water's ripples |
-| `LARP_RR=off`, `LARP_RR_HIT=off`, `LARP_RR_SKIN=off`, `LARP_RR_RAW_REFLECTIONS=off`, `LARP_RR_TOKSVIG=0` | Ray Reconstruction, or a part of it |
+| `LARP_RR=off`, `LARP_RR_HIT=off`, `LARP_RR_RAW_REFLECTIONS=off`, `LARP_RR_TOKSVIG=0` | Ray Reconstruction, or a part of it |
 | `LARP_RT_PREFER_STATIC_TRACE=0` | the ray structures' faster form |
 | `LARP_RT_ROOM=0` | Ultra's room for the ray structures of the levels below it |
 | `LARP_SUN_TILES=0` | the other form of the two programs that sort the sun's shadow into blocks |
@@ -276,11 +276,11 @@ Hustler had none. All of Fidelity's is here: F10, page Upscaling, or `LARP_RR=on
 ## Programs
 
 Hustler comes with a finished program for each of the game's shaders (`bin\render.pack`); nothing is translated while playing. Fidelity changed some of the
-game's shaders, and that cannot be done to a finished program. So 76 programs are Fidelity's here, and all others Hustler's:
+game's shaders, and that cannot be done to a finished program. So 80 programs are Fidelity's here, and all others Hustler's:
 
 * **47 were written by hand** (`crates/hustler-pc/shaders/fidelity`): the sun's shadow near and far, the lamps' shadows and what smooths them, what the
   light's and the reflections' rays hit, the probes' light over time, and the decals on the ground. They are compiled into `hustler_game.dll`.
-* **17 are translated on the player's PC** from the game's own, by Fidelity's translator (`crates/larp-shader`) with its rules for these programs.
+* **19 are translated on the player's PC** from the game's own, by Fidelity's translator (`crates/larp-shader`) with its rules for these programs.
 * **12 more are translated only while Ray Reconstruction is on**: they hand on rays as they were traced.
 
 `crates/hustler-pc/src/render/fidelity/list.rs` has them all, with what each does another way. The game's own program is needed for a translation. The first
@@ -291,6 +291,8 @@ in another form are Fidelity's together or not at all.
 One of Fidelity's fixes is for no program in particular: textures that are read for some pixels of a surface only got the wrong level of detail. In Fidelity
 every program was translated, so every one had it. Here it is an option, off by default (F10, page Upscaling, "Texture detail fix"): with it Fidelity's
 translator makes each pixel program that reads this way, some of thousands, beside the game, and the next start has them.
+
+Two more, for narrow strands of hair, are translated only while Ray Reconstruction may take frames (`emit/strands.rs`; `LARP_PC_RENDER_HAIR=game`: the game's).
 
 Six more are translated only with the Nightlight Fix on ("Night lights", below).
 

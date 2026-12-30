@@ -29,6 +29,7 @@ use super::plan::Source;
 
 mod bindings;
 pub(super) mod blocks;
+mod hair;
 pub(super) mod host;
 mod kept;
 mod list;
@@ -152,7 +153,7 @@ pub(super) fn state(folder: &Path) -> Vec<u8> {
     for switch in larp_shader::SWITCHES.iter().chain(&[SWITCH]) {
         all.update(switch.as_bytes()).update(std::env::var(switch).unwrap_or_default().as_bytes());
     }
-    all.update(&[u8::from(words::expected()), u8::from(night::on())]);
+    all.update(&[u8::from(words::expected()), u8::from(night::on()), u8::from(hair::narrow())]);
     // (The rules for single programs are not among the translator's sources: each program's are asked for by its code.)
     let met = std::fs::read_dir(folder.join(FOLDER)).into_iter().flatten().flatten().filter_map(|f| {
         let key = of_file(f.file_name().to_str()?)?;
@@ -417,11 +418,12 @@ fn made_of(hash: u64, stage: Stage, container: &[u8]) -> Result<(Ours, Option<Ou
         fits(&bindings, stage)?;
         Ok(Ours { code: Code::made(host.dxil), bindings: bindings.into() })
     };
-    emit::with_night_windows(night, || {
+    let make = || {
         let whole = ours(emit::translate(container).map_err(|e| e.to_string())?)?;
         let quad = if stage == Stage::Pixel { Some(ours(emit::translate_quad_masked(container).map_err(|e| e.to_string())?)?) } else { None };
         Ok((whole, quad))
-    })
+    };
+    emit::with_night_windows(night, || emit::with_narrow_hair(list::narrow_hair(hash, stage), make))
 }
 
 fn fits(bindings: &Bindings, stage: Stage) -> Result<(), String> {

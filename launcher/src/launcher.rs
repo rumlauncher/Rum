@@ -229,7 +229,7 @@ pub const PAGES: [Page; 14] = [
         icon: Icon::Monitor,
         blurb: "The window, HDR, the picture and the HUD.",
         groups: &[
-            ("Output", &[g("resolution"), g("display_mode"), g("frame_rate"), x("no_tearing"), x("stretch")]),
+            ("Output", &[g("resolution"), g("display_mode"), g("frame_rate"), g("vsync"), x("no_tearing"), x("stretch")]),
             ("HDR", &[g("hdr"), g("hdr_interface_white"), g("hdr_brightest")]),
             (
                 "Picture",
@@ -280,7 +280,7 @@ pub const PAGES: [Page; 14] = [
         groups: &[
             ("Memory", &[x("stream_budget"), x("card_budget"), x("kept_textures"), x("storage_cache"), g("texture_detail")]),
             ("World", &[g("draw_scale"), g("crowd_density"), g("traffic_density"), g("car_detail_distance")]),
-            ("Processor", &[x("priority"), Item::CpuProfile, x("recording_threads"), x("storage_workers"), g("async_compute")]),
+            ("Processor", &[x("priority"), Item::CpuProfile, x("recording_threads"), x("storage_workers"), g("async_compute"), g("parallel_compute")]),
             ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
         ],
     },
@@ -1601,7 +1601,7 @@ impl Launcher {
         }
         let mut said = ("Every option and game setting is back to its default; the folders and keys stay.".to_owned(), Tone::Now);
         if let Some(p) = self.settings_ini().filter(|p| p.is_file()) {
-            if let Err(e) = more::write_settings(&p, &[], true) {
+            if let Err(e) = more::write_settings(&p, &[], |_| true) {
                 said = (format!("The options are back to their defaults; settings.ini not written: {e}"), Tone::Fixed);
             }
         }
@@ -1825,7 +1825,7 @@ impl Launcher {
         let game: Vec<(&str, String)> =
             presets::GAME.iter().map(|k| (*k, p.game.iter().find(|(g, _)| g == k).map_or("default", |(_, v)| v).to_owned())).collect();
         let written = match self.settings_ini() {
-            Some(path) => more::write_settings(&path, &game, false).err().map(|e| e.to_string()),
+            Some(path) => more::write_settings(&path, &game, |_| false).err().map(|e| e.to_string()),
             None => Some("no data folder".to_owned()),
         };
         self.series_s = p.series_s;

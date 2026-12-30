@@ -40,7 +40,7 @@ use windows::core::{Interface, PCSTR};
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::WindowsProgramming::QueryThreadCycleTime;
 
-use super::ahead::name_of;
+use super::ahead::{Wanted, name_of};
 use super::bindings::Bindings;
 use super::compiled::{self, Compiled, NAMELESS, Name};
 use super::desc::{Graphics, Input, Pipeline, Stage, TOPOLOGY_QUADS, TOPOLOGY_RECTANGLES};
@@ -502,14 +502,28 @@ impl Pipelines {
 
     /// What [`Self::keep`] has to do for a pipeline.
     pub(super) fn missing(&self, of: &Pipeline, quad: bool) -> Result<Missing, String> {
-        let s = &*self.shared;
-        let compiled = s.compiled.as_ref().ok_or("there is no place to keep pipelines")?;
-        if self.awaits(of) {
-            return Ok(Missing::Nothing);
-        }
-        let recipe = s.recipe(of, quad)?.1;
-        let (first, pixel) = recipe.programs.code(&s.pack).map_err(|why| format!("{}: {why}", recipe.programs))?;
-        Ok(recipe.missing(recipe.name_with(&first, pixel.as_deref()), compiled, s.finished.get()))
+        self.shared.missing(of, quad)
+    }
+
+    /// [`Self::prepare`] for those of `others` that are kept on disk, if `of` is, on a thread of its own: whoever asks has a draw that waits, and to look
+    /// each of them up takes some milliseconds (their programs' code is read for it), a second and more for all. `asked` and `micros`: how many it asked
+    /// for, and how long that took.
+    pub(super) fn prepare_beside(&self, of: Wanted, others: Vec<Wanted>, asked: Arc<AtomicU64>, micros: Arc<AtomicU64>) {
+        let shared = self.shared.clone();
+        let look = move || {
+            let began = Instant::now();
+            // (One that waits for a program of Fidelity's says it misses nothing.)
+            let kept = |(of, quad): &Wanted| !shared.pack.awaits(of) && shared.missing(of, *quad).is_ok_and(|what| what == Missing::Nothing);
+            if kept(&of) {
+                others.iter().filter(|w| kept(w)).for_each(|(of, quad)| {
+                    asked.fetch_add(1, Ordering::Relaxed);
+                    drop(shared.ask(of, *quad, AHEAD));
+                });
+            }
+            micros.fetch_add(began.elapsed().as_micros() as u64, Ordering::Relaxed);
+        };
+        // (Without a thread each is made when it is drawn with.)
+        let _ = std::thread::Builder::new().name("pipelines beside".into()).spawn(look);
     }
 
     /// What the driver has to do for a pipeline whose programs are new to it, in milliseconds of a thread: by how long their code is. (From 1,500 of
@@ -593,6 +607,11 @@ impl Pipelines {
         now
     }
 
+    /// The turn that goes on now ([`Self::turn`]).
+    pub(super) fn turn_now(&self) -> u32 {
+        self.shared.turn.load(Ordering::Relaxed)
+    }
+
     /// The names of the pipelines draws wanted since a turn, the latest first.
     pub(crate) fn wanted_since(&self, turn: u32) -> Vec<Name> {
         let mut of: Vec<(u32, Name)> = lock(&self.shared.there).iter().map(|m| (m.last.load(Ordering::Relaxed), m.name)).filter(|(last, _)| *last >= turn.max(1)).collect();
@@ -638,6 +657,17 @@ impl Drop for Made {
 }
 
 impl Shared {
+    /// What [`Recipe::keep`] has to do for a pipeline.
+    fn missing(&self, of: &Pipeline, quad: bool) -> Result<Missing, String> {
+        let compiled = self.compiled.as_ref().ok_or("there is no place to keep pipelines")?;
+        if self.pack.awaits(of) {
+            return Ok(Missing::Nothing);
+        }
+        let recipe = self.recipe(of, quad)?.1;
+        let (first, pixel) = recipe.programs.code(&self.pack).map_err(|why| format!("{}: {why}", recipe.programs))?;
+        Ok(recipe.missing(recipe.name_with(&first, pixel.as_deref()), compiled, self.finished.get()))
+    }
+
     fn ask(&self, of: &Pipeline, quad: bool, urgency: u8) -> Arc<Made> {
         let quad = quad && of.compute.is_none();
         let key = key(of, quad);
@@ -2001,6 +2031,58 @@ pub(crate) mod tests {
         assert_eq!(how.recv().unwrap(), (false, true));
         let s = pipelines.stats();
         assert_eq!((s.made, s.gone, s.waiting, going()), (2, 1, 0, 1));
+    }
+
+    /// What was first drawn with together in an earlier run is wanted together again: a draw that waits for one has the others made too.
+    #[test]
+    fn a_draw_that_waits_brings_what_was_met_beside_it() {
+        use super::super::ahead::{Drawn, tests::of};
+        use super::super::programs::Programs;
+        let (Some(device), Some(pack)) = (device(), small_pack("beside")) else { return };
+        let at = super::super::compiled::tests::folder("beside");
+        let compiled = Compiled::open(&at, super::super::compiled::card(&device).unwrap()).unwrap();
+        let pipelines = Pipelines::with(&device, pack, 3, Some(compiled)).unwrap();
+        let all: Vec<Arc<[u8]>> = (1..=300).map(triangle).collect();
+        let (drawn, _) = Drawn::open(&at).unwrap();
+        for (n, words) in all.iter().enumerate() {
+            drawn.note(&of(words), false, words);
+            // (The last hundred would have to be compiled.)
+            assert!(n >= 200 || pipelines.keep(&of(words), false, true) == Ok(true));
+        }
+        drop(drawn);
+        let words = all.clone();
+        let programs = Programs::new(pipelines, Box::new(move |object| Some(words[object - 1].clone())), Duration::from_secs(20)).noted_in(Some(Drawn::open(&at).unwrap().0));
+        let draw = |object: usize| assert!(programs.ready(&programs.of(object).unwrap(), false).is_some());
+        let made = || {
+            let began = Instant::now();
+            while programs.waiting() > 0 && began.elapsed() < Duration::from_secs(20) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let s = programs.pipelines.stats();
+            (s.made, s.from_disk)
+        };
+        draw(70);
+        let (first, from_disk) = made();
+        assert!((60..=130).contains(&first) && from_disk == first, "{first} made, {from_disk} of them from disk");
+        // Its neighbours are there: they wait for nothing, and bring nothing.
+        (65..128).for_each(draw);
+        assert_eq!(made(), (first, first));
+        // What is not kept on disk is only made when it is drawn with, and brings no others.
+        draw(290);
+        assert_eq!(made(), (first + 1, first));
+        drop(programs);
+        let _ = std::fs::remove_dir_all(&at);
+    }
+
+    /// The engine's words for a pipeline that draws the triangle, one for each `mask`.
+    fn triangle(mask: u32) -> Arc<[u8]> {
+        let part = |kind: D3D12_PIPELINE_STATE_SUBOBJECT_TYPE, value: u32| [kind.0 as u32, 4, value].map(u32::to_le_bytes).concat();
+        let of = [
+            part(D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_SAMPLE_MASK, mask),
+            part(D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_DEPTH_STENCIL_FORMAT, DXGI_FORMAT_D32_FLOAT.0 as u32),
+            part(D3D12_PIPELINE_STATE_SUBOBJECT_TYPE_PRIMITIVE_TOPOLOGY, D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE.0 as u32),
+        ];
+        [&[1, 0][..], &V_TRIANGLE.to_le_bytes(), &[1], &of.concat()].concat().into()
     }
 
     /// Draws on several threads want pipelines while others go: none is left out, and none has a state that is gone.

@@ -193,10 +193,9 @@ fn small_card(bytes: u64, given: Option<u64>) -> Option<u64> {
     (bytes != 0 && bytes < 10 << 30).then(|| given.filter(|&room| room != 0).map_or(bytes, |room| room.min(bytes)) / 3)
 }
 
-/// The card's memory was looked at: what is thought to fit and nobody has yet (below nought: what does not), the same of what Windows gives,
-/// and whether textures are as coarse as they get for that.
-pub(crate) fn card_has_left(left: i64, room: i64, coarse: bool) {
-    streamed::follow(left, room, coarse);
+/// The card's memory was looked at: what Windows gives and nobody has yet (below nought: what is over), and whether textures are as coarse as they get.
+pub(crate) fn card_has_left(room: i64, coarse: bool) {
+    streamed::follow(room, coarse);
 }
 
 /// The thread that updates the game begins a frame: it is never made to wait for room in the pool, and the engine gets some when it has no way to make any.

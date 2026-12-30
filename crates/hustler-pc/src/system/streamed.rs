@@ -26,6 +26,14 @@ const KEPT: usize = 256 << 20;
 /// once, and those who would give something back have to get their turn.)
 const PATIENCE: u32 = 16;
 const MOMENT: Duration = Duration::from_millis(1);
+/// A list of no more than this goes out before larger ones, up to so much above the size of a pool that became smaller. (Movements, hair and the coarse
+/// levels of textures are such lists. On December 30, 2026, a thousand of them in ten seconds waited, for up to 1.7 s, and what the player did came late.)
+const SMALL: u64 = 256 << 10;
+const ABOVE: u64 = 192 << 20;
+/// `LARP_SMALL_FIRST=0`: small lists wait with the others.
+static FIRST: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("LARP_SMALL_FIRST").map_or(true, |v| v.trim() != "0"));
+/// A list that was refused and not asked for again for so long is not wanted any more.
+const FORGOTTEN: Duration = Duration::from_secs(30);
 
 // ---- The engine's list ---------------------------------------------------------------------------------------------------------------------
 
@@ -276,6 +284,12 @@ struct Pool {
     refused_in_a_row: u32,
     /// Two more for each refusal, one less for each list that goes out.
     tired: u32,
+    /// Something was refused for the pool's size since [`follow`] looked last.
+    turned_away: bool,
+    /// How far above its size the pool may go for the list that is asked for now.
+    above: u64,
+    /// Lists that were refused, by address and bytes, and since when.
+    waiting: BTreeMap<(usize, u64), Instant>,
     /// The size the pool was made with.
     own: u64,
     counts: Counts,
@@ -288,6 +302,8 @@ struct Counts {
     over_budget: u64,
     no_room: u64,
     landed_late: u64,
+    /// Lists that went out after they had been refused, and the longest that took, in ms: small ones, and others.
+    waited: [(u64, u128); 2],
 }
 
 impl Pool {
@@ -307,6 +323,9 @@ impl Pool {
             awaited,
             refused_in_a_row: 0,
             tired: 0,
+            turned_away: false,
+            above: 0,
+            waiting: BTreeMap::new(),
             counts: Counts::default(),
         }
     }
@@ -322,10 +341,11 @@ impl Pool {
 
     /// Whether `bytes` more may be in use.
     fn allowed(&mut self, bytes: u64) -> bool {
-        let yes = self.figures.used.load(Relaxed).saturating_add(bytes) <= self.figures.budget.load(Relaxed);
+        let yes = self.figures.used.load(Relaxed).saturating_add(bytes) <= self.figures.budget.load(Relaxed).saturating_add(self.above);
         if !yes {
             self.figures.starved.store(1, Relaxed);
             self.counts.over_budget += 1;
+            self.turned_away = true;
         }
         yes
     }
@@ -337,9 +357,12 @@ impl Pool {
         self.tired > 2 * PATIENCE && self.figures.budget.load(Relaxed) < self.own
     }
 
-    /// One went out.
+    /// One went out. (Not one that went out before others: the engine asks for the large ones of a thing again and again, and gives the small ones back each
+    /// time.)
     fn rested(&mut self) {
-        self.tired = self.tired.saturating_sub(1);
+        if self.above == 0 {
+            self.tired = self.tired.saturating_sub(1);
+        }
     }
 
     fn charge(&self, pages: u32) {
@@ -438,6 +461,22 @@ impl Pool {
 
     /// The chunks of a list, or none of them.
     fn hand_out(&mut self, list: List) -> bool {
+        let bytes = (0..list.count()).fold(0u64, |sum, i| sum.saturating_add(list.bytes(i)));
+        let small = bytes <= SMALL;
+        let first = small && *FIRST;
+        self.above = if first { self.own.saturating_sub(self.figures.budget.load(Relaxed)).min(ABOVE) } else { 0 };
+        let went = self.whole(list);
+        let key = (list.0 as usize, bytes);
+        if !went {
+            self.waiting.entry(key).or_insert_with(Instant::now);
+        } else if let Some(since) = self.waiting.remove(&key) {
+            let (lists, longest) = &mut self.counts.waited[usize::from(!small)];
+            (*lists, *longest) = (*lists + 1, since.elapsed().as_millis().max(*longest));
+        }
+        went
+    }
+
+    fn whole(&mut self, list: List) -> bool {
         let chunks = 0..list.count();
         let large = chunks.clone().map(|i| list.bytes(i)).filter(|&bytes| bytes >= LARGE);
         let mut promised = large.fold(0u64, |sum, bytes| sum.saturating_add(u64::from(pages_of(bytes)) * PAGE as u64));
@@ -683,7 +722,7 @@ extern "system" fn begin(bytes: usize, _memory: usize) -> bool {
 }
 
 /// Once a second the pool's size follows the room on the card. (`LARP_STREAM_POOL_MB`: the least it may get to, in MiB; 0: it stays as it is.)
-pub(super) fn follow(left: i64, room: i64, coarse: bool) {
+pub(super) fn follow(room: i64, coarse: bool) {
     NEVER_WAITS.set(true);
     static LEAST: OnceLock<u64> = OnceLock::new();
     let least = *LEAST.get_or_init(|| std::env::var("LARP_STREAM_POOL_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(cap::LEAST, |mib| mib << 20));
@@ -691,12 +730,14 @@ pub(super) fn follow(left: i64, room: i64, coarse: bool) {
     if least == 0 || held.as_ref().is_some_and(|(_, when)| when.elapsed() < Duration::from_secs(1)) {
         return;
     }
-    let Some(pool) = pool() else { return };
+    let Some(mut pool) = pool() else { return };
+    let turned_away = std::mem::take(&mut pool.turned_away);
     let (cap, when) = held.get_or_insert_with(|| (Cap::new(pool.figures.budget.load(Relaxed), least), Instant::now()));
     *when = Instant::now();
     let was = cap.whole();
     let used = pool.figures.used.load(Relaxed);
-    if cap.step(used, cap::goes_by(cap.now, used, left, room), coarse) {
+    let changed = if turned_away && room >= 0 { cap.wanted(room) } else { cap.step(used, room, coarse) };
+    if changed {
         pool.figures.budget.store(cap.now, Relaxed);
         if was != cap.whole() {
             tracing::info!("streamed memory: {}", if was { "the card is over-full, and the pool gets smaller" } else { "the card has room, and the pool has its size again" });
@@ -794,11 +835,13 @@ extern "system" fn nothing_to_write_back(_list: usize) {}
 /// How it stands, for the log.
 pub(super) fn line() -> String {
     let Some(mut pool) = pool() else { return "streamed memory: none yet".into() };
+    pool.waiting.retain(|_, since| since.elapsed() < FORGOTTEN);
     let counts = std::mem::take(&mut pool.counts);
+    let [small, others] = counts.waited;
     let mb = |bytes: &AtomicU64| bytes.load(Relaxed) >> 20;
     format!(
         "streamed memory: {} of {} MiB in use, {} at the most, {} MiB more kept; since the last line {} lists out, {} back, {} refused for the budget and {} for want \
-         of room, {} blocks came back before their data had arrived; ten kinds of it have {} MiB",
+         of room; {} small ones waited, {} ms at the most, and {} others, {} ms; {} blocks came back before their data had arrived; ten kinds of it have {} MiB",
         mb(pool.figures.used),
         mb(pool.figures.budget),
         mb(pool.figures.most),
@@ -807,6 +850,10 @@ pub(super) fn line() -> String {
         counts.back,
         counts.over_budget,
         counts.no_room,
+        small.0,
+        small.1,
+        others.0,
+        others.1,
         counts.landed_late,
         kinds(),
     )

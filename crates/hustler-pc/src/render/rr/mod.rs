@@ -151,7 +151,7 @@ pub(crate) struct Tries {
     pub(crate) jitter: Jitter,
     /// `LARP_RR_PREV_DEPTH`: surfaces are looked for in the last frame at the depth they had there.
     pub(crate) prev_depth: bool,
-    /// `LARP_RR_SKIN`: what the light under skin changed is told.
+    /// `LARP_RR_SKIN`: what the light under skin changed is told. Off: the model took the detail of skin for such light and smoothed it away (Mandy f1b5f57c).
     pub(crate) skin: bool,
     /// `LARP_RR_GLINTS`: single glaring points are held to the light around them; 2 more closely.
     pub(crate) glints: u32,
@@ -159,7 +159,7 @@ pub(crate) struct Tries {
 
 impl Default for Tries {
     fn default() -> Tries {
-        Tries { hit: true, specular: Specular::Nvidia, toksvig: 1.0, responsivity: false, raw: true, jitter: Jitter::Native, prev_depth: true, skin: true, glints: 0 }
+        Tries { hit: true, specular: Specular::Nvidia, toksvig: 1.0, responsivity: false, raw: true, jitter: Jitter::Native, prev_depth: true, skin: false, glints: 0 }
     }
 }
 
@@ -202,7 +202,11 @@ impl Tries {
 /// Read once.
 pub(crate) fn tries() -> &'static Tries {
     static TRIES: OnceLock<Tries> = OnceLock::new();
-    TRIES.get_or_init(|| Tries::read(|name| std::env::var(name).ok()))
+    TRIES.get_or_init(|| {
+        let read = Tries::read(|name| std::env::var(name).ok());
+        // (Off as a rule, but its tests need it.)
+        Tries { skin: read.skin || cfg!(test), ..read }
+    })
 }
 
 /// NGX has the model for this card: the pass is made, and from the first picture on it is used. An error says why not.
@@ -556,7 +560,7 @@ pub(crate) mod tests {
     fn what_is_tried_out_is_as_usual_unless_it_is_said() {
         let read = |all: &'static [(&str, &str)]| Tries::read(|name| all.iter().find(|a| a.0 == name).map(|a| a.1.to_owned()));
         let t = read(&[]);
-        assert!(t.hit && t.raw && t.prev_depth && t.skin && !t.responsivity && t.toksvig == 1.0 && t.glints == 0);
+        assert!(t.hit && t.raw && t.prev_depth && !t.skin && !t.responsivity && t.toksvig == 1.0 && t.glints == 0);
         assert_eq!(["on", "Strong", "many"].map(|v| Tries::read(|name| (name == "LARP_RR_GLINTS").then(|| v.to_owned())).glints), [1, 2, 0]);
         assert_eq!((t.specular, t.jitter), (Specular::Nvidia, Jitter::Native));
         let t = read(&[("LARP_RR_HIT", " Off "), ("LARP_RR_SPECULAR", "F0"), ("LARP_RR_TOKSVIG", "0.25"), ("LARP_RR_GUIDE_JITTER", "flip"), ("LARP_RR_RESPONSIVITY", "1")]);

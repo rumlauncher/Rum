@@ -18,7 +18,6 @@ pub(crate) const CONFIRM_FOR: f64 = 4.0;
 /// Switches for playing that have a name of their own here.
 const NAMES: &[(&str, &str)] = &[
     ("LARP_GAME_LANGUAGE", "Language of the game"),
-    ("LARP_VSYNC", "Wait for the screen (VSync)"),
     ("LARP_ANISO", "Texture filtering"),
     ("LARP_WATER_DISTURBER_ORDER", "Ripples in order"),
     ("LARP_RT_PREFER_STATIC_TRACE", "Ray structures that are fast to trace"),
@@ -37,12 +36,57 @@ const NAMES: &[(&str, &str)] = &[
     ("LARP_DUALSENSE", "PlayStation pads"),
     ("LARP_DARK_TITLE", "Dark title bar"),
     ("LARP_IME_DETACH", "Keep input methods out of the game"),
+    ("LARP_SMALL_FIRST", "Small things load first"),
+    ("LARP_PC_RENDER_OFTEN", "Make often-used shaders ahead"),
+    ("LARP_PC_RENDER_BESIDE", "Make neighbouring shaders ahead"),
+    ("LARP_PC_RENDER_AWAY", "Free memory on its own thread"),
+    ("LARP_PC_RENDER_RENEW", "Bring textures back to the card"),
+    ("LARP_PC_RENDER_DRAIN", "Give half-empty memory back"),
+    ("LARP_PC_RENDER_HEAPS_KEPT", "Keep a little spare card memory"),
+    ("LARP_PC_RENDER_HEAPS_LATER", "No waiting for new card memory"),
+    ("LARP_PC_RENDER_HAIR", "Fine hair with Ray Reconstruction"),
+    ("LARP_PC_JOB_ORDER", "Jobs in the quickest order"),
+    ("LARP_LOADERS_FIRST", "Loading threads first"),
+    ("LARP_ANISO_ALL", "Texture filtering everywhere (experimental)"),
+    ("LARP_WIDE_CAMERA", "Camera on a wide screen"),
+    ("LARP_RR_SKIN", "Light under the skin (Ray Reconstruction)"),
+    ("LARP_RR_GLINTS", "Calm glaring points (Ray Reconstruction)"),
+    ("LARP_RR_HIT", "Reflection distances (Ray Reconstruction)"),
+    ("LARP_REFLEX_LIMIT", "Who holds the frame limit"),
+    ("LARP_REFLEX_MIN_QUEUE", "Shortest line of frames"),
+    ("LARP_REFLEX_DRAINS", "Empty the line of frames sooner"),
+    ("LARP_WRITTEN_PARTS", "Copy only what changed"),
+    ("LARP_AUDIO_RING_8", "Frames do not wait for sound"),
+    ("LARP_BESIDE_OTHERS", "Leave room for other programs"),
+    ("LARP_CARD_FITS", "Learn what fits on the card"),
+    ("LARP_CARD_LEAVES_MB", "Card memory left free"),
+    ("LARP_CARD_ROOM_MB", "Pretend the card is smaller (test)"),
+    ("LARP_STREAM_POOL_MB", "Least memory for loading"),
+    ("LARP_CAR_PLACES_FIX", "Fix for a crash with cars"),
+    ("LARP_STEADY_AREAS", "Far traffic stays loaded"),
+    ("LARP_SCRIPT_RATE", "Steady scripts without a frame limit"),
+    ("LARP_SPARE_JOBS", "Spare jobs for the engine"),
+    ("LARP_CHARGRAPH_FUSE", "Faster character shaping"),
+    ("LARP_DS_BT_BUFFER", "Bluetooth haptics buffer"),
+    ("LARP_DS_BT_MIN_RATE", "Slowest Bluetooth link for haptics"),
+    ("LARP_MNK", "Mouse and keyboard"),
+    ("LARP_XESS_PATH", "Folder with Intel's files"),
+    ("LARP_XESS_INTERFACE", "XeSS and the interface"),
+    ("LARP_MODS_DIR", "One more folder with mods"),
 ];
 
 /// Values of a switch that are offered besides what its document quotes, and what is shown for them.
 const OFFERED: &[(&str, &[(&str, &str)])] = &[
     ("LARP_ANISO", &[("", "16x"), ("8", "8x"), ("4", "4x"), ("2", "2x"), ("0", "Off")]),
     ("LARP_WATER_DISTURBER_ORDER", &[("", "On"), ("0", "Off"), ("probe", "Off, and counted")]),
+    ("LARP_PC_RENDER_HAIR", &[("", "On"), ("game", "Off (as the game)")]),
+    ("LARP_REFLEX_LIMIT", &[("", "RUM"), ("driver", "NVIDIA's driver"), ("0", "The game")]),
+    ("LARP_WRITTEN_PARTS", &[("", "On"), ("0", "Off"), ("check", "On, and checked")]),
+    ("LARP_RR_GLINTS", &[("", "Off"), ("on", "On"), ("strong", "Strong")]),
+    ("LARP_WIDE_CAMERA", &[("", "Automatic"), ("ours", "RUM's"), ("own", "The game's")]),
+    ("LARP_STREAM_POOL_MB", &[("", "2048 MB"), ("2560", "2560 MB"), ("3072", "3072 MB"), ("0", "Never smaller")]),
+    ("LARP_CARD_LEAVES_MB", &[("", "Default"), ("256", "256 MB"), ("512", "512 MB"), ("1024", "1024 MB"), ("2048", "2048 MB")]),
+    ("LARP_DS_BT_BUFFER", &[("", "64"), ("16", "16"), ("32", "32"), ("128", "128"), ("255", "255")]),
     ("LARP_WIDE_MAP", &[("", "Ordinary"), ("interface", "By the interface")]),
     ("LARP_STEADY_CONSTANTS", &[("", "On NVIDIA cards"), ("1", "On every card"), ("0", "Off")]),
     ("LARP_RT_ROOM", &[("", "From 10 GB on"), ("1", "On every card"), ("0", "Off")]),
@@ -70,6 +114,9 @@ const OFFERED: &[(&str, &[(&str, &str)])] = &[
 
 /// Switches that are not the matter of a preset: where the player's things are, and what they own.
 const NOT_OF_PRESETS: [&str; 5] = ["LARP_DATA_DIR", "LARP_CACHE_DIR", crate::launcher::FIDELITY, "LARP_GAME_DIR", "LARP_OWNED"];
+
+/// What came after presets that do not say what they know (before v0.0.7).
+const LATER: [&str; 5] = ["vsync", "parallel_compute", "LARP_SMALL_FIRST", "LARP_PC_RENDER_HAIR", "LARP_REFLEX_LIMIT"];
 
 /// Names in a sentence, each once.
 fn listed(names: &[&str]) -> String {
@@ -401,7 +448,7 @@ impl Launcher {
         let mut trouble = None;
         if !set.is_empty() {
             let all: Vec<(&str, String)> = set.iter().map(|(key, value)| (*key, value.clone())).collect();
-            trouble = trouble.or(more::write_settings(&settings, &all, false).err().map(|e| format!("settings.ini not written: {e}")));
+            trouble = trouble.or(more::write_settings(&settings, &all, |_| false).err().map(|e| format!("settings.ini not written: {e}")));
         }
         if !options.is_empty() {
             let all: Vec<(&str, &str)> = options.iter().map(|(key, value)| (*key, &**value)).collect();
@@ -607,7 +654,7 @@ impl Launcher {
         let mut set = vec![(key, value.clone())];
         set.extend(self.with_full(key, &value));
         let all: Vec<(&str, String)> = set.iter().map(|(key, value)| (*key, value.clone())).collect();
-        if let Err(e) = more::write_settings(&path, &all, false) {
+        if let Err(e) = more::write_settings(&path, &all, |_| false) {
             self.set_note(format!("settings.ini not written: {e}"), Tone::Fixed);
             return;
         }
@@ -901,6 +948,10 @@ impl Launcher {
             out += &format!("launcher.{} = {}\r\n", e.key, self.ini.get(e.key));
         }
         let game: Vec<_> = self.game_rows.iter().filter(|r| !r.is_default()).collect();
+        // (What there was to choose from: a newer setting or switch is not this preset's matter, and stays as it is when it is applied.)
+        let switches = more::documented().iter().map(|d| d.name);
+        let there: Vec<&str> = self.game_rows.iter().map(|r| r.key).chain(switches).collect();
+        out += &format!("knows = {}\r\n", there.join(" "));
         out += "game.* = default\r\n";
         for r in &game {
             out += &format!("game.{} = {}\r\n", r.key, r.value);
@@ -951,6 +1002,8 @@ impl Launcher {
         let mut game: Vec<(&'static str, String)> = Vec::new();
         let mut env: Vec<(String, String)> = Vec::new();
         let mut keys: Vec<(String, String)> = Vec::new();
+        let there = lines.iter().find(|(k, _)| k == "knows").map(|(_, all)| all.split_whitespace().collect::<Vec<_>>());
+        let knows = |name: &str| there.as_ref().map_or_else(|| !LATER.contains(&name), |all| all.contains(&name));
         for (k, v) in &lines {
             if k == "console" || k == "launcher._console" {
                 self.series_s = v.eq_ignore_ascii_case("s");
@@ -1010,7 +1063,7 @@ impl Launcher {
         let set: Vec<(&str, String)> = game.iter().map(|(key, value)| (*key, value.clone())).collect();
         match self.settings_ini() {
             Some(p) => {
-                if let Err(e) = more::write_settings(&p, &set, game_reset) {
+                if let Err(e) = more::write_settings(&p, &set, |key| game_reset && knows(key)) {
                     problems.push(format!("settings.ini: {e}"));
                 }
             }
@@ -1018,7 +1071,7 @@ impl Launcher {
         }
         let mut lines: Vec<(String, Option<String>)> = Vec::new();
         if env_unset {
-            let old = self.env_now.iter().filter(|(k, _)| !NOT_OF_PRESETS.contains(&&**k) && more::documented().iter().any(|d| d.name == k) && env.iter().all(|(n, _)| n != k));
+            let old = self.env_now.iter().filter(|(k, _)| !NOT_OF_PRESETS.contains(&&**k) && more::documented().iter().any(|d| d.name == k) && knows(k) && env.iter().all(|(n, _)| n != k));
             lines.extend(old.map(|(k, _)| (k.clone(), None)));
         }
         lines.extend(env.iter().map(|(k, v)| (k.clone(), Some(v.clone()).filter(|v| !v.is_empty() && !v.eq_ignore_ascii_case("unset")))));
@@ -1480,6 +1533,41 @@ mod tests {
     }
 
     #[test]
+    fn every_switch_for_playing_has_a_name() {
+        let root = package("names");
+        let l = launcher(&root);
+        let bare: Vec<_> = l.switch_rows.iter().filter(|r| more::documented().iter().any(|d| d.playing && d.name == r.name)).map(|r| r.name).filter(|name| super::NAMES.iter().all(|n| n.0 != *name)).collect();
+        assert!(bare.is_empty(), "{bare:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_preset_leaves_alone_what_came_after_it() {
+        let root = package("later");
+        let mut l = launcher(&root);
+        std::fs::create_dir_all(root.join("profiles")).unwrap();
+        std::fs::write(root.join("profiles").join("Old.ini"), "game.* = default\r\ngame.hdr = on\r\nenv.* = unset\r\n").unwrap();
+        l.more_reload();
+        let on = |l: &mut Launcher| {
+            for (key, value) in [("vsync", "on"), ("vignette", "off")] {
+                let row = setting(l, key);
+                set(l, row, value);
+            }
+        };
+        on(&mut l);
+        l.apply_profile("Old");
+        assert_eq!((l.game_value("vsync"), l.game_value("vignette"), l.game_value("hdr")), ("on", "default", "on"), "{}", note(&l));
+        // One saved now knows of it.
+        let vsync = setting(&l, "vsync");
+        set(&mut l, vsync, "off");
+        l.save_profile("New");
+        on(&mut l);
+        l.apply_profile("New");
+        assert_eq!((l.game_value("vsync"), l.game_value("hdr")), ("default", "on"), "{}", note(&l));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_profile_saved_and_applied_puts_every_file_back() {
         let root = package("profile");
         let mut l = launcher(&root);
@@ -1493,7 +1581,7 @@ mod tests {
             assert!(kept.contains(&format!("{line}\r\n")), "{line}: {kept}");
         }
         // Where the player's things are and what they own is not a preset's matter.
-        assert!(!kept.contains("LARP_"), "{kept}");
+        assert!(!kept.contains("env.LARP_"), "{kept}");
         // Other settings, options, switches and keys; then the profile: all of them are as they were.
         let up = setting(&l, "upscaler");
         set(&mut l, up, "dlss");
@@ -1501,15 +1589,15 @@ mod tests {
         set(&mut l, vignette, "off");
         l.set_option("priority", "high");
         l.series_s = false;
-        l.prompt_done(Ask::Switch, "larp_vsync=1");
-        assert!(read(&root.join("env.ini")).contains("LARP_VSYNC = 1\r\n"));
+        l.prompt_done(Ask::Switch, "larp_dark_title=1");
+        assert!(read(&root.join("env.ini")).contains("LARP_DARK_TITLE = 1\r\n"));
         more::set_line(&root.join("bindings.ini"), "Jump", Some("K")).unwrap();
         // (What it is anyway is written as such.)
         assert!(read(&settings(&root)).contains("upscaler = default\r\n") && read(&settings(&root)).contains("vignette = off\r\n"));
         l.apply_profile("Mine");
         assert_eq!((l.game_value("upscaler"), l.game_value("vignette"), l.ini.get("priority").as_str(), l.series_s), ("off", "default", "normal", true), "{}", note(&l));
         let env = read(&root.join("env.ini"));
-        assert!(env.contains("LARP_OWNED = ABC") && env.contains("LARP_DATA_DIR") && !env.contains("LARP_VSYNC"), "env.ini: {env}");
+        assert!(env.contains("LARP_OWNED = ABC") && env.contains("LARP_DATA_DIR") && !env.contains("LARP_DARK_TITLE"), "env.ini: {env}");
         assert_eq!(more::value_in(&root.join("bindings.ini"), "Jump").as_deref(), Some("Space"));
         assert_eq!(l.profile.as_deref(), Some("Mine"));
         // Each file was copied before the launcher first wrote it.
@@ -1598,7 +1686,7 @@ mod tests {
         let other = game::others().find(|s| game::values(s.key).len() > 2).unwrap().key;
         assert!(l.page_groups("GRAPHICS").iter().all(|g| g.0 != "Others changed in F10"));
         let value = *game::values(other).last().unwrap();
-        more::write_settings(&settings(&root), &[(other, value.to_owned())], false).unwrap();
+        more::write_settings(&settings(&root), &[(other, value.to_owned())], |_| false).unwrap();
         l.more_reload();
         let graphics = l.page_groups("GRAPHICS");
         assert_eq!(graphics.last().unwrap(), &("Others changed in F10", vec![setting(&l, other)]));
@@ -1699,14 +1787,14 @@ mod tests {
         let old = "; Fidelity Enhance's options.\r\nframe_rate = uncapped\r\nhdr = on\r\nhdr_paper_white = 150\r\nvignette = off\r\ndepth_of_field = on\r\nupscaler_quality = quality\r\n\
                    mouse_sensitivity = 2.0\r\nvehicle_camera = off\r\nmovies = logos\r\nstream_budget = default\r\nfp16 = on\r\n";
         write(&root.join("options.ini"), old);
-        write(&root.join("env.ini"), &format!("LARP_DATA_DIR = {}\r\nLARP_REFLEX = boost\r\nLARP_HDR = 0\r\nLARP_CONSOLE = series-s\r\nLARP_PRIORITY = normal\r\nLARP_VSYNC = 1\r\n", root.join("data").display()));
+        write(&root.join("env.ini"), &format!("LARP_DATA_DIR = {}\r\nLARP_REFLEX = boost\r\nLARP_HDR = 0\r\nLARP_CONSOLE = series-s\r\nLARP_PRIORITY = normal\r\nLARP_VSYNC = 1\r\nLARP_DARK_TITLE = 1\r\n", root.join("data").display()));
         write(&settings(&root).with_file_name("menu_style.ini"), "style = new\r\nstretch = 1\r\nstream_budget = 3000\r\n");
         // What a package came with counts less than all of it.
         let package = root.join("play-set.txt");
-        write(&package, "# played with\r\nLARP_RR=on\r\nLARP_REFLEX=off\r\nLARP_FRAME_RATE=90\r\nLARP_PRIORITY=above\r\nLARP_SKIP_BINK=1\r\nLARP_VSYNC=0\r\nLARP_ELSE=1\r\n");
+        write(&package, "# played with\r\nLARP_RR=on\r\nLARP_REFLEX=off\r\nLARP_FRAME_RATE=90\r\nLARP_PRIORITY=above\r\nLARP_SKIP_BINK=1\r\nLARP_VSYNC=0\r\nLARP_DARK_TITLE=0\r\nLARP_ELSE=1\r\n");
         let l = launcher(&root);
         let said = read(&settings(&root));
-        for line in ["frame_rate = 1000", "vignette = off", "dark_edges = off", "aim_vignette = off", "upscaler_mode = quality", "reflex = boost", "upscaler = off", "ray_reconstruction = on"] {
+        for line in ["frame_rate = 1000", "vsync = on", "vignette = off", "dark_edges = off", "aim_vignette = off", "upscaler_mode = quality", "reflex = boost", "upscaler = off", "ray_reconstruction = on"] {
             assert!(said.contains(&format!("{line}\r\n")), "{line}: {said}");
         }
         // env.ini counted more than options.ini; and what an option was by itself is no choice.
@@ -1716,7 +1804,7 @@ mod tests {
         assert_eq!(read(&root.join(ini::BEFORE)), old);
         assert_eq!(read(&settings(&root).with_file_name("menu_style.ini")), "style = new\r\n");
         assert_eq!(read(&root.join("bindings.ini")), "# keys\r\nAimSensitivity = 0.00300\r\nJump = Space # up\r\nVehicleAutoCenter = off\r\n");
-        assert_eq!(l.env_now.iter().skip(1).map(|(name, value)| format!("{name}={value}")).collect::<Vec<_>>(), ["LARP_VSYNC=1", "LARP_ELSE=1"]);
+        assert_eq!(l.env_now.iter().skip(1).map(|(name, value)| format!("{name}={value}")).collect::<Vec<_>>(), ["LARP_DARK_TITLE=1", "LARP_ELSE=1"]);
         assert!(!package.exists() && root.join("play-set.txt.before-launcher").is_file());
         assert!(l.series_s && note(&l).starts_with("Moved to their rows: the console, "), "{}", note(&l));
         // The rows show it, and nothing moves a second time.

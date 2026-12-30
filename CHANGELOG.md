@@ -3,6 +3,29 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.7 - December 30, 2026
+
+No more waiting for small things to load, finer hair, and a switch for everything.
+
+Streamed with OBS from one PC on an RTX 5060 with 8 GB and a Ryzen 7 9700X at 1080p (VSync, DLSS Balanced, Ray Reconstruction, generated frames 2x, draw distance at 100 %): about 29 real frames a second on average in play, and no crash. It did not hold as evenly as the stream of v0.0.6 (which had draw distance at 80 % and a limit of 30): with OBS on the same card, heavy streets went down to 21 to 25 for up to two minutes at a time. If you stream from one PC with 8 GB, set Draw scale to 80 % and Frame rate to 30, as the preset "Stream Live" does now. That build also left only half as much of the card's memory free as v0.0.6; the download leaves as much as v0.0.6 again. Whether that makes a stream even again is not measured yet.
+Without a frame limit, with OBS recording: 38 to 39 real frames a second on average, up to 53.
+That is one PC. The build tested there is made for one kind of processor; the download is made from the same source for every one with AVX2.
+
+* **What you do no longer waits for textures.** On a full card, movements, hair and the first levels of textures stood in one line with large textures: in our test a thousand of them in ten seconds waited, for up to 1.7 seconds. Now they go first, and none waited in our last tests or in that stream. Large textures can still take up to two seconds on a card that is full. Way back: "Small things load first".
+* **RUM holds the frame limit itself.** Told of a limit, NVIDIA's driver let our card run at 1690 MHz instead of 2910. Way back: `LARP_REFLEX_LIMIT=driver`.
+* **A first drive through new streets is smoother.** RUM comes with a list of what is often drawn with and makes it ahead. Without a list of its own, as on a new PC with its shaders compiled, the slowest 1 % of frames went from 26 to 35 a second in three flights each. Who has played for long gains next to nothing. It needs about 6 GB of free memory, or it does nothing. Off: `LARP_PC_RENDER_OFTEN=0`. (Idea: MochaMishu, LarpSandwich Native; way: Water by WaterFB, and Tequila.)
+* **Fewer waits inside the renderer**: room for textures is made outside the lock, and what nobody uses goes back to the card on a thread of its own. (Darner, trustno1-coder; found by Baphomet's agent.) What is drawn beside a waiting object is made with it, which helps on slow disks. (Darner, trustno1-coder.)
+* **Less copied to the card**: only what the game wrote, 17 % less in our test. (Mandy.)
+* **For 8 GB cards that do not stream**: "Card memory left free" at 512 MB keeps textures longer, 21 % less read from disk in our flights. With OBS leave it at the default of 1024.
+* **Finer hair with Ray Reconstruction**: single strands are one pixel wide, and hair close by is not blurred. Way back: `LARP_PC_RENDER_HAIR=game`. (Darner, after MochaMishu.)
+* **A fire on the ground can no longer make the card count without end.** (Idea: Dagorhir, Rafx-Nvidia, Coroq.)
+* **Every switch for playing has a row and a name now**, on the launcher's Advanced page. Nobody needs to write a file for it.
+* **A preset you saved leaves newer settings alone.** Before, one from an older version switched them off.
+* **VSync is a switch now**, in F10 while you play and on the launcher's Display page. Before, it was a line in a file. Off by default, as before.
+* **For those who like to try things: async compute**, off by default. On our card 8 to 10 % less time for each frame. On: "Parallel compute" in F10 or the launcher, from the next start. (Darner request 1351, MULDER.)
+
+Known: not tried on a card with 6 GB, on AMD or Intel, or on a PC with 16 GB of memory.
+
 ## RUM v0.0.6 - December 29, 2026
 
 A new F9 counter and a new F10 menu, and the first long stream that held its frame rate.

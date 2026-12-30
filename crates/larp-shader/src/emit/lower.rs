@@ -4662,6 +4662,7 @@ impl<'a> Lower<'a> {
         } else {
             r
         };
+        let r = if op == Op::MinU && prefix.is_none() && super::by_hash::current_lowering().helpers_own_lists { self.helper_reads_own(x, r) } else { r };
         Ok(if float { self.as_int(r) } else { r })
     }
 

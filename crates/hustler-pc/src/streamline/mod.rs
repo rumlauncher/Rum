@@ -210,6 +210,8 @@ pub(crate) fn there() -> bool {
 static REFLEX: AtomicU32 = AtomicU32::new(0);
 static BETWEEN: AtomicU32 = AtomicU32::new(0);
 static TOLD: AtomicU32 = AtomicU32::new(0);
+/// ... and the shortest frame it was told of, in microseconds.
+static TOLD_LEAST: AtomicU32 = AtomicU32::new(0);
 
 /// The player chooses, also while the game runs; Reflex is on if he does not. (What was not wanted when it started is not there before it starts again:
 /// [`there`], [`can_generate`].)
@@ -244,25 +246,54 @@ fn between() -> Option<&'static Between> {
     PARTS.get()?.between.as_ref()
 }
 
-/// Tells the library of another Reflex if the player wants one by now. (There are no pictures between two without it.)
+/// The shortest frame Reflex's sleep is to allow in this mode, in microseconds; 0: any. Our own clock (`render/pace.rs`) holds a finished frame before its
+/// present, and the ones behind it in turn, so all of them are that much older when they are seen; the sleep holds the update before it reads the
+/// controller. The clock stays, and finds next to nothing left to wait for. Told only with `LARP_REFLEX_LIMIT=driver` ([`limit`]). The driver counts the pictures between as well, so
+/// with `shown` for each of the engine's frames it is told of the shortest time from one of those to the next. (After Mandy's `reflex.rs`,
+/// GPL-3.0-or-later, which does it only while no pictures are generated.)
+fn least(mode: u32, every: u32, shown: u32) -> u32 {
+    // (Longer than a twentieth of a second: a game that rests.)
+    if mode == 0 || every > 50_000 { 0 } else { every.div_ceil(shown.max(1)) }
+}
+
+/// Who makes the update wait for its time while there is a limit: we do (`render/pace.rs`, `Hold`), and the driver is told of none. It lowers the card's
+/// clock when it is. `LARP_REFLEX_LIMIT=driver`: the driver does; `=0`: nobody.
+fn limit() -> &'static str {
+    static WORD: std::sync::LazyLock<&str> = std::sync::LazyLock::new(|| match std::env::var("LARP_REFLEX_LIMIT").as_deref().map(str::trim) {
+        Ok("0") => "0",
+        Ok("driver") => "driver",
+        _ => "own",
+    });
+    *WORD
+}
+
+/// Whether Reflex's sleep keeps the limit of frames a second now, too.
+pub(crate) fn keeps_limit() -> bool {
+    there() && maker() != Maker::Intel && TOLD_LEAST.load(Relaxed) != 0
+}
+
+/// Tells the library of another Reflex if the player wants one by now, or another limit. (There are no pictures between two without it.)
 fn settles_reflex() {
     if maker() == Maker::Intel {
         return;
     }
     let wanted = REFLEX.load(Relaxed).max(u32::from(generates()));
-    if TOLD.load(Relaxed) == wanted {
+    let shown = if generates() { BETWEEN.load(Relaxed) + 1 } else { 1 };
+    let least = if limit() == "driver" { least(wanted, crate::render::frames::every(), shown) } else { 0 };
+    if (TOLD.load(Relaxed), TOLD_LEAST.load(Relaxed)) == (wanted, least) {
         return;
     }
     TOLD.store(wanted, Relaxed);
+    TOLD_LEAST.store(least, Relaxed);
     let set = if skodar_mode() { skodar::reflex_options() } else { PARTS.get().map(|parts| parts.reflex) };
     let Some(set) = set else { return };
     // SAFETY: the library's function, with a description that lives for the call.
-    let code = unsafe { set(&reflex(wanted)) };
+    let code = unsafe { set(&reflex(wanted, least)) };
     let word = ["off", "on", "on with boost"][wanted.min(2) as usize];
     if code == 0 {
-        tracing::info!("Streamline: Reflex is {word}");
+        tracing::info!("Streamline: Reflex is {word}; the shortest frame it allows: {least} microseconds (0: any)");
         if let Some(device) = crate::render::device() {
-            keeps_least_queued(&device, wanted);
+            keeps_least_queued(&device, wanted, least);
         }
     } else {
         tracing::warn!("Streamline: Reflex is not switched {word} ({}, {code})", abi::result_name(code));
@@ -270,22 +301,22 @@ fn settles_reflex() {
 }
 
 /// Behind every word to the library that Reflex is on: the driver's option for the shortest queue. `LARP_REFLEX_MIN_QUEUE=0`: without it.
-fn keeps_least_queued(device: &ID3D12Device, mode: u32) {
+fn keeps_least_queued(device: &ID3D12Device, mode: u32, least: u32) {
     static WANTED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("LARP_REFLEX_MIN_QUEUE").map_or(true, |v| v.trim() != "0"));
     if mode == 0 || !*WANTED || cfg!(test) {
         return;
     }
-    match crate::render::least_queue(device, mode == 2) {
+    match crate::render::least_queue(device, mode == 2, least) {
         Ok(()) => tracing::info!("Streamline: Reflex keeps the shortest queue (LARP_REFLEX_MIN_QUEUE=0: as before)"),
         Err(why) => tracing::warn!("Streamline: Reflex does not take its option for the shortest queue: {why}"),
     }
 }
 
-fn reflex(mode: u32) -> abi::ReflexOptions {
+fn reflex(mode: u32, least: u32) -> abi::ReflexOptions {
     abi::ReflexOptions {
         base: abi::BaseStructure::new(abi::REFLEX_OPTIONS, 1),
         mode,
-        frame_limit_us: 0,
+        frame_limit_us: least,
         use_markers_to_optimize: false,
         virtual_key: 0,
         id_thread: 0,
@@ -457,8 +488,8 @@ pub(crate) fn device(device: &ID3D12Device) {
                 mark: std::mem::transmute::<*mut c_void, abi::SlPclSetMarker>(find(abi::FEATURE_PCL, c"slPCLSetMarker")?),
                 measured: find(abi::FEATURE_REFLEX, c"slReflexGetState").ok().map(|f| std::mem::transmute::<*mut c_void, abi::SlReflexGetState>(f)),
             };
-            checked((parts.reflex)(&reflex(wish.reflex)), "Reflex does not start")?;
-            keeps_least_queued(device, wish.reflex);
+            checked((parts.reflex)(&reflex(wish.reflex, 0)), "Reflex does not start")?;
+            keeps_least_queued(device, wish.reflex, 0);
             let _ = PARTS.set(parts);
         }
         Ok::<(), String>(())
@@ -561,6 +592,10 @@ fn sleep(n: u64) {
         return;
     }
     let since = Instant::now();
+    let every = crate::render::frames::every();
+    if limit() == "own" && TOLD.load(Relaxed) != 0 && (1..=50_000).contains(&every) {
+        crate::render::hold(std::time::Duration::from_micros(every.into()));
+    }
     if skodar_mode() {
         skodar::reflex_sleep(n);
     } else if maker() == Maker::Intel {
@@ -1020,6 +1055,16 @@ pub(crate) mod tests {
         assert_eq!(wish(None, Some("6x")), (1, MOST as u32));
         assert_eq!(wish(Some("off"), Some("off")), (0, 0));
         assert_eq!(wish(None, Some("9x")), (0, 0));
+    }
+
+    #[test]
+    fn reflex_keeps_the_limit_while_it_is_on() {
+        for mode in [1, 2] {
+            assert_eq!([16_667, 33_334, 50_000, 200_000, 0].map(|every| least(mode, every, 1)), [16_667, 33_334, 50_000, 0, 0]);
+        }
+        assert_eq!((least(1, 33_334, 2), least(1, 33_334, 4)), (16_667, 8_334), "generated pictures count, too");
+        assert_eq!(least(0, 33_334, 1), 0, "Reflex is off");
+        assert_eq!((reflex(1, 33_334).frame_limit_us, reflex(1, 0).frame_limit_us), (33_334, 0));
     }
 
     #[test]

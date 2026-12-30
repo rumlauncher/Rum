@@ -56,7 +56,7 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_OWNED` | names with commas | add-ons the player has |
 | `LARP_NO_MODS` | `1` | nothing of the `mods` folders is loaded |
 | `LARP_MODS_DIR` | a folder | one more folder with mods |
-| `LARP_VSYNC` | `1` | every picture waits for the screen |
+| `LARP_VSYNC` | `1` | every picture waits for the screen (the setting `vsync`, which F10 and the launcher have too) |
 | `LARP_NO_TEARING` | `1` | no picture is shown while the screen draws |
 | `LARP_STRETCH` | `1` | a picture of another shape than the window is stretched over all of it, instead of black beside it |
 | `LARP_DARK_TITLE` | `1`, `0` | the title of an ordinary window is dark, or as Windows makes it by itself; it goes with Windows' own programs unless it says otherwise |
@@ -74,10 +74,29 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_RT_ROOM` | `0`, `1` | the two levels of ray-tracing structures below Ultra (F10, page Quality) have the room Ultra has, so that shadows of small things do not come late or flicker in a full street: 200 MB more of the card's memory. Unless it says otherwise that is so with cards of 10 GB and more. `0`: never. `1`: with every card. It counts from the next start |
 | `LARP_RT_PREFER_STATIC_TRACE` | `0` | what rays go through is built the way the engine asks, not always the way that is fastest to go through |
 | `LARP_SUN_TILES` | `0` | the sun's shadow is sorted into blocks of 16 x 16 pixels by the form of Hustler's two shaders that is right about them. `0`: by their usual form, which may take sunlit blocks for dark ones: dark squares on roads (to compare). A change compiles two shaders at the next start |
+| `LARP_PC_RENDER_HAIR` | `game` | hair as the game draws it also with Ray Reconstruction: strands at least two drawn pixels wide, and all of it blurred. Without it strands are one pixel wide there and hair close by is not blurred. A change makes a few pipelines at the next start |
+| `LARP_PARALLEL_COMPUTE` | `1` | the game's own async compute runs beside its recording threads: 8 to 10 % less work for the card on an RTX 5060 8 GB (experimental; the setting `parallel_compute`, which F10 and the launcher have too) |
 | `LARP_HAIR_TILE_SHADOWS` | `0` | people's hair has its own shadow in the sun also with the ray-traced shadows of lamps on Low, where they are unless somebody chooses Full; without it hair with the sun behind or beside it glows all through (not tried in the game). With the lamps' on Full it is the same either way. `0`: as the game has it (to compare). It counts from the start of the game |
 | `LARP_STREAM_POOL_MB` | a number | the least the pool of what is streamed may get to while the card is over-full, with `LARP_CARD_BUDGET_MB` (without it 2048; 0: the pool keeps its size) |
+| `LARP_SMALL_FIRST` | `0` | while the card is over-full, small things from the disk (movements, hair, the first levels of textures) are loaded before large ones, so that what the player does does not come late. `0`: all of them wait alike |
+| `LARP_PC_RENDER_OFTEN` | `0` | what is often drawn with is made ahead at the start, by a list that comes with RUM; a first drive through new streets is smoother. `0`: only what this PC has drawn with before |
+| `LARP_PC_RENDER_BESIDE` | `0` | what is drawn beside a waiting object is made ready with it. `0`: each when it is drawn |
+| `LARP_PC_RENDER_AWAY` | `0` | what nobody uses goes back to the card on a thread of its own. `0`: where it comes up, in the middle of a frame |
+| `LARP_PC_RENDER_RENEW` | `0` | what Windows put into ordinary memory is brought back to the card when there is room. `0`: it stays there until it goes by itself |
+| `LARP_PC_RENDER_DRAIN` | `0` | half-empty blocks of the card's memory are emptied and given back. `0`: they go only when they run empty by themselves |
+| `LARP_PC_RENDER_HEAPS_KEPT` | `0` | a full card keeps a few empty blocks for what comes next. `0`: every empty one goes back at once |
+| `LARP_PC_RENDER_HEAPS_LATER` | `0` | who needs a new block of the card's memory does not wait for Windows. `0`: it waits |
+| `LARP_PC_JOB_ORDER` | `0` | the engine's jobs go in the order that lets a frame end soonest. `0`: as the engine has it |
+| `LARP_LOADERS_FIRST` | `1` | the threads that ask for textures and the world go before the engine's workers (to compare) |
+| `LARP_ANISO_ALL` | `1` | the filter for slanting surfaces is used also where the game does not ask for it (experimental) |
+| `LARP_WIDE_CAMERA` | `ours`, `own` | in a picture wider than 16:9: the camera's shape is RUM's from the start, or always the game's |
+| `LARP_RR_SKIN` | `1` | Ray Reconstruction is told where light goes under the skin. Off by default: it smoothed skin's detail away |
+| `LARP_RR_GLINTS` | `on`, `strong` | single glaring points are held to the light around them with Ray Reconstruction |
+| `LARP_RR_HIT` | `0` | Ray Reconstruction is told how far the reflections' rays went. `0`: it is not |
 | `LARP_CARD_BUDGET_MB` | a number | far textures get coarser while more of the card's memory than this is in use, less 512, and objects are drawn less far when that is not enough (without it or with 0: never) |
 | `LARP_KEPT_MIPS_MB` | a number | the most memory of the card for textures that nothing shows any more; 0: none. 256 on a card of less than 10 GB unless it says otherwise, else what is free |
+| `LARP_CARD_LEAVES_MB` | 256 to 4096 | what textures that nothing shows any more leave free of the card's memory: 1024 unless it says otherwise. 512 reads less from the disk on a card of 8 GB, but leaves less for OBS and the like. The card counts as short of memory with less than three quarters of it free |
+| `LARP_CARD_ROOM_MB` | a number | RUM acts as if Windows gave it no more of the card's memory than this (for tests) |
 | `LARP_DSTORAGE_CACHE_GB` | a number | the most the unpacked textures may take on the disk; 0: none are kept |
 | `LARP_CARD_FITS` | `0` | Windows' figure for the card's memory is believed. Without it RUM learns from what Windows puts away how much really fits while other programs (OBS) have some of the card, and keeps to that; only with `LARP_CARD_BUDGET_MB` |
 | `LARP_STREAM_BUDGET_MB` | a number | memory for textures and shapes that come from the disk |
@@ -91,6 +110,9 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_PERF_OVERLAY` | `mini`, `1` | the panel of F9 is there from the start: how fast the game runs, or all of it (it is in the menu, too) |
 | `LARP_TRAINER` | `1` | the menu of the Z-ROX trainer can be used with a pad, and the game does not hear what is pressed for it |
 | `LARP_REFLEX_MIN_QUEUE` | `0` | NVIDIA's driver is asked to keep the least number of frames waiting for the card. `0`: it is not (to compare) |
+| `LARP_REFLEX_LIMIT` | `driver`, `0` | with Reflex on, RUM holds a frame before the game reads the controller, not when the picture is finished. `driver`: NVIDIA's driver does it, which lowers the card's clock. `0`: neither does (to compare) |
+| `LARP_WRITTEN_PARTS` | `0`, `check` | six large buffers that the engine fills in part are copied for the card only as far as it wrote. `0`: all of them, as before. `check`: looks each time whether anything changed behind that (slow; the `buffers:` line of the log says how often) |
+| `LARP_REFLEX_DRAINS` | `1` | with `LARP_REFLEX_LIMIT=driver`, finished frames that wait in line before the screen are let go a little sooner until the line is gone. Off by default: it shortened no delay in our measurements |
 | `LARP_AUDIO_RING_8` | `0` | a frame's sound commands have eight places instead of two, so a short frame does not wait for the sound. `0`: the game's two (to compare) |
 | `LARP_BESIDE_OTHERS` | `0` | what other programs (OBS) hold of the card's memory past 1280 MiB when the game starts comes off before its aim for textures is chosen, on cards below 10 GiB and without `LARP_STREAM_BUDGET_MB`. `0`: only what Windows says at that moment counts |
 | `LARP_CAR_PLACES_FIX` | `0` | a car's list of places is cut to what its reader has room for; past that the game crashed. `0`: it stays as long as it is |

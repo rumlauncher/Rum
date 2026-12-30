@@ -10,6 +10,7 @@ use std::fs::{File, OpenOptions};
 use std::hash::Hasher;
 use std::io::{Seek, SeekFrom, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use super::compiled::{NAMELESS, Name, name};
@@ -32,6 +33,11 @@ const NAMES: [u8; 16] = [0xff; 16];
 /// With more than this of lists in it the file is written anew at a start: in the order they say, without them.
 const LISTS: usize = 256 << 10;
 
+/// What was drawn with on other drives through the map: names ([`name_of`]) and nothing else, sixteen bytes each, those of the most lists in front. Whoever
+/// comes to a street for the first time would wait for the disk there without it. (Written by the test `what_is_often_drawn_with_is_written_down`. The way is
+/// Tequila's, dd0e5cd4 and e2d82e77, after Water by WaterFB, and the idea LarpSandwich Native's, by MochaMishu, all GPL-3.0-or-later; the names are our own.)
+const OFTEN: &[u8] = include_bytes!("often.bin");
+
 /// A pipeline, and whether in the form that leaves out pixels of each four.
 pub(crate) type Wanted = (Pipeline, bool);
 
@@ -46,8 +52,45 @@ fn sum(words: &[u8]) -> u64 {
     s.finish()
 }
 
+/// What was met one after the other: where a player comes into a shop, some dozens are drawn with for the first time within a moment, and the next time
+/// again. So a draw that waits for one of them has those beside it made too, all at once instead of one behind the other.
+#[derive(Default)]
+struct Beside {
+    met: Vec<Wanted>,
+    at: HashMap<Name, usize>,
+    /// The turn in which each piece of [`PIECE`] was given out last, nought for never.
+    given: Vec<AtomicU32>,
+}
+
+/// So many are made together, and as many again if the one that is waited for stands in the second half of its piece.
+const PIECE: usize = 64;
+
+impl Beside {
+    fn of(met: Vec<Wanted>) -> Beside {
+        let at = met.iter().enumerate().map(|(i, (of, quad))| (name_of(of, *quad), i)).collect();
+        let given = (0..met.len().div_ceil(PIECE)).map(|_| AtomicU32::new(0)).collect();
+        Beside { met, at, given }
+    }
+
+    /// Those beside one, without what was given out within the last `lately` turns.
+    fn beside(&self, name: Name, turn: u32, lately: u32) -> impl Iterator<Item = &Wanted> {
+        let at = self.at.get(&name).copied();
+        let pieces = at.map_or(0..0, |at| at / PIECE..(at + PIECE / 2) / PIECE + 1);
+        let fresh = move |piece: &usize| {
+            let turn = turn.max(1);
+            self.given.get(*piece).is_some_and(|given| {
+                let last = given.load(Ordering::Relaxed);
+                (last == 0 || turn.saturating_sub(last) > lately) && given.compare_exchange(last, turn, Ordering::Relaxed, Ordering::Relaxed).is_ok()
+            })
+        };
+        pieces.filter(fresh).flat_map(|piece| self.met.iter().skip(piece * PIECE).take(PIECE))
+    }
+}
+
 /// What was ever drawn with, in a file.
 pub(crate) struct Drawn {
+    /// What earlier runs met.
+    beside: Beside,
     /// The file, written at its end, and the names of what stands in it. (By what the descriptions say: their bytes differ from run to run.)
     known: Mutex<(File, HashSet<Name>)>,
 }
@@ -139,7 +182,14 @@ impl Drawn {
             file.write_all(TAG).map_err(of)?;
         }
         let known = said.names.keys().copied().collect();
-        Ok((Drawn { known: Mutex::new((file, known)) }, order.iter().map(|&i| said.met[i].0.clone()).collect()))
+        let before = order.iter().map(|&i| said.met[i].0.clone()).collect();
+        let beside = Beside::of(said.met.into_iter().map(|(of, _)| of).collect());
+        Ok((Drawn { beside, known: Mutex::new((file, known)) }, before))
+    }
+
+    /// What earlier runs met beside a pipeline, but for what was asked for that way within the last `lately` turns ([`Beside`]).
+    pub(crate) fn beside(&self, of: &Pipeline, quad: bool, turn: u32, lately: u32) -> impl Iterator<Item = &Wanted> {
+        self.beside.beside(name_of(of, quad), turn, lately)
     }
 
     /// Something is drawn with a pipeline. `words`: how the engine described it.
@@ -173,6 +223,24 @@ fn one(rest: &[u8]) -> Option<(&[u8], u32)> {
     let words = rest.get(BEFORE..BEFORE.checked_add(word(0)? as usize)?)?;
     let want = u64::from_le_bytes(rest[8..BEFORE].try_into().ok()?);
     (sum(words) == want).then_some((words, word(4)?))
+}
+
+/// What [`OFTEN`] names, in its order, of the engine's pipelines (`all`), without what this PC drew with itself. `LARP_PC_RENDER_OFTEN=0`: nothing.
+pub(super) fn often(all: Vec<Pipeline>, drawn: &[Wanted]) -> Vec<Wanted> {
+    if std::env::var("LARP_PC_RENDER_OFTEN").is_ok_and(|v| v.trim() == "0") { Vec::new() } else { named(OFTEN, all, drawn) }
+}
+
+fn named(names: &[u8], all: Vec<Pipeline>, drawn: &[Wanted]) -> Vec<Wanted> {
+    let mut at: HashMap<Name, usize> = names.as_chunks::<16>().0.iter().enumerate().map(|(i, n)| (Name::from_le_bytes(*n), i)).collect();
+    drawn.iter().for_each(|(p, quad)| _ = at.remove(&name_of(p, *quad)));
+    let mut found: Vec<(usize, Wanted)> = Vec::new();
+    for p in all {
+        for quad in [false, true] {
+            found.extend(at.remove(&name_of(&p, quad)).map(|i| (i, (p.clone(), quad))));
+        }
+    }
+    found.sort_unstable_by_key(|f| f.0);
+    found.into_iter().map(|f| f.1).collect()
 }
 
 /// What a pipeline's draws are like: a mesh program or not, a pixel program or not, and the formats they draw into. What fades in and out
@@ -222,7 +290,7 @@ pub(super) fn in_order(all: Vec<Pipeline>, drawn: Vec<Wanted>) -> Vec<(u8, Wante
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::render::compiled::tests::folder;
     use crate::render::pipelines::{KEPT, Pipelines, STAYS};
@@ -243,7 +311,7 @@ mod tests {
         words.push(1);
         words
     }
-    fn of(words: &[u8]) -> Pipeline {
+    pub(in crate::render) fn of(words: &[u8]) -> Pipeline {
         created::pipeline(words).expect("a description")
     }
     fn hashes(all: &[Wanted]) -> Vec<(u64, u64, bool)> {
@@ -387,6 +455,47 @@ mod tests {
         kinds.sort_by_key(|(_, n)| std::cmp::Reverse((n[4], n[0])));
         println!("(mesh, pixel, targets, depth): listed, with a program for the mask, of four samples, drawn whole, drawn with the mask");
         kinds.iter().for_each(|(k, n)| println!("{k:?}: {n:?}"));
+    }
+
+    #[test]
+    fn what_others_often_drew_with_is_found_by_its_name() {
+        let all = || [compute(7), pair(1, 2), pair(3, 4), compute(7)].map(|w| of(&w)).to_vec();
+        let names = |some: &[(Vec<u8>, bool)]| some.iter().flat_map(|(w, quad)| name_of(&of(w), *quad).to_le_bytes()).collect::<Vec<u8>>();
+        let list = names(&[(pair(3, 4), true), (compute(9), false), (compute(7), false), (pair(1, 2), false)]);
+        // In the list's order, each once; what the engine does not have is left out, and what this PC drew with itself.
+        assert_eq!(hashes(&named(&list, all(), &[])), [(3, 4, true), (7, 0, false), (1, 2, false)]);
+        assert_eq!(hashes(&named(&list, all(), &[(of(&compute(7)), false), (of(&pair(3, 4)), false)])), [(3, 4, true), (1, 2, false)]);
+        let own: HashSet<_> = OFTEN.as_chunks::<16>().0.iter().collect();
+        assert!(OFTEN.len().is_multiple_of(16) && own.len() == OFTEN.len() / 16);
+    }
+
+    /// Writes [`OFTEN`] from the lists of runs in the files `HUSTLER_TEST_RUNS` (one behind the other with `;`), and says how much of what each file of
+    /// `HUSTLER_TEST_OTHERS` has is in it.
+    #[test]
+    #[ignore = "writes a file of the source, from the lists runs of the game kept"]
+    fn what_is_often_drawn_with_is_written_down() {
+        let files = |name: &str| std::env::var(name).unwrap_or_default().split(';').filter(|f| !f.is_empty()).map(|f| std::fs::read(f).expect("a list")).collect::<Vec<_>>();
+        let of = |file: &[u8]| {
+            let said = Said::of(file);
+            said.by_use().into_iter().map(|i| name_of(&said.met[i].0.0, said.met[i].0.1)).collect::<Vec<Name>>()
+        };
+        let mut times = HashMap::<Name, (usize, usize)>::new();
+        for file in files("HUSTLER_TEST_RUNS") {
+            for (i, name) in of(&file).into_iter().enumerate() {
+                let t = times.entry(name).or_insert((0, i));
+                *t = (t.0 + 1, t.1.min(i));
+            }
+        }
+        assert!(!times.is_empty());
+        for file in files("HUSTLER_TEST_OTHERS") {
+            let all = of(&file);
+            println!("of {} drawn with elsewhere {} are named", all.len(), all.iter().filter(|n| times.contains_key(n)).count());
+        }
+        let mut names: Vec<_> = times.into_iter().collect();
+        names.sort_unstable_by_key(|(name, (runs, at))| (std::cmp::Reverse(*runs), *at, *name));
+        let bytes: Vec<u8> = names.iter().flat_map(|(n, _)| n.to_le_bytes()).collect();
+        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/render/often.bin"), bytes).unwrap();
+        println!("{} names", names.len());
     }
 
     #[test]

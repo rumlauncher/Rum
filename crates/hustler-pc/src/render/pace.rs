@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 
 /// What a wait of the engine's is for: that one counts its frames.
 const FRAME: u32 = 0;
+/// ... and this one for the turn of the screen's picture.
+const TURN: usize = 2;
 /// The engine begins its frame although the wait's time was up.
 const BEGINS_ANYWAY: u32 = 2;
 /// The shortest frame the engine asks for.
@@ -39,6 +41,44 @@ struct Ticks {
     first: u64,
 }
 
+/// Frames that wait for their turn since before. While Reflex's sleep keeps the limit too ([`crate::streamline::keeps_limit`]) both clocks are of one length,
+/// and nothing drains them. If every present of a while came early, the clock goes a little ahead, frame by frame, by what the latest of them can
+/// spare; then it is as it was. (From Mandy's `pace.rs`, GPL-3.0-or-later.)
+#[derive(Default)]
+struct Queue {
+    /// Presents looked at, and what the latest of them had to spare.
+    seen: u32,
+    spare: Duration,
+    /// How far the clock is to go ahead yet.
+    ahead: Duration,
+}
+
+impl Queue {
+    /// So many presents are looked at before the clock goes ahead.
+    const LOOKED_AT: u32 = 32;
+
+    /// A present came `left` before its turn, with frames `every` long. How far the clock goes ahead now.
+    fn came(&mut self, left: Duration, every: Duration) -> Duration {
+        if left.is_zero() {
+            // (Late: there is no queue, or there is none any more.)
+            *self = Queue::default();
+            return Duration::ZERO;
+        }
+        if self.ahead.is_zero() {
+            self.spare = if self.seen == 0 { left } else { self.spare.min(left) };
+            self.seen += 1;
+            if self.seen < Self::LOOKED_AT {
+                return Duration::ZERO;
+            }
+            // (An eighth of a frame stays, for one that is a little late.)
+            *self = Queue { ahead: self.spare.saturating_sub(every / 8), ..Queue::default() };
+        }
+        let step = self.ahead.min(every / 32);
+        self.ahead -= step;
+        step
+    }
+}
+
 struct Clock {
     asked: Duration,
     /// The player's cap when it was looked at last, and what the engine asked for when that changed.
@@ -50,11 +90,12 @@ struct Clock {
     ticks: [Ticks; 3],
     /// The tick the last wait for each event ended on.
     last: [u64; 3],
+    queue: Queue,
 }
 
 impl Clock {
     fn new(now: Instant, every: Duration) -> Clock {
-        Clock { asked: SIXTIETH, cap: None, stale: None, every, ticks: [Ticks { since: now, first: 0 }; 3], last: [0; 3] }
+        Clock { asked: SIXTIETH, cap: None, stale: None, every, ticks: [Ticks { since: now, first: 0 }; 3], last: [0; 3], queue: Queue::default() }
     }
 
     /// Frames are `every` long from `now` on.
@@ -63,6 +104,18 @@ impl Clock {
         let first = self.last.into_iter().max().unwrap_or(0);
         self.every = every;
         self.ticks = [Ticks { since: now, first }; 3];
+        self.queue = Queue::default();
+    }
+
+    /// A present came `left` before its turn; `drains`: somebody else keeps the limit too.
+    fn turn(&mut self, left: Duration, drains: bool) {
+        if !drains {
+            self.queue = Queue::default();
+            return;
+        }
+        let step = self.queue.came(left, self.every);
+        let since = &mut self.ticks[TURN].since;
+        *since = since.checked_sub(step).unwrap_or(*since);
     }
 
     /// The engine asks for frames of this length.
@@ -148,6 +201,10 @@ impl Pace {
         if came {
             let mut c = self.clock();
             c.last[place] = c.last[place].max(tick);
+            if place == TURN && limit >= every {
+                SPARE.store(left.as_micros() as u64, Relaxed);
+                c.turn(left, crate::streamline::keeps_limit() && drains());
+            }
         }
         let [with, at_once, without, time] = &self.counts;
         if came { with } else { without }.fetch_add(1, Relaxed);
@@ -165,6 +222,37 @@ impl Pace {
         let [with, at_once, without, time] = self.counts.each_ref().map(|c| c.load(Relaxed));
         format!("pace: a frame every {every:?} (the engine asks for {asked:?}); {with} waits for an event, {at_once} of them over at once, {without} that only looked; slept {} ms in all", time / 1000)
     }
+}
+
+/// What the last present had to spare before its turn, in microseconds.
+static SPARE: AtomicU64 = AtomicU64::new(0);
+
+/// Holds the engine's update back so that frames begin as far apart as they are to be shown. Reflex's sleep could keep the limit as well, but told of a limit, NVIDIA's driver lets the card's clock fall although it is asked for boost: measured on December 29, 2026
+/// on an RTX 5060, 1687 MHz for 2910.
+struct Hold(Option<Instant>);
+
+impl Hold {
+    /// How long the update that could begin `now` waits. Frames come a hair slower than they are shown, so that none waits for its turn for long, and
+    /// some more than that while there are frames that do.
+    fn next(&mut self, now: Instant, every: Duration, spare: Duration) -> Duration {
+        let slower = if spare > every / 8 { every / 64 } else { every / 512 };
+        let wait = self.0.map_or(Duration::ZERO, |last| (last + every + slower).saturating_duration_since(now));
+        self.0 = Some(now + wait);
+        wait
+    }
+}
+
+/// See [`Hold`]. For the thread of the engine's update.
+pub(crate) fn hold(every: Duration) {
+    static HOLD: Mutex<Hold> = Mutex::new(Hold(None));
+    let wait = HOLD.lock().unwrap_or_else(PoisonError::into_inner).next(Instant::now(), every, Duration::from_micros(SPARE.load(Relaxed)));
+    sleep(wait);
+}
+
+/// `LARP_REFLEX_DRAINS=1`: frames that wait for their turn are let go sooner. Off: measured on December 29, 2026, it shortened no delay here.
+fn drains() -> bool {
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("LARP_REFLEX_DRAINS").is_ok_and(|v| v.trim() == "1"));
+    *ON
 }
 
 fn sleep(time: Duration) {
@@ -185,6 +273,22 @@ mod tests {
     use super::*;
 
     const MS: Duration = Duration::from_millis(1);
+
+    #[test]
+    fn an_update_is_held_a_frame_after_the_last_and_a_late_one_not_at_all() {
+        let (start, every) = (Instant::now(), 32 * MS);
+        let mut h = Hold(None);
+        assert_eq!(h.next(start, every, Duration::ZERO), Duration::ZERO);
+        // The update took 10 ms: the rest of the frame is waited for, and a hair more.
+        assert_eq!(h.next(start + 10 * MS, every, Duration::ZERO), 22 * MS + every / 512);
+        let second = start + every + every / 512;
+        // Frames wait for their turn: the next comes later yet, until they do not.
+        assert_eq!(h.next(second + 10 * MS, every, 20 * MS), 22 * MS + every / 64);
+        // Far too late: at once, and what is behind it is not made up for.
+        let late = second + 200 * MS;
+        assert_eq!(h.next(late, every, Duration::ZERO), Duration::ZERO);
+        assert_eq!(h.next(late + 10 * MS, every, Duration::ZERO), 22 * MS + every / 512);
+    }
 
     #[test]
     fn a_frame_is_as_long_as_the_engine_and_the_player_want() {
@@ -238,6 +342,32 @@ mod tests {
         c.set(20 * MS, start + 50 * MS);
         assert_eq!(c.next(2, ever, start + 55 * MS), (4, 15 * MS));
         assert_eq!(c.next(0, ever, start + 55 * MS), (3, Duration::ZERO));
+    }
+
+    #[test]
+    fn frames_that_all_wait_are_drained_and_others_left_alone() {
+        // One present a tick, each so much before its turn; how long every one of them waits, and how far the clock went ahead.
+        let run = |drains: bool, early: &dyn Fn(u32) -> Duration| {
+            let start = Instant::now();
+            let mut c = Clock::new(start, 16 * MS);
+            c.last[TURN] = 9;
+            let waits: Vec<_> = (0..200)
+                .map(|n| {
+                    let (tick, left) = c.next(TURN, 1000 * MS, start + (n + 10) * c.every - early(n));
+                    c.last[TURN] = tick;
+                    c.turn(left, drains);
+                    left
+                })
+                .collect();
+            (waits, start.saturating_duration_since(c.ticks[TURN].since))
+        };
+        // Every frame waits 12 ms: ten of them are gained, half a millisecond a frame, and two stay. Nothing goes on after that.
+        let (waits, ahead) = run(true, &|_| 12 * MS);
+        assert_eq!((waits[0], waits[31], waits[32], waits[60], ahead), (12 * MS, 12 * MS, Duration::from_micros(11_500), 2 * MS, 10 * MS));
+        assert!(waits[60..].iter().all(|w| *w == 2 * MS), "{waits:?}");
+        // One in twenty is late: the clock stays as it is. And so it does if nobody else keeps the limit.
+        assert_eq!(run(true, &|n| if n % 20 == 19 { Duration::ZERO } else { 12 * MS }).1, Duration::ZERO);
+        assert_eq!(run(false, &|_| 12 * MS).1, Duration::ZERO);
     }
 
     /// The engine's time goes on by the length of a frame at least; each frame here is work of so many milliseconds and the wait at its end.

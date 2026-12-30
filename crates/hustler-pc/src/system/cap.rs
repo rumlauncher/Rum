@@ -8,14 +8,16 @@
 const MIB: u64 = 1 << 20;
 /// No smaller than this: what has to be there (the ground, a phone, a map) comes out of the pool, too.
 pub(super) const LEAST: u64 = 2048 * MIB;
-/// No smaller than this while Windows gives more than is in use. (With 2.5 GB the city's textures came late: on December 28, 2026, a pool of 2.6 GB refused
-/// 300 lists a second for ten minutes, with 0.8 GB free on the card.)
-const ENOUGH: u64 = 3072 * MIB;
 /// The most it loses in a second. (The engine has to find something to let go.)
 const DOWN: u64 = 48 * MIB;
 /// What it gets back in a second, and what the card has to have left for that.
 const UP: u64 = 16 * MIB;
 const ROOM: i64 = 384 << 20;
+/// What it gets in a second while the engine is refused something, and what Windows has to give beyond what is in use for that. (Animations and hair come
+/// out of the pool as well as textures: on December 30, 2026, a pool held at 3.1 GB refused up to 1,500 lists a second for minutes, with 400 MB free on the
+/// card, and what the player did came late. A pool of its own size refused none in the same two streams.)
+const WANTED: u64 = 48 * MIB;
+const SPARE: i64 = 256 << 20;
 /// Above what is in the pool when the engine runs out of ways to make room, and the seconds after that in which the pool gets no smaller. (The first is
 /// Yotikz's, `crates/yotikz-gpu/src/pager.rs`; GPL-3.0-or-later.)
 const RELIEF: u64 = 192 * MIB;
@@ -42,13 +44,6 @@ pub(super) fn runs_out(step: i32, spent: u32) -> bool {
     step >= LATE || spent > 0
 }
 
-/// What a pool of `now` bytes with `used` in it goes by: `left`, what is thought to fit on the card and nobody has, or `room`, what Windows gives and nobody
-/// has. (Windows gives it and it does not fit: some of it lies in ordinary memory. Textures that come and go would be worse than that. And what is thought to
-/// fit takes minutes to rise again.)
-pub(super) fn goes_by(now: u64, used: u64, left: i64, room: i64) -> i64 {
-    if room >= 0 && used.min(now) <= ENOUGH { room } else { left }
-}
-
 impl Cap {
     pub(super) fn new(own: u64, least: u64) -> Cap {
         Cap { own, least: least.min(own), now: own, rests: 0 }
@@ -56,6 +51,8 @@ impl Cap {
 
     /// A second has passed. `used`: bytes in the pool; `left`: what Windows gives of the card and nobody has yet, below nought: what is over; `coarse`:
     /// whether textures are as coarse as they get. Whether the size is another one now.
+    ///
+    /// (What is thought to fit is less than Windows gives while OBS runs. The pool does not go by that: it was held small for minutes with 400 MB free.)
     pub(super) fn step(&mut self, used: u64, left: i64, coarse: bool) -> bool {
         let before = self.now;
         let rests = self.rests;
@@ -66,6 +63,17 @@ impl Cap {
             }
         } else if left >= ROOM {
             self.now = (self.now + UP).min(self.own);
+        }
+        self.now != before
+    }
+
+    /// A second in which the engine was refused something for this size, while Windows gives `room` bytes more than are in use (not below nought): it gets
+    /// some if there is enough, and loses nothing. Whether the size is another one now.
+    pub(super) fn wanted(&mut self, room: i64) -> bool {
+        let before = self.now;
+        self.rests = self.rests.saturating_sub(1);
+        if room >= SPARE {
+            self.now = (self.now + WANTED).min(self.own);
         }
         self.now != before
     }
@@ -161,28 +169,25 @@ mod tests {
         assert_eq!([(-1, 0), (0, 0), (5, 0), (6, 0), (6, 1), (-1, 1)].map(|(step, spent)| runs_out(step, spent)), [false, false, false, true, true, true]);
     }
 
-    /// December 28, 2026, 21:07 to 21:09 (`play.log` of v0.0.4): 5.6 to 5.8 GB of 6.5 in use, some 600 MiB less were thought to fit, and the pool stayed full.
+    /// December 30, 2026, 07:18 (`play-stream2-1230.log`): 3107 of 3107 MiB, 6273 of 6680 on the card, 15,507 lists refused in ten seconds.
     #[test]
-    fn a_full_pool_gets_room_that_windows_gives() {
-        let mut cap = Cap { now: 2567 * MIB, ..Cap::new(OWN, LEAST) };
-        let second = |cap: &mut Cap, used: u64, left: i64, room: i64| cap.step(used * MIB, goes_by(cap.now, used * MIB, left << 20, room << 20), true);
-        for _ in 0..40 {
-            let used = cap.now / MIB;
-            second(&mut cap, used, 180, 780);
+    fn a_pool_that_refuses_gets_room_while_the_card_has_some() {
+        let mut cap = Cap { now: 3107 * MIB, ..Cap::new(OWN, LEAST) };
+        let (wants, mut pool, mut seconds) = (3400, 3107, 0);
+        while pool < wants {
+            let room = 6680 - (6273 + pool as i64 - 3107);
+            if !cap.wanted(room << 20) {
+                break;
+            }
+            pool = wants.min(cap.now / MIB);
+            seconds += 1;
         }
-        assert!(cap.now > ENOUGH, "{}", cap.now / MIB);
-        // A little too much for the card, by what is thought to fit: it goes down to what is enough, and no lower.
-        for _ in 0..200 {
-            let used = cap.now / MIB;
-            second(&mut cap, used, -300, 200);
-        }
-        assert!((ENOUGH - DOWN..=ENOUGH).contains(&cap.now), "{}", cap.now / MIB);
-        // More than Windows gives: down to the least, as before.
-        for _ in 0..200 {
-            let used = cap.now / MIB;
-            second(&mut cap, used, -900, -300);
-        }
-        assert_eq!(cap.now, LEAST);
+        assert!(pool >= 3250 && seconds <= 6, "{pool} MiB after {seconds} s");
+        assert!(6680 - (6273 + pool as i64 - 3107) > 200, "some stays free");
+        let now = cap.now;
+        assert!(!cap.wanted(SPARE - 1) && cap.now == now, "it neither gets nor loses anything near the end");
+        while cap.wanted(SPARE) {}
+        assert!(cap.whole());
     }
 
     #[test]

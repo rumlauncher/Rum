@@ -15,8 +15,8 @@
 //! The window is the engine's own ([`crate::system`] makes it); [`frames`] counts what it shows, and [`pictures`] of it are for whoever asks.
 use std::collections::BTreeMap;
 use std::mem::ManuallyDrop;
-use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use windows::Win32::Foundation::{HWND, RECT};
@@ -831,7 +831,7 @@ impl Chain {
     }
 
     fn present(&self) -> Result<(), String> {
-        let (interval, how) = match (wants_refresh(), self.past_refresh()) {
+        let (interval, how) = match (REFRESH.load(Relaxed), self.past_refresh()) {
             (true, _) => (1, DXGI_PRESENT(0)),
             (false, true) => (0, DXGI_PRESENT_ALLOW_TEARING),
             (false, false) => (0, DXGI_PRESENT(0)),
@@ -845,10 +845,13 @@ fn on(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
 }
 
-/// Every present waits for the screen's refresh (`LARP_VSYNC=1`).
-fn wants_refresh() -> bool {
-    static WANTS: OnceLock<bool> = OnceLock::new();
-    *WANTS.get_or_init(|| on("LARP_VSYNC"))
+/// Every present waits for the screen's refresh (the setting `vsync`, `LARP_VSYNC=1`).
+static REFRESH: AtomicBool = AtomicBool::new(false);
+
+pub(crate) fn wait_for_the_screen(waits: bool) {
+    if REFRESH.swap(waits, Relaxed) != waits {
+        tracing::info!("PC renderer: the presents {} for the screen's refresh", if waits { "wait" } else { "do not wait" });
+    }
 }
 
 fn flags(tears: bool) -> DXGI_SWAP_CHAIN_FLAG {

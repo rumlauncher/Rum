@@ -869,7 +869,8 @@ impl Rays {
         taken.values_mut().filter(|t| t.top.is_some_and(past)).for_each(|t| t.past = true);
         drop(taken);
         self.settle(now);
-        self.old.lock().unwrap_or_else(|e| e.into_inner()).retain(|(since, _)| since + super::field::FRAMES > now);
+        let old: Vec<_> = self.old.lock().unwrap_or_else(|e| e.into_inner()).extract_if(.., |(since, _)| *since + super::field::FRAMES <= now).collect();
+        super::away::goes(old.into_iter().map(|(_, buffer)| buffer));
     }
 
     /// The buffers programs look a hit's triangle up in, for files: what their names end in, and the bytes that are used.

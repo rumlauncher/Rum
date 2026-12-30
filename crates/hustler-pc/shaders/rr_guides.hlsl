@@ -1742,6 +1742,16 @@ void guide(int2 p, bool copy_found, uint captured_sequence)
     float roughness = saturate(1.0 - rt1.x);
     // Stored as sqrt(1 - sqrt(1 - F0)).
     float3 s = saturate(rt2.rgb);
+    // Of skin, hair and thin cloth (by the material's kind) only red is how
+    // much is mirrored head on, and one kind has a scaled number, read as the
+    // title's lighting reads it. As a colour it told of light that skin does
+    // not mirror, and its detail was taken for noise. (From Tequila d3048c85,
+    // after NEAT 0b50429, by way of Mandy f1b5f57c; GPL-3.0-or-later.)
+    uint kind = (uint)round(saturate(rt0.a) * 255.0) & 31u;
+    if (kind == 19u || kind == 21u || kind == 22u)
+        s = s.rrr;
+    else if (kind == 6u)
+        s = (0.0464609563 * max(0.5, saturate(21.5234489 * s.r))).xxx;
     float3 a = 1.0 - s * s;
     float3 f0 = 1.0 - a * a;
     bool pane = layer.glass && layer.rz != rz;

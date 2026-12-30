@@ -374,6 +374,15 @@ const ORDERED_VIEWS: &[u64] = include!("by_hash/ordered_views.rs");
 /// the driver refuses: with the entries.
 const EXCHANGED_ADDS: &[u64] = include!("by_hash/exchanged_adds.rs");
 
+/// Fire that burns on the ground: two programs that draw it, and the depth pass of the same. Each pixel goes through a list of its own there: the wave
+/// takes the least entry any pixel is at, those that are at it do it and go on, until the least is that of nobody (all ones). The points a card adds
+/// beside a triangle have no say in a host's wave, and nobody tells them that their list has ended: they go on for all of [`super::lower::LOOP_LIMIT`]
+/// turns. With their own entry for the least ([`super::lower`], `active_op`) they go through their own list and leave at its end; what they reckon
+/// is only ever taken for the steps from pixel to pixel, and what they store is dropped.
+///
+/// (Found by Dagorhir, c2516b3, and Rafx-Nvidia, FaelSemW, 5f88fac; which programs, by Coroq, InternalEXE, 89c17414e; GPL-3.0. The code is ours.)
+const HELPERS_OWN_LISTS: [u64; 3] = [0x4af5_fbd9_51bb_410a, 0xed4c_f75b_1a86_f1ea, 0x9ef5_8284_e38e_7033];
+
 /// Programs whose scalar buffer reads (`s_buffer_load_dword*`) of a table's SRV at an offset
 /// the code computes must stop at the title's view (`Lower::smem`): each such entry is taken
 /// as a slot alone (`HostShader::slot_views`), so the host binds a raw view with the title's
@@ -437,6 +446,8 @@ pub(super) struct Lowering {
     pub ordered_views: bool,
     /// [`EXCHANGED_ADDS`].
     pub exchanged_adds: bool,
+    /// See [`HELPERS_OWN_LISTS`].
+    pub helpers_own_lists: bool,
     /// [`BOUNDED_SCALAR_READS`].
     pub bounded_scalar_reads: bool,
     /// [`CUBE_ARRAYS`].
@@ -462,6 +473,7 @@ fn lowering_of(h: u64) -> Lowering {
         own_barriers: OWN_BARRIERS.iter().find(|e| e.0 == h).map(|e| e.1),
         ordered_views: ORDERED_VIEWS.contains(&h),
         exchanged_adds: EXCHANGED_ADDS.contains(&h),
+        helpers_own_lists: HELPERS_OWN_LISTS.contains(&h),
         bounded_scalar_reads: BOUNDED_SCALAR_READS.contains(&h),
         cube_arrays: CUBE_ARRAYS.contains(&h) && cube_arrays_on(),
         // The shadow and raster classifiers access packed tile flags through R32_UINT.
@@ -483,6 +495,7 @@ thread_local! {
             own_barriers: None,
             ordered_views: false,
             exchanged_adds: false,
+            helpers_own_lists: false,
             bounded_scalar_reads: false,
             cube_arrays: false,
             uint_buffer: None,
@@ -773,7 +786,7 @@ fn rules_digest_with_scoped(
     let l = lowering_of(h);
     if l != Lowering::default() {
         let Lowering {
-            alike, halves, batch, counted, chosen_samplers, own_barriers, ordered_views, exchanged_adds,
+            alike, halves, batch, counted, chosen_samplers, own_barriers, ordered_views, exchanged_adds, helpers_own_lists,
             bounded_scalar_reads, cube_arrays, uint_buffer, uncounted,
         } = l;
         push_tag!(4);
@@ -801,6 +814,9 @@ fn rules_digest_with_scoped(
         }
         if cube_arrays {
             f.u64(40);
+        }
+        if helpers_own_lists {
+            f.u64(56);
         }
         if let Some(Uncounted { count, past }) = uncounted {
             f.u64(48);

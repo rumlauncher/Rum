@@ -274,9 +274,9 @@ pub fn read_settings(path: &Path) -> Vec<(&'static str, String)> {
 }
 
 /// Writes settings into settings.ini at `path`: each takes the key's last line (its comment after the value stays), or a
-/// new one at the end of its section; `reset`: every other setting of the file goes back to `default`. A file that is not
+/// new one at the end of its section; `reset`: which others of the file go back to `default`. A file that is not
 /// there is made with them alone: the game takes the rest as default.
-pub fn write_settings(path: &Path, set: &[(&str, String)], reset: bool) -> std::io::Result<()> {
+pub fn write_settings(path: &Path, set: &[(&str, String)], reset: impl Fn(&str) -> bool) -> std::io::Result<()> {
     const HEAD: &str = "; The game's settings, as its F10 menu keeps them. A setting left out is as the game has it by itself.\r\n[picture]\r\n";
     let (text, end, bom) = match read_text(path) {
         Some(text) => text,
@@ -297,11 +297,9 @@ pub fn write_settings(path: &Path, set: &[(&str, String)], reset: bool) -> std::
         let comment = after.find([';', '#']).map(|at| after[at..].trim_end().to_owned());
         *line = comment.map_or_else(|| format!("{key} = {value}"), |comment| format!("{key} = {value} {comment}"));
     };
-    if reset {
-        for line in &mut lines {
-            if let Some(key) = key_of(line).filter(|key| crate::game::setting(key).is_some()) {
-                put(line, &key, "default");
-            }
+    for line in &mut lines {
+        if let Some(key) = key_of(line).filter(|key| crate::game::setting(key).is_some() && reset(key)) {
+            put(line, &key, "default");
         }
     }
     for (key, value) in set {
@@ -898,19 +896,19 @@ mod tests {
         let said: Vec<_> = said.iter().map(|(key, value)| (*key, &**value)).collect();
         assert_eq!(said, [("hdr", "on"), ("frame_rate", "73"), ("reflex", "boost"), ("object_detail_distance", "2")]);
         let set = [("hdr", "off".to_owned()), ("frame_rate", "141".into()), ("ds_haptics", "off".into()), ("vignette", "off".into()), ("tree_quality", "ultra".into()), ("object_detail_distance", "4".into())];
-        write_settings(&f, &set, false).unwrap();
+        write_settings(&f, &set, |_| false).unwrap();
         assert_eq!(
             std::fs::read_to_string(&f).unwrap(),
             "\u{FEFF}; The settings\r\n[picture]\r\n\r\n; HDR10. About.\r\n; Values: default, off, on.\r\nhdr = off ; mine\r\nupscaler = fsr\r\nframe_rate=60\r\nframe_rate = 141\r\nreflex = boost # fast\r\nvignette = off\r\n\r\n[untested]\r\nobject_detail_distance = 4\r\ntexture_quality = ultra\r\ntree_quality = ultra\r\n\r\n[controller]\r\nds_haptics = off\r\n"
         );
         // Everything back, but for what is given with it.
-        write_settings(&f, &[("reflex", "on".to_owned())], true).unwrap();
+        write_settings(&f, &[("reflex", "on".to_owned())], |_| true).unwrap();
         assert_eq!(read_settings(&f).into_iter().filter(|(_, value)| value != "default").collect::<Vec<_>>(), [("reflex", "on".to_owned())]);
         assert!(std::fs::read_to_string(&f).unwrap().contains("hdr = default ; mine\r\n"));
         // The first time a copy of it was made; and a file nobody has made yet is made with what is chosen alone.
         assert_eq!(std::fs::read_to_string(dir.join("settings.ini.before-launcher")).unwrap(), text);
         let new = dir.join("a").join("b").join("settings.ini");
-        write_settings(&new, &[("hdr", "on".to_owned())], true).unwrap();
+        write_settings(&new, &[("hdr", "on".to_owned())], |_| true).unwrap();
         assert_eq!(read_settings(&new), [("hdr", "on".to_owned())]);
         let _ = std::fs::remove_dir_all(&dir);
     }

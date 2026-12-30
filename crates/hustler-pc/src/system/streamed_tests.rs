@@ -361,3 +361,27 @@ fn who_asks_too_often_waits_only_in_a_pool_that_became_smaller() {
     (0..1000).for_each(|_| p.rested());
     assert!(!p.tires(), "once is no reason to wait");
 }
+
+#[test]
+fn small_lists_go_first_in_a_pool_that_became_smaller() {
+    let mut p = pool(1024 * MB, 512 * MB);
+    let (small, large) = (|| Asks::new(&[100_000], &[]), || Asks::new(&[], &[MB]));
+    p.figures.used.store(512 * MB as u64, Relaxed);
+    assert!(!p.hand_out(small().list()), "nothing goes beyond the pool's own size");
+    p.figures.budget.store(256 * MB as u64, Relaxed);
+    p.figures.used.store(256 * MB as u64, Relaxed);
+    let mut waits = large();
+    assert!(!p.hand_out(waits.list()) && p.hand_out(small().list()));
+    p.figures.used.store(256 * MB as u64 + ABOVE, Relaxed);
+    assert!(!p.hand_out(small().list()), "there is an end to that, too");
+    // What went out before others is no sign that there is room: the engine asks again and again.
+    p.figures.used.store(256 * MB as u64, Relaxed);
+    let asks = (0..1000).position(|_| {
+        (0..4).for_each(|_| assert!(p.hand_out(small().list())));
+        p.figures.used.store(256 * MB as u64, Relaxed);
+        p.hand_out(large().list()) || p.tires()
+    });
+    assert!(asks.is_some_and(|n| n < 64), "{asks:?}");
+    p.figures.budget.store(512 * MB as u64, Relaxed);
+    assert!(p.hand_out(waits.list()) && p.counts.waited[1].0 == 1, "one of the large ones had waited");
+}

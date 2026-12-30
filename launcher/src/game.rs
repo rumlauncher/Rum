@@ -27,6 +27,7 @@ pub const ROWS: &[Named] = &[
     n("resolution", "Resolution", "The size the game's picture is made at."),
     n("display_mode", "Display mode", "Borderless covers the whole display. Alt+Enter switches in the game."),
     n("frame_rate", "Frame rate", "The most real frames a second; frame generation comes on top."),
+    n("vsync", "VSync", "Every picture waits for the screen, so none is torn. Off for tests without a frame limit. F10 has it too, while you play."),
     n("hdr", "HDR", "HDR10 output. HDR must be on in Windows for the display."),
     n("hdr_interface_white", "HUD and menu brightness", "With HDR on: the HUD's brightness."),
     n("hdr_brightest", "Display peak", "With HDR on: the screen's brightest."),
@@ -102,6 +103,7 @@ pub const ROWS: &[Named] = &[
     n("traffic_density", "Traffic", "How many vehicles are on the roads."),
     n("car_detail_distance", "Car detail distance", "How far cars keep full detail. 50% helps in big fights and pile-ups; at 25% close cars look blocky."),
     n("async_compute", "Async compute", "A second GPU queue. On uses 5 recording threads, not 8."),
+    n("parallel_compute", "Parallel compute", "A second GPU queue beside all 8 recording threads: 8 to 10 % less work for an RTX 5060. Experimental; from the next start on."),
     // CONTROLLER
     n("ds_triggers", "Adaptive triggers", "A DualSense's adaptive triggers."),
     n("ds_trigger_strength", "Trigger resistance", "How hard the triggers push back."),

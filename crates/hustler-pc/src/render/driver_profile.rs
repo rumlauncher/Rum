@@ -196,15 +196,16 @@ struct Sleep {
 const _: () = assert!(size_of::<Sleep>() == 44);
 
 /// Tells the driver of Reflex, which is on, once more: this time with its option that keeps the least work in front of the card and none of it too
-/// little (`bUseMinQueueTime`), which Streamline has no word for. The driver's own word is what counts last. (From larp-more-better 0.9.1, `reflex.rs`.)
-pub(crate) fn least_queue(device: &windows::Win32::Graphics::Direct3D12::ID3D12Device, boost: bool) -> Result<(), String> {
+/// little (`bUseMinQueueTime`), which Streamline has no word for. The driver's own word is what counts last, so it says the shortest frame again too
+/// (`interval_us`; 0: any). (From larp-more-better 0.9.1, `reflex.rs`.)
+pub(crate) fn least_queue(device: &windows::Win32::Graphics::Direct3D12::ID3D12Device, boost: bool, interval_us: u32) -> Result<(), String> {
     type Set = unsafe extern "C" fn(Handle, *mut Sleep) -> i32;
     static SET: OnceLock<Result<Set, String>> = OnceLock::new();
     // SAFETY: the driver's function by its number, as its header has it.
     let set = SET.get_or_init(|| Driver::load().and_then(|driver| unsafe { driver.get(0xac1c_a9e0) }).map_err(|Refused(why, _)| why)).clone()?;
     let tells = |least_queue| {
         let mut sleep =
-            Sleep { version: size_of::<Sleep>() as u32 | 1 << 16, low_latency: 1, boost: boost.into(), interval_us: 0, markers: 0, least_queue, reserved: [0; 30] };
+            Sleep { version: size_of::<Sleep>() as u32 | 1 << 16, low_latency: 1, boost: boost.into(), interval_us, markers: 0, least_queue, reserved: [0; 30] };
         // SAFETY: a live device; the structure says its size and lives for the call.
         unsafe { set(windows::core::Interface::as_raw(device), &mut sleep) }
     };

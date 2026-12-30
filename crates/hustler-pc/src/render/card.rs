@@ -95,7 +95,7 @@ pub(super) fn get() -> Option<&'static Card> {
 
 /// What this process has of the card's own memory, and how much of it Windows gives it (beyond that, some of it is put away elsewhere).
 pub(super) fn memory_used() -> Option<[u64; 2]> {
-    memory_of(DXGI_MEMORY_SEGMENT_GROUP_LOCAL)
+    memory_of(DXGI_MEMORY_SEGMENT_GROUP_LOCAL).map(|[used, given]| [used, room(given)])
 }
 
 /// The same of ordinary memory that the card reads.
@@ -103,14 +103,44 @@ pub(super) fn memory_beside() -> Option<[u64; 2]> {
     memory_of(DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL)
 }
 
-/// So much of what Windows gives us is left free, or the card's memory is short.
-const SHORT: u64 = 768 << 20;
+/// Of what Windows gives us, what textures nobody shows leave free (`LARP_CARD_LEAVES_MB`): 1 GiB. (512 MiB on a card of 8 GB
+/// reads a fifth less from the disk, but beside OBS it left 480 MiB free instead of 725, and Windows put memory of ours away: for who does not stream.)
+pub(super) fn leaves() -> u64 {
+    static LEAVES: OnceLock<u64> = OnceLock::new();
+    *LEAVES.get_or_init(|| leaves_of(std::env::var("LARP_CARD_LEAVES_MB").ok().as_deref()))
+}
+
+fn leaves_of(asked: Option<&str>) -> u64 {
+    match asked.and_then(|text| text.trim().parse::<u64>().ok()) {
+        Some(mib) => mib.clamp(256, 4096) << 20,
+        None => 1 << 30,
+    }
+}
+
+/// The card's memory is short with less than this free. (Always less than [`leaves`], or what is kept would make it short by itself.)
+pub(super) fn short_below() -> u64 {
+    leaves() / 4 * 3
+}
+
+/// Tests: as if Windows gave no more than so much of the card's memory (`LARP_CARD_ROOM_MB`). `room`: what it says.
+pub(super) fn room(room: u64) -> u64 {
+    static MOST: OnceLock<u64> = OnceLock::new();
+    room.min(*MOST.get_or_init(|| std::env::var("LARP_CARD_ROOM_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(u64::MAX, |mib| mib.saturating_mul(1 << 20))))
+}
+
+#[test]
+fn a_gib_is_left_free_unless_told_otherwise() {
+    let mib = |asked| leaves_of(asked) >> 20;
+    assert_eq!((mib(None), mib(Some("x")), mib(Some(" 512 ")), mib(Some("0"))), (1024, 1024, 512, 256));
+    assert!(short_below() < leaves());
+}
+
 static IS_SHORT: AtomicBool = AtomicBool::new(false);
 
 /// A frame ended: whether the card's memory is short is looked at anew.
 pub(super) fn look() {
     let memory = memory_used();
-    IS_SHORT.store(memory.is_some_and(|[used, room]| used + SHORT > room), Relaxed);
+    IS_SHORT.store(memory.is_some_and(|[used, room]| used + short_below() > room), Relaxed);
     memory.into_iter().for_each(crate::engine::pressure::frame);
 }
 

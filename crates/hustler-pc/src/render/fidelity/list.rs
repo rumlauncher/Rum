@@ -3,7 +3,7 @@
 //! Not in the list: what Fidelity changed and Hustler has as well, or has better. The water's programs and the clouds' are the pack's: nobody who saw
 //! both wants ours.
 use super::super::desc::Stage::{self, Compute, Pixel, Vertex};
-use super::{night, words};
+use super::{hair, night, words};
 use super::written::Written;
 
 /// Those Fidelity's translator makes another way, by its rules for single programs (`larp-shader`, `emit/by_hash`).
@@ -40,6 +40,9 @@ const TRANSLATED: &[(u64, Stage)] = &[
     // values over in two banks in turn, with every second wait left out: with that on, Vodka's players on NVIDIA saw a grid of dots and trails in reflections.
     (0xa53a_7977_fe76_2268, Compute),
     (0xbe14_e72d_8636_2031, Compute),
+    // Fire that burns on the ground: the points a card adds beside a triangle leave at the end of their list, not after 4,096 turns.
+    (0x4af5_fbd9_51bb_410a, Pixel),
+    (0xed4c_f75b_1a86_f1ea, Pixel),
 ];
 
 /// Programs that hand something on to each other another way than the pack's do: all of a group are Fidelity's, or none.
@@ -58,6 +61,8 @@ const TOGETHER: &[&[(u64, Stage)]] = &[
         (0xb1eb_5db3_61c1_0621, Compute),
         (0xc078_2359_1d4c_66c0, Compute),
     ],
+    // Narrow strands of hair, and what no longer blurs them.
+    FOR_HAIR,
 ];
 
 /// Those that do another thing than the pack's only while Ray Reconstruction takes the frames ([`super::words`]): what they hand on is then the rays'
@@ -91,6 +96,10 @@ const FOR_NIGHT_LIGHTS: &[(u64, Stage)] = &[
     (0x5661_fc67_ffee_fd94, Vertex),
     (night::CULL, Compute),
 ];
+
+/// Hair, only where Ray Reconstruction may take frames ([`super::hair`]): what draws its strands (VS_HairStrandGeometry), and what blurs it behind the
+/// upscaler (PS_SingleDrawBlurLowMaskUpscale2x). The rules stand in the translator (`larp-shader`, `emit/strands.rs`).
+const FOR_HAIR: &[(u64, Stage)] = &[(0x1df9_1ec8_1a67_8fd0, Vertex), (0x3c0e_9845_3749_9224, Pixel)];
 
 macro_rules! written {
     ($($hash:literal $(views $views:literal)? $(interface $interface:literal)?;)*) => {
@@ -180,12 +189,18 @@ pub(super) fn has(hash: u64, stage: Stage) -> bool {
     TRANSLATED.contains(&(hash, stage))
         || (words::expected() && FOR_RAY_RECONSTRUCTION.contains(&(hash, stage)))
         || at_night(hash, stage)
+        || narrow_hair(hash, stage)
         || (stage == Compute && WRITTEN.iter().any(|w| w.0 == hash))
 }
 
 /// Whether a program is to be made with the rules for the windows at night.
 pub(super) fn at_night(hash: u64, stage: Stage) -> bool {
     FOR_NIGHT_LIGHTS.contains(&(hash, stage)) && night::on()
+}
+
+/// Whether a program is to be made with the rules for narrow strands of hair.
+pub(super) fn narrow_hair(hash: u64, stage: Stage) -> bool {
+    FOR_HAIR.contains(&(hash, stage)) && hair::narrow()
 }
 
 pub(super) fn written(hash: u64, stage: Stage) -> Option<&'static Written> {
@@ -199,7 +214,7 @@ pub(super) fn together(hash: u64, stage: Stage) -> Option<(usize, &'static [(u64
 
 /// All that a program here comes of besides the translator.
 pub(super) fn feed(to: &mut dyn FnMut(&[u8])) {
-    TRANSLATED.iter().chain(FOR_RAY_RECONSTRUCTION).chain(FOR_NIGHT_LIGHTS).for_each(|(hash, _)| to(&hash.to_le_bytes()));
+    TRANSLATED.iter().chain(FOR_RAY_RECONSTRUCTION).chain(FOR_NIGHT_LIGHTS).chain(FOR_HAIR).for_each(|(hash, _)| to(&hash.to_le_bytes()));
     TOGETHER.iter().for_each(|group| to(&group.iter().flat_map(|(hash, _)| hash.to_le_bytes()).collect::<Vec<_>>()));
     for (hash, w) in WRITTEN {
         [&hash.to_le_bytes()[..], w.code, w.views.as_bytes(), w.interface.as_bytes()].into_iter().for_each(&mut *to);
@@ -218,14 +233,14 @@ mod tests {
     #[test]
     fn each_program_stands_in_the_list_once() {
         let mut all: Vec<(u64, Stage)> =
-            TRANSLATED.iter().chain(FOR_RAY_RECONSTRUCTION).chain(FOR_NIGHT_LIGHTS).copied().chain(WRITTEN.iter().map(|w| (w.0, Compute))).collect();
+            TRANSLATED.iter().chain(FOR_RAY_RECONSTRUCTION).chain(FOR_NIGHT_LIGHTS).chain(FOR_HAIR).copied().chain(WRITTEN.iter().map(|w| (w.0, Compute))).collect();
         let count = all.len();
         all.sort_unstable();
         all.dedup();
         assert_eq!(all.len(), count);
         let without: Vec<_> = all.iter().filter(|&&(hash, stage)| !has(hash, stage)).collect();
         // (Nobody has the option for the windows on here; another test may expect Ray Reconstruction.)
-        assert!(without.len() == FOR_NIGHT_LIGHTS.len() || without.len() == FOR_NIGHT_LIGHTS.len() + FOR_RAY_RECONSTRUCTION.len());
+        assert!(without.len() == FOR_NIGHT_LIGHTS.len() || without.len() == FOR_NIGHT_LIGHTS.len() + FOR_RAY_RECONSTRUCTION.len() + FOR_HAIR.len());
         assert!(FOR_NIGHT_LIGHTS.iter().all(|&(hash, stage)| !has(hash, stage) && !at_night(hash, stage)));
         assert!(!has(0, Compute) && !has(all[0].0, Stage::Quad));
     }
@@ -233,7 +248,7 @@ mod tests {
     #[test]
     fn a_program_is_in_one_group_at_the_most_and_none_of_a_group_is_missing() {
         let mut all: Vec<(u64, Stage)> = TOGETHER.concat();
-        assert!(all.iter().all(|&(hash, stage)| has(hash, stage)));
+        assert!(all.iter().all(|&(hash, stage)| has(hash, stage) || FOR_HAIR.contains(&(hash, stage))));
         let count = all.len();
         all.sort_unstable();
         all.dedup();

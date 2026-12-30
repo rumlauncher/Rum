@@ -308,6 +308,11 @@ is done. (A trip into the rain went 824 MB over the card's memory before, 52 MB 
 A heap is only chosen when the others have a stretch for each texture in it (`finds_room`), and while the card is short one empty heap stays for five seconds
 for what comes next, if it was made since the card was last full. Before that a texture that fitted no hole got a new heap, which was the emptiest and the next to go: 22,924 heaps and 89 GiB of
 copies in 100 minutes. (After Darner.) `LARP_PC_RENDER_HEAPS_KEPT=0` is the way back; the `files:` line counts what was left alone and what was kept.
+A new heap has no memory at first and is made with no lock held: Windows looks for the memory meanwhile (`EnqueueMakeResident`), and only the list that writes
+into the heap waits for it. Who finds no room while another makes a heap waits for that one and does not make a second. (After Darner 529881de.)
+`LARP_PC_RENDER_HEAPS_LATER=0` is the way back; the `files:` line says how many were made and how long the longest took.
+Heaps of the rays' structures and textures of the engine's that no list uses any more go back to the card on a thread of their own (`away.rs`, after Darner
+e2781bed), so that the engine's thread never stands in the driver for that. `LARP_PC_RENDER_AWAY=0` is the way back.
 
 **Nobody hands a slot what it is to show.** A slot hears "look again" and looks itself, under its own lock (`Shows::arrived`, `awaited`: they get a
 function to ask, not an answer). Two threads that each carry an answer of their own time to a slot may arrive in the wrong order: the older one stood
@@ -683,6 +688,9 @@ Where no pipeline can be made with a program of Fidelity's, the same one is trie
 program is the pack's from then on, in later runs too (`.refused` in the folder), and the log says which it was and why. If it does not take that either, no
 program is to blame. (`Shared::instead` in `pipelines.rs`.)
 
+A draw that has to wait for a pipeline has those made too that earlier runs met beside it (`Programs::beside`, after Darner 8f43f8d4), if they are kept on
+disk: 64 or 128 of the list, each piece once a minute at the most. `LARP_PC_RENDER_BESIDE=0` is the way back.
+
 ## Structures for rays
 
 On the console the engine builds these with programs of its own, in the console's format. Ours are the card's: `rays.rs` (memory and what is in it),
@@ -874,7 +882,7 @@ The engine draws smaller than its output and has two upscalers to make its pictu
   left out, and the last frame's distances serve.
 * What moves by itself and is seen only in a reflection has no motion on the screen. The instances of the structure that reflections are traced through
   are copied behind its build, and each finds itself in the frame before (`render/rr/objects.rs`).
-* The light under skin is added to the picture by a run of draws of its own. A pass in front of them writes the picture's brightness down, and one behind them
+* (With `LARP_RR_SKIN=on` only; off since v0.0.7: with it the model smoothed the detail of skin away.) The light under skin is added to the picture by a run of draws of its own. A pass in front of them writes the picture's brightness down, and one behind them
   takes that from what it is then (`render/rr/skin.rs`): the difference is what the model wants to know. Both are in the middle of the engine's work, in the
   list of the draws.
 * Sharpening (`render/sharpen.rs`, AMD's RCAS; NVIDIA Image Scaling until version 5) is off unless the player wants it. The model writes a texture of ours
@@ -981,6 +989,8 @@ may make the same one at once; the first in stays), and each of the engine's sha
 | `LARP_TEXTURE_BIAS=softer`, `=nyquist`, `=softest`, `=balanced` | textures under DLSS are half a level, a level or all of what the engine adds softer, or as Tequila has them ("How fine textures are under DLSS") |
 | `LARP_SUN_TILES=0` | the two programs that sort the sun's shadow into blocks run in the pack's usual form ("Blocks of the sun's shadow") |
 | `LARP_TEXTURE_DETAIL_FIX=1` | pixel programs that read textures for some pixels only are Fidelity's ("Blocks of four") |
+| `LARP_PC_RENDER_HAIR=game` | strands of hair two drawn pixels wide at least and blurred, as the title has them, with Ray Reconstruction too. Without it: one pixel where Ray Reconstruction makes the picture, and no blur close by (`render/fidelity/hair.rs`) |
+| `LARP_PARALLEL_COMPUTE=1` | the title's own async compute beside its recording threads (`engine/parallel.rs`); off without it |
 | `LARP_NIGHT_LIGHTS=1` | the six programs of the city's windows are Fidelity's, with crsN's rule for which rooms are lit ([FIDELITY.md](FIDELITY.md), "Night lights") |
 | `LARP_STEADY_CONSTANTS=0`, `=1` | the pack's programs read constants as the pack has them, or at rows the driver cannot know with every card and not with NVIDIA's alone ("Constants at rows the driver knows") |
 | `LARP_PC_RENDER_RANK_BY_SIZE=0` | all that is written counts the same when the card's memory is short, whatever its size ("Memory") |
@@ -990,7 +1000,7 @@ may make the same one at once; the first in stays), and each of the engine's sha
 | `LARP_WINDOW_FENCE=0` | the draws that light the windows far away do not wait for the dispatches that pick them ("Barriers") |
 | `LARP_PROBE_WORDS=0` | GI Ultra has light for 65,536 probes and no more ("More than 65,536 light probes") |
 | `LARP_VIEW_LIMIT=0` | programs look for views at any number the engine gives, and with a card of AMD's for sizes by any handle ("No view behind the end of the heap") |
-| `LARP_RR_HIT=off`, `LARP_RR_SPECULAR=envbrdf`, `=f0`, `LARP_RR_TOKSVIG=<0 to 1>`, `LARP_RR_RESPONSIVITY=on`, `LARP_RR_RAW_REFLECTIONS=off`, `LARP_RR_GUIDE_JITTER=off`, `=flip`, `LARP_RR_PREV_DEPTH=off`, `LARP_RR_SKIN=off`, `LARP_RR_GLINTS=on`, `=strong` | Ray Reconstruction with one thing left out, or done another way, to see what it is for (`render/rr/mod.rs`, `Tries`) |
+| `LARP_RR_HIT=off`, `LARP_RR_SPECULAR=envbrdf`, `=f0`, `LARP_RR_TOKSVIG=<0 to 1>`, `LARP_RR_RESPONSIVITY=on`, `LARP_RR_RAW_REFLECTIONS=off`, `LARP_RR_GUIDE_JITTER=off`, `=flip`, `LARP_RR_PREV_DEPTH=off`, `LARP_RR_SKIN=on`, `LARP_RR_GLINTS=on`, `=strong` | Ray Reconstruction with one thing left out, or done another way, to see what it is for (`render/rr/mod.rs`, `Tries`) |
 | `LARP_PC_RENDER_WAIT=0` | a draw whose pipeline is not made yet is left out instead of waiting up to a minute |
 | `LARP_PC_RENDER_RAYS=0` | no structures for rays are built: all are empty |
 | `LARP_RT_PREFER_STATIC_TRACE=0` | structures that stay as they are are built as the engine says, and not to be traced fast |
