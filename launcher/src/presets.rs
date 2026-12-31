@@ -5,28 +5,111 @@
 pub struct Preset {
     pub name: &'static str,
     pub about: &'static str,
-    pub series_s: bool,
+    /// The console the game sees; none: the one chosen stays.
+    pub series_s: Option<bool>,
     /// options.ini's.
     pub options: &'static [(&'static str, &'static str)],
     /// The game's settings.ini's.
     pub game: &'static [(&'static str, &'static str)],
 }
 
-/// How many of [`PRESETS`] come before the ones for less graphics memory.
-pub const FULL: usize = 5;
+/// The tiles on GRAPHICS, left to right, by their places in [`PRESETS`]; the ones after [`PRO`] have rows on LAUNCHER.
+pub const TILES: [usize; 5] = [1, 2, 0, 3, 4];
+
+/// The PS5 Pro's settings: the third console on GRAPHICS.
+pub const PRO: usize = 5;
 
 pub const PRESETS: &[Preset] = &[
     Preset {
-        name: "Fidelity",
-        about: "The Series X picture with every fix of Fidelity's. For 16 GB cards and up.",
-        series_s: false,
+        name: "Balanced",
+        about: "The best mix. Every quality setting as it is by itself.",
+        series_s: None,
         options: &[],
         game: &[],
     },
     Preset {
+        name: "Max FPS",
+        about: "Softer picture. The lightest light and shadows, DLSS at Ultra performance.",
+        series_s: None,
+        options: &[],
+        game: &[
+            ("upscaler_mode", "ultra performance"),
+            ("texture_detail", "1 level down"),
+            ("draw_scale", "80%"),
+            ("global_illumination_quality", "low"),
+            ("reflection_quality", "low"),
+            ("bvh_quality", "low"),
+            ("ambient_lighting_quality", "low"),
+            ("local_shadow_quality", "low"),
+            ("volumetrics_raymarch_quality", "low"),
+            ("volumetrics_lighting_quality", "low"),
+        ],
+    },
+    Preset {
+        name: "Performance",
+        about: "Smooth and clean. Lighter light, shadows and fog, DLSS at Performance.",
+        series_s: None,
+        options: &[],
+        game: &[
+            ("upscaler_mode", "performance"),
+            ("global_illumination_quality", "low"),
+            ("reflection_quality", "low"),
+            ("ambient_lighting_quality", "low"),
+            ("local_shadow_quality", "low"),
+            ("volumetrics_raymarch_quality", "low"),
+            ("volumetrics_lighting_quality", "low"),
+        ],
+    },
+    Preset {
+        name: "Quality",
+        about: "Sharper. Ray Reconstruction, finer reflections and ray-traced shapes.",
+        series_s: None,
+        options: &[],
+        game: &[("ray_reconstruction", "on"), ("reflection_quality", "full"), ("bvh_quality", "ultra")],
+    },
+    Preset {
+        name: "Stream",
+        about: "Room for OBS on the same card. Goes best with a frame rate of 30 (Display).",
+        series_s: None,
+        options: &[("stream_budget", "1200")],
+        game: &[
+            ("ray_reconstruction", "on"),
+            ("texture_detail", "1 level down"),
+            ("draw_scale", "80%"),
+            ("bvh_quality", "low"),
+            ("rt_directional_shadows", "low"),
+            ("rt_local_shadows", "low"),
+            ("volumetrics_lighting_quality", "low"),
+        ],
+    },
+    // After Tequila's "PS5 Pro" with its ray-traced shadows (GPL-3.0-or-later). Its GI is High: Ultra makes white fog outdoors. (The limit for people's textures
+    // is left out: the game reads it nowhere.)
+    Preset {
+        name: "PS5 Pro",
+        about: "Series X with higher detail and ray-traced shadows. For 16 GB cards.",
+        series_s: Some(false),
+        options: &[],
+        game: &[
+            ("ray_reconstruction", "on"),
+            ("global_illumination_quality", "high"),
+            ("reflection_quality", "full"),
+            ("mirror_quality", "high"),
+            ("bvh_quality", "ultra"),
+            ("rt_directional_shadows", "full"),
+            ("rt_local_shadows", "full"),
+            ("rt_lod_light_shadows", "on"),
+            ("rt_dynamic_shadows", "on"),
+            ("directional_shadow_quality", "1536"),
+            ("directional_screen_space_shadow_quality", "0"),
+            ("local_shadow_quality", "low"),
+            ("vehicle_texture_limit", "ultra"),
+            ("texture_streaming_quality", "high"),
+        ],
+    },
+    Preset {
         name: "Ray tracing High",
         about: "GI Higher, Ultra ray-tracing detail, ray-traced sun and lamp shadows. 16 GB.",
-        series_s: false,
+        series_s: Some(false),
         options: &[],
         game: &[
             ("global_illumination_quality", "higher"),
@@ -42,50 +125,35 @@ pub const PRESETS: &[Preset] = &[
     Preset {
         name: "Ray tracing Ultra",
         about: "GI Ultra, Ultra+ ray-tracing detail, ray-traced sun and lamp shadows. 16 GB or more.",
-        series_s: false,
+        series_s: Some(false),
         options: &[],
         game: &ULTRA,
     },
     Preset {
         name: "Ultra + Ray Reconstruction",
         about: "Ray tracing Ultra with DLSS Ray Reconstruction. NVIDIA RTX, 16 GB or more.",
-        series_s: false,
+        series_s: Some(false),
         options: &[],
         game: &ULTRA_RR,
     },
     Preset {
-        name: "Performance",
-        about: "Lighter lighting, shadows and fog; DLSS at Performance.",
-        series_s: false,
-        options: &[],
-        game: &[
-            ("upscaler_mode", "performance"),
-            ("global_illumination_quality", "low"),
-            ("reflection_quality", "low"),
-            ("ambient_lighting_quality", "low"),
-            ("local_shadow_quality", "low"),
-            ("volumetrics_raymarch_quality", "low"),
-            ("volumetrics_lighting_quality", "low"),
-        ],
-    },
-    Preset {
         name: "12 GB card",
         about: "Series X, 3000 MB for textures.",
-        series_s: false,
+        series_s: Some(false),
         options: &[("stream_budget", "3000")],
         game: &[],
     },
     Preset {
         name: "8 GB card",
         about: "Series S, 2500 MB for textures.",
-        series_s: true,
+        series_s: Some(true),
         options: &[("stream_budget", "2500")],
         game: &[],
     },
     Preset {
         name: "6 GB card (low-end)",
         about: "Series S, 1500 MB for textures, coarser ones, DLSS at Performance.",
-        series_s: true,
+        series_s: Some(true),
         options: &[("stream_budget", "1500")],
         game: &[("texture_detail", "2 levels down"), ("upscaler_mode", "performance")],
     },
@@ -120,7 +188,8 @@ pub const GAME: &[&str] = &[
     "ray_reconstruction", "global_illumination_quality", "reflection_quality", "bvh_quality", "ambient_lighting_quality",
     "rt_directional_shadows", "rt_local_shadows", "directional_shadow_quality", "local_shadow_quality",
     "directional_screen_space_shadow_quality", "volumetrics_raymarch_quality", "volumetrics_lighting_quality",
-    "texture_detail", "upscaler_mode",
+    "texture_detail", "upscaler_mode", "draw_scale", "mirror_quality", "rt_lod_light_shadows", "rt_dynamic_shadows",
+    "vehicle_texture_limit", "texture_streaming_quality",
 ];
 
 /// The preset for a card with `vram_mb` of its own memory; none when it is not known.
@@ -128,7 +197,7 @@ pub fn for_card(vram_mb: u64) -> Option<usize> {
     // (a 16 GB card says a little under 16 GiB)
     let name = match vram_mb {
         0 => return None,
-        15_000.. => "Fidelity",
+        15_000.. => "Balanced",
         11_000.. => "12 GB card",
         7_500.. => "8 GB card",
         _ => "6 GB card (low-end)",
@@ -156,11 +225,11 @@ mod tests {
         }
         assert!(OPTIONS.iter().all(|k| crate::ini::extra(k).is_some()));
         for k in GAME {
-            assert!(crate::game::ROWS.iter().any(|r| r.key == *k), "{k} has no row");
+            assert!(crate::game::setting(k).is_some(), "{k} is no setting");
             assert!(PRESETS.iter().any(|p| p.game.iter().any(|g| g.0 == *k)), "{k}: no preset names it");
         }
-        assert_eq!(for_card(24_564).map(|i| PRESETS[i].name), Some("Fidelity"));
-        assert_eq!(for_card(16_303).map(|i| PRESETS[i].name), Some("Fidelity"));
+        assert_eq!(for_card(24_564).map(|i| PRESETS[i].name), Some("Balanced"));
+        assert_eq!(for_card(16_303).map(|i| PRESETS[i].name), Some("Balanced"));
         assert_eq!(for_card(12_282).map(|i| PRESETS[i].name), Some("12 GB card"));
         assert_eq!(for_card(10_240).map(|i| PRESETS[i].name), Some("8 GB card"));
         assert_eq!(for_card(8_188).map(|i| PRESETS[i].name), Some("8 GB card"));

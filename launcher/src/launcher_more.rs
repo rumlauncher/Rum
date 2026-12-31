@@ -64,6 +64,7 @@ const NAMES: &[(&str, &str)] = &[
     ("LARP_STREAM_POOL_MB", "Least memory for loading"),
     ("LARP_CAR_PLACES_FIX", "Fix for a crash with cars"),
     ("LARP_STEADY_AREAS", "Far traffic stays loaded"),
+    ("LARP_FADE_IN", "New things come softly into sight"),
     ("LARP_SCRIPT_RATE", "Steady scripts without a frame limit"),
     ("LARP_SPARE_JOBS", "Spare jobs for the engine"),
     ("LARP_CHARGRAPH_FUSE", "Faster character shaping"),
@@ -212,6 +213,11 @@ impl Launcher {
         self.switch_rows = rows;
         self.profiles = more::profile_names(&self.profiles_dir());
         self.runs = more::runs(&self.data_dir().join("runs.txt"));
+        // What the last run had on the card (its log's end is read once).
+        if let Some(log) = self.runs.first().map(|r| r.log.clone()).filter(|log| !log.is_empty() && self.last_card.as_ref().is_none_or(|c| c.0 != *log)) {
+            let most = crate::fit::on_the_card(&more::end_of(&self.data_dir().join("logs").join(&log), 4 << 20));
+            self.last_card = Some((log, most));
+        }
         self.mods = mods::list(&self.mods_dir());
     }
 
@@ -517,18 +523,15 @@ impl Launcher {
         let n16 = |n: usize| n.min(u16::MAX as usize) as u16;
         let own = || PAGES[page(name)].groups.iter().map(|(title, items)| (*title, items.to_vec()));
         let mut g: Vec<(&'static str, Vec<Item>)> = match name {
-            "PRESETS" => {
+            "LAUNCHER" => {
                 let mut mine: Vec<Item> = (0..self.profiles.len()).map(|i| Item::Profile(n16(i))).collect();
                 mine.push(Item::ProfileNew);
                 if self.profile.is_some() {
                     mine.extend([Item::ProfileSave, Item::ProfileRename, Item::ProfileDelete]);
                 }
                 mine.extend([Item::ProfileKeys, Item::ProfilesFolder]);
-                vec![
-                    ("Presets", (0..presets::FULL).map(Item::Preset).collect()),
-                    ("For less graphics memory", (presets::FULL..presets::PRESETS.len()).map(Item::Preset).collect()),
-                    ("Your presets", mine),
-                ]
+                let others = (presets::PRO + 1..presets::PRESETS.len()).map(Item::Preset).collect();
+                [("Your presets", mine), ("Other built-in presets", others)].into_iter().chain(own()).collect()
             }
             "GRAPHICS" => {
                 let changed = self.game_rows.iter().enumerate().skip(game::ROWS.len()).filter(|(_, r)| !r.is_default()).map(|(i, _)| Item::GameSet(n16(i)));
@@ -1284,7 +1287,7 @@ impl Launcher {
                 let gb = |mb: u64| format!("{:.0} GB", mb as f64 / 1024.0);
                 // (a card or a PC says a little less than its nominal size)
                 let (label, has, series_x, series_s, need, low, short) = match i {
-                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Presets has one for this card.", "8 GB for Series S. Use the 6 GB preset."),
+                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Settings, Launcher has a preset for this card.", "8 GB for Series S. Use the 6 GB preset (Settings, Launcher)."),
                     1 => ("Memory", pc.ram_mb, 30_000, 15_000, "32 GB for Series X, 16 GB for Series S.", "32 GB for Series X. Close other programs while playing.", "16 GB for Series S. The game may not start."),
                     _ => ("Memory and page file", pc.commit_mb, 47_000, 47_000, "48 GB or more together.", "", "48 GB or more together. Let Windows manage the page file."),
                 };
@@ -1296,7 +1299,7 @@ impl Launcher {
                     (short.to_owned(), Tone::Fixed)
                 };
                 let about = match i {
-                    0 => "The graphics card's own memory. Ultra ray tracing, high resolutions and frame generation all take more: with all three, a 16 GB card can fill up. Texture memory and Texture detail (Performance) give the most back.",
+                    0 => "The graphics card's own memory. Ultra ray tracing, high resolutions and frame generation all take more: with all three, a 16 GB card can fill up. Texture memory and Texture detail (Settings, Graphics) give the most back.",
                     1 => "The PC's memory. The game keeps about as much as the console has, and the graphics driver adds to it.",
                     _ => "The most memory Windows can give out: the PC's memory and the page file together. The game asks for far more than it uses, and closes when Windows cannot give it. Windows: Advanced system settings, Performance, Advanced, Virtual memory.",
                 };
@@ -1311,8 +1314,8 @@ impl Launcher {
                     0 => ("Graphics card", pc.card.clone(), "The card with the most memory of its own.".to_owned(), pc.card.is_empty()),
                     1 => {
                         let what = match pc.vram_mb {
-                            0..7_500 => "Under 8 GB: Presets has one for this card.",
-                            7_500..15_000 => "Under 16 GB: Presets has one for this card.",
+                            0..7_500 => "Under 8 GB: Settings, Launcher has a preset for this card.",
+                            7_500..15_000 => "Under 16 GB: Settings, Launcher has a preset for this card.",
                             _ => "Enough for Series X with ray tracing.",
                         };
                         ("Its memory", format!("{:.1} GB", gb(pc.vram_mb)), what.to_owned(), (1..7_500).contains(&pc.vram_mb))
@@ -1742,6 +1745,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// The PS5 Pro on an 8 GB card: too much, lowered until it is not, Ray Reconstruction kept; and all of it back.
+    #[test]
+    fn the_ps5_pro_is_made_to_fit_and_put_back() {
+        use crate::fit::{Verdict, fit, make_it_fit, undo};
+        let root = package("fit");
+        let mut l = launcher(&root);
+        l.pc = Some(more::Pc { vram_mb: 8151, ..Default::default() });
+        l.choose(Item::Console, 2);
+        assert_eq!((l.now(Item::Console).as_str(), fit(&l).unwrap().verdict), ("pro", Verdict::Over));
+        let were = make_it_fit(&mut l);
+        assert_ne!(fit(&l).unwrap().verdict, Verdict::Over);
+        assert_eq!(l.game_value("ray_reconstruction"), "on");
+        undo(&mut l, &were);
+        assert_eq!((l.now(Item::Console).as_str(), fit(&l).unwrap().verdict), ("pro", Verdict::Over));
+        // Another console takes the PS5 Pro's settings away.
+        l.choose(Item::Console, 0);
+        assert!(l.series_s && l.preset_in_use(0));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// A preset in a folder nobody has played in: the options, a settings.ini made for it, the console; then another, and
     /// all back.
     #[test]
@@ -1758,7 +1781,7 @@ mod tests {
             let p = &PRESETS[i];
             let on: Vec<usize> = (0..PRESETS.len()).filter(|&j| l.preset_in_use(j)).collect();
             assert_eq!(on, [i], "{}: {}", p.name, note(&l));
-            assert_eq!(l.series_s, p.series_s);
+            assert!(p.series_s.is_none_or(|s| s == l.series_s));
             let text = read(&settings(&root));
             for (k, v) in p.game {
                 assert!(text.contains(&format!("{k} = {v}\r\n")), "{}: {k} in {text}", p.name);

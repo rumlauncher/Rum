@@ -1,5 +1,5 @@
 //! Fidelity's launcher in egui (Fidelity-Enhance's, ported from bandaid-enhance's) for Hustler, made for the mouse, in
-//! Kelvaroq's look: PLAY and PRESETS, the settings by what they do, the controls and the machine (launcher.rs `PAGES`). It
+//! Kelvaroq's look: Play, the settings by what they do, the mods and the machine (launcher.rs `PAGES`). It
 //! reads and writes options.ini, game-dir.txt, env.ini, profiles\*.ini, bindings.ini and the game's settings.ini, makes
 //! the game's PC program from the player's copy as SETUP.cmd does, and starts it as START.cmd does.
 //!
@@ -18,6 +18,7 @@
 #![windows_subsystem = "windows"]
 
 mod app;
+mod fit;
 mod game;
 mod ini;
 mod launcher;

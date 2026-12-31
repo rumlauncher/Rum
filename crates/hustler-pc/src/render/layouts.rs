@@ -227,6 +227,27 @@ fn barrier(resource: usize, from: Layout, to: Layout, range: Option<Range>) -> D
     }
 }
 
+/// A part that is at home is copied from next (`begins`), or was. At home a texture can be copied from as it is; but NVIDIA's driver (621.47) then lets
+/// what is written into it behind the copy come before it, whatever the barriers say. In the layout made for copies it waits.
+pub(crate) fn copied_from(list: &ID3D12GraphicsCommandList7, tex: &Tex, range: Range, begins: bool) {
+    let home = (D3D12_BARRIER_SYNC_ALL, D3D12_BARRIER_ACCESS_COMMON, D3D12_BARRIER_LAYOUT_COMMON);
+    let copied = (D3D12_BARRIER_SYNC_COPY, D3D12_BARRIER_ACCESS_COPY_SOURCE, D3D12_BARRIER_LAYOUT_COPY_SOURCE);
+    let (from, to) = if begins { (home, copied) } else { (copied, home) };
+    let change = D3D12_TEXTURE_BARRIER {
+        SyncBefore: from.0,
+        SyncAfter: to.0,
+        AccessBefore: from.1,
+        AccessAfter: to.1,
+        LayoutBefore: from.2,
+        LayoutAfter: to.2,
+        // SAFETY: only lent to the call below (nothing counts it).
+        pResource: unsafe { std::mem::transmute_copy(&tex.resource) },
+        Subresources: range.api(),
+        Flags: D3D12_TEXTURE_BARRIER_FLAG_NONE,
+    };
+    put(list, true, &[change]);
+}
+
 /// One call's barriers: everything written so far is seen (`memory`), and these layouts change.
 fn put(list: &ID3D12GraphicsCommandList7, memory: bool, textures: &[D3D12_TEXTURE_BARRIER]) -> bool {
     let all = D3D12_GLOBAL_BARRIER {

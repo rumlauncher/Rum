@@ -14,6 +14,7 @@ pub mod car_detail;
 pub mod crowds;
 pub mod effects;
 pub mod first_person;
+mod fade_in;
 mod glass;
 mod hair;
 pub(crate) mod jobs;
@@ -134,6 +135,7 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         or_without(water_order::install(base));
         or_without(near_far::install(base));
         or_without(glass::install(base));
+        or_without(fade_in::install(base));
         or_without(hair::install(base));
         or_without(unheld::install(base, hooks));
         or_without(watchdog::install(base));

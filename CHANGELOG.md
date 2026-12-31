@@ -3,6 +3,37 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.8 - December 30, 2026
+
+A new launcher with search, a PS5 Pro preset and an estimate of the card's memory, and right distances for reflections.
+
+The launcher:
+
+* **Search** over every setting, by its name, its description, its choices and its key: at the top of every page, or
+  Ctrl+F. What is found can be changed right there.
+* **A new layout, after the launcher of VODKA** (skuza), so that who comes from there finds everything at once: Play,
+  Settings, Mods, This PC and Runs, and under Settings Graphics, Display, Controls, Game, Launcher and Advanced. The
+  code is our own.
+* **PS5 Pro** beside Series S and Series X: the Series X with finer reflections and shadows of the sun and lamps cast by
+  rays, after Tequila's preset of that name. It is meant for 16 GB cards. It has not been played yet.
+* **What your settings take of the card's memory**, beside them, part by part, and what your last run really had. For
+  Series S on 8 GB cards the numbers are RUM's own, measured; for the rest they are those of VODKA's authors. **Make it
+  fit** lowers what you notice least first and keeps Ray Reconstruction; **Undo** puts it back.
+* **Quality presets as tiles**: Max FPS, Performance, Balanced, Quality and Stream. They leave the console as you have
+  chosen it.
+
+The picture:
+
+* **Reflections with Ray Reconstruction get the right distances.** RUM keeps a copy of how far the reflections' rays went
+  before the game writes over it. With NVIDIA's driver most of those copies came too late and held other numbers in our
+  test. The test that failed since December 25 passes now.
+* **New: houses, walls and props can come softly into sight**, in 15 frames, not at once. Off by default: Settings,
+  Advanced, "New things come softly into sight" (`LARP_FADE_IN`). From LarpSandwich Native (MochaMishu) by way of
+  Tequila (recompdev). It took no frame rate that we could measure.
+
+Known: not tried on a card with 6 GB, on AMD or Intel, or on a PC with 16 GB of memory. What the right distances change in
+the picture is not compared yet.
+
 ## RUM v0.0.7 - December 30, 2026
 
 No more waiting for small things to load, finer hair, and a switch for everything.

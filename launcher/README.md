@@ -4,7 +4,7 @@
 game's PC program is made from it, and the game starts with the settings of its pages. Whoever likes the command files better uses those: both read and write the
 same files.
 
-It is the launcher of Fidelity-Enhance, ported from bandaid-enhance's, changed for Hustler. Its look is that of Kelvaroq's launcher. The faces are Plus Jakarta Sans
+It is the launcher of Fidelity-Enhance, ported from bandaid-enhance's, changed for Hustler. Its look is that of Kelvaroq's launcher, and its layout that of VODKA's (skuza). The faces are Plus Jakarta Sans
 and JetBrains Mono (`assets/fonts`, SIL Open Font License 1.1).
 
 ## Before the game starts
@@ -26,7 +26,7 @@ If `bin\dlss` has no `nvngx_dlssd.dll`, which Ray Reconstruction needs, it is co
 Some copies of the game lack one file (`data\ttdb\graphics\ttdb_graphics.ttpf`), and end a few seconds after the title. The page Game says so then; the game
 can be started all the same.
 
-`Compile everything` (Performance) does what `COMPILE-ALL.cmd` does. It can be stopped at any time and goes on where it was.
+`Compile everything` (Launcher) does what `COMPILE-ALL.cmd` does. It can be stopped at any time and goes on where it was.
 
 ## One place for each choice
 
@@ -53,10 +53,10 @@ If the folder chosen for the cache has other things in it, the cache gets a fold
 | Page | |
 |---|---|
 | Play | the start as Series X or Series S, what the game needs of the PC, the logs, and one file of them all to send |
-| Presets | ready ones, some for cards with less memory, and the player's own |
-| Display, Upscaling, Ray tracing, Graphics, Performance | F10's settings by what they do, with the few of `options.ini` beside them; compiling everything, and the cache |
-| Mouse and keyboard, Controller | the mouse's options, driving and flying, and what a DualSense has |
+| Graphics | the console, the presets, F10's picture settings by what they do, and the memory they may take of the card |
+| Display, Controls | the window, HDR and the HUD; the mouse's options, driving and flying, and what a DualSense has |
 | Game | the program's files, what one has in Fidelity, films, add-ons, the folders |
+| Launcher | the player's own presets, more built-in ones, the saves' copies, compiling everything, and the cache |
 | Mods | adds a mod from its `.zip`, `.asi` or `.dll`, turns each on and off, takes it out (kept in `launcher-data\removed-mods`) |
 | Advanced | other switches, the saves' copies, what the log says |
 | This PC | the card, memory, processor, disk, Windows |
@@ -75,6 +75,7 @@ minus and 0 for the size.
 | `more.rs` | files, logs, this PC, the switches of `docs/SWITCHES.md` |
 | `sys.rs` | Windows' pickers, starting programs and hearing of their end |
 | `presets.rs` | the ready presets |
+| `fit.rs` | the estimate of the card's memory, and what Make it fit lowers |
 | `app.rs`, `theme.rs` | the window, the look |
 | `check.rs` | the test that works every row |
 

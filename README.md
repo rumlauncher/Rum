@@ -88,7 +88,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.0.7.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+1. **Unpack RUM.** Download `Rum-v0.0.8.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
 3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
@@ -174,8 +174,11 @@ how long input takes and who makes the pictures.
 
 ### Launcher
 
-- **Presets**: Fidelity, Ray tracing High and Ultra, Ultra with Ray Reconstruction, Performance, and one each for 12, 8 and 6 GB cards. They leave the resolution, HDR,
-  controls and folders alone. You can save your own, and use the ones you saved in Fidelity.
+- **Search** over every setting (Ctrl+F), and a layout after VODKA's launcher: Play, Settings, Mods, This PC and Runs.
+- **Presets** as tiles: Max FPS, Performance, Balanced, Quality and Stream; Series S, Series X or PS5 Pro beside them; and more on Settings, Launcher (Ray tracing High
+  and Ultra, Ultra with Ray Reconstruction, and one each for 12, 8 and 6 GB cards). They leave the resolution, HDR, controls and folders alone. You can save your own,
+  and use the ones you saved in Fidelity.
+- **The card's memory** beside the settings: an estimate of what they take, part by part, and what your last run had. "Make it fit" lowers settings until there is room.
 - **One place for each setting**: a row there and a row in F10 are the same line of `settings.ini`. A switch in `env.ini` that has a row moves into that row.
 - It copies your saves before each start, compiles all shaders at once if you ask it, moves the folders, and says in words why the game ended.
   [launcher/README.md](launcher/README.md) has the rest.
@@ -257,6 +260,8 @@ and copies `target\release\hustler_game.dll` to `bin`, and `target\release\hustl
 | Project | What Fidelity takes from it |
 |---|---|
 | LarpCity (larpcity/larp) | Pull requests 2811 (cafeoh, PoPoGH), 4123 (volkra; found and bisected by garlique), 4426 (aptenstudio), 2998 (geektechniquestudios), 4059, 4133, 5464, 6887, 5484, 2096, 6294 and 5604 for the fixes; 3863, 4910, 4434, 2697, 6124, 6276 (yahiake), 3825, 4178 (ExzoTikStyle), 4726 (Altroo), 995 (Logan1h), 2335 (SteamEngineAmur) and 3600 (subbon) for the speed-ups. The shorter float forms with the check of the card’s 16-bit conversion, and pull request 772 (fewer barriers in 64-lane programs, as ported by LarpRTX). Pacing frames by the title’s cap, and the vignette option. The order of the water’s ripples (pull request 106, Dr.Jumbled). The larger pool of draw records (371, ExzoTikStyle and vanya890, after sanleesam's in VODKA 3802). The interface apart from generated pictures (1971), a film’s bars (2061, SophieTheDoe and kowalskies), the map under the mouse (3562, 2756, 4276, 6492, 6508), owned add-ons (523, wh1trope). |
+| VODKA's launcher (skuza-oss/vodka) | The layout of RUM's launcher from v0.0.8 on, and the numbers its memory estimate is made with. |
+| Tequila (recompdev/tequila) | What the PS5 Pro preset sets; and, by way of it, from LarpSandwich Native (MochaMishu), the soft coming of what loads in sight. |
 | Vodka (skuza-oss/vodka) | Constants that NVIDIA's driver cannot answer with old values (pull requests 3213 by shiroaki193 and 3894 by subbon, who do it as a shader is translated; here it is done to Hustler's finished ones). Which way of handing values over between halves of 32 gives dots and trails in reflections (2835 by HombaGay420 and 3213). Which two programs put dark squares on sunlit ground, and in which form they do not (0.7.3; PandaChanMan, 60un in 2565 and ripsnortntear in 2571). That the draws of lit windows far away have to wait for what picks them, and which barrier does it (issue 3340 by Obuk0, 4360 by BUZZARDGTA). The streaming pressure (`engine/pressure.rs`): far textures get coarser while the card’s memory is short, also after LarpCity’s pull request 5691. Descriptor reuse, command-list scheduling and object lifetimes, early submission, BCPack decoding (Sergey Aksenov’s fast-bcpack), grouped buffer reads (adapted from Arkenoz), not catching up after a late frame (from recompdev/tequila), skipped repeat geometry decodes, and water reflections at GI Ultra (from Nerr’s larp-nerr via aqu1nex, with PoolBoyVI’s and TibixDev’s fixes). |
 | GIMZZY | Early submission (sendprep), as Vodka ships it. |
 | larp-rt-ultra (sov87, aqu1nex, Nerr) | The GI Ultra dot-grid fix and shutdown guard, the reflection range values (with Frontier), the level between High and Ultra, and finding the Ultra+ level. |

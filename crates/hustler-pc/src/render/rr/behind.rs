@@ -10,7 +10,7 @@ use windows::Win32::Graphics::Direct3D12::*;
 use super::super::decode::pc_format;
 use super::super::engine::{Pipe, Roots};
 use super::super::fidelity::words::Word;
-use super::super::layouts::Range;
+use super::super::layouts::{Range, copied_from};
 use super::super::pipelines::Made;
 use super::super::plan::Source;
 use super::super::records::Says;
@@ -131,8 +131,10 @@ impl Recorder {
                 Anonymous: D3D12_TEXTURE_COPY_LOCATION_0 { SubresourceIndex: part },
             };
             let first = plane * from.title.mips.max(1) * from.title.slices();
-            // SAFETY: an open list; both are at home and of the same size and family; ours stays until the card is through with the list.
+            copied_from(list, from, part(plane), true);
+            // SAFETY: an open list; ours is at home, both are of the same size and family; ours stays until the card is through with the list.
             unsafe { list.CopyTextureRegion(&place(to, 0), 0, 0, 0, &place(&from.resource, first), None) };
+            copied_from(list, from, part(plane), false);
         }
         all.iter().for_each(|&(from, plane, _)| self.tracker.after_visit(from, part(plane)));
         self.tracker.memory();

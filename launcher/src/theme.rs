@@ -542,6 +542,8 @@ pub fn glow_ellipse(p: &Painter, centre: Pos2, radii: Vec2, c: Color32) {
 /// Button colours: fill at rest, under the pointer, pressed; the text.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Tint {
+    /// The one thing to do: filled with the accent.
+    Primary,
     /// Secondary (Kelvaroq's button): no fill, a strong edge, ink text.
     Secondary,
     /// Ghost: no fill and no edge; muted text, the ink under the pointer.
@@ -556,6 +558,10 @@ pub fn button_face(p: &Painter, r: Rect, tint: Tint, hot: f32, down: bool, enabl
     let press = if down { 0.05 } else { 0.0 };
     let clear = Color32::TRANSPARENT;
     match tint {
+        Tint::Primary => {
+            chamfer(p, r, LEAF.nw as f32, col(ACCENT, (0.90 + 0.10 * hot - press) * k), clear);
+            col(INK_ON_PRIMARY, k)
+        }
         Tint::Secondary => {
             let edge = BORDER_HEAVY + (BORDER_HOT - BORDER_HEAVY) * hot;
             chamfer(p, r, LEAF.nw as f32, white((HOVER * hot + press) * k), white(edge * k));

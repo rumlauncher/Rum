@@ -78,6 +78,8 @@ pub enum Item {
     Extra(usize),
     /// How the engine shares the processor: `recording_threads` and `async_compute` at once ([`CPU`]).
     CpuProfile,
+    /// Whose picture: Series S, Series X, or that with the PS5 Pro's settings (`presets::PRO`).
+    Console,
     Folder(usize),
     PlayX,
     PlayS,
@@ -210,7 +212,7 @@ pub enum Icon {
     Sliders,
 }
 
-pub const PAGES: [Page; 14] = [
+pub const PAGES: [Page; 10] = [
     Page {
         name: "PLAY",
         icon: Icon::Play,
@@ -218,12 +220,29 @@ pub const PAGES: [Page; 14] = [
         groups: &[
             ("Start", &[Item::PlayX, Item::PlayS]),
             ("What the game needs", &[Item::Need(0), Item::Need(1), Item::Need(2)]),
-            ("At the start", &[Item::SkipIntro]),
             ("Logs", &[Item::Log, Item::Logs, Item::ZipLogs]),
         ],
     },
-    // (its rows: `Launcher::page_groups`)
-    Page { name: "PRESETS", icon: Icon::Star, blurb: "One click for the quality settings. Resolution, HDR, controls and folders stay as they are.", groups: &[] },
+    // (its first presets are the tiles above its rows; the settings changed in F10 that have no row: `Launcher::page_groups`)
+    Page {
+        name: "GRAPHICS",
+        icon: Icon::Picture,
+        blurb: "The console's picture, the quality, and what the card has room for.",
+        groups: &[
+            ("Console", &[Item::Console]),
+            ("Image quality", &[g("upscaler"), g("upscaler_mode"), g("ray_reconstruction"), g("neural_rendering"), g("neural_rendering_scale"), g("dlss_preset"), g("upscaler_sharpening"), g("haze_blur")]),
+            ("Frame generation", &[g("frame_generation"), g("frame_generator"), g("mfg_unlocker")]),
+            ("Input delay", &[g("reflex")]),
+            ("Detail", &[g("texture_detail"), g("texture_sharpness"), g("texture_streaming_quality"), g("texture_distance_all"), g("texture_detail_fix"), g("output_textures"), g("speed_textures"), g("draw_scale"), g("object_detail_distance"), g("car_detail_distance"), g("vehicle_hd_count"), g("tree_quality"), g("tessellation")]),
+            ("Life in the streets", &[g("crowd_density"), g("traffic_density")]),
+            ("Light and reflections", &[g("global_illumination_quality"), g("reflection_quality"), g("bvh_quality"), g("ambient_lighting_quality"), g("lighting_quality"), g("mirror_quality"), g("night_lights")]),
+            ("Ray-traced shadows", &[g("rt_directional_shadows"), g("rt_local_shadows"), g("rt_dynamic_shadows"), g("rt_lod_light_shadows")]),
+            ("Shadow maps", &[g("directional_shadow_quality"), g("local_shadow_quality"), g("directional_screen_space_shadow_quality"), g("shadow_soft_shadows"), g("shadow_grass_shadows")]),
+            ("Effects", &[g("volumetrics_raymarch_quality"), g("volumetrics_lighting_quality"), g("particle_quality"), g("particle_lighting_quality"), g("subsurface_scatter_quality"), g("hair_simulation_quality")]),
+            ("Water", &[g("water_lighting_quality"), g("water_simulation_quality"), g("water_tessellation_quality")]),
+            ("Graphics memory", &[x("card_budget"), x("stream_budget"), x("kept_textures")]),
+        ],
+    },
     Page {
         name: "DISPLAY",
         icon: Icon::Monitor,
@@ -240,69 +259,17 @@ pub const PAGES: [Page; 14] = [
         ],
     },
     Page {
-        name: "UPSCALING",
-        icon: Icon::Picture,
-        blurb: "DLSS, frame generation and Reflex.",
-        groups: &[
-            ("Upscaler", &[g("upscaler"), g("upscaler_mode"), g("dlss_preset"), g("upscaler_sharpening"), g("texture_sharpness"), g("haze_blur"), g("output_textures"), g("speed_textures")]),
-            ("Neural rendering", &[g("neural_rendering"), g("neural_rendering_scale")]),
-            ("Frame generation", &[g("frame_generation"), g("frame_generator"), g("mfg_unlocker")]),
-            ("Latency", &[g("reflex")]),
-        ],
-    },
-    Page {
-        name: "RAY TRACING",
-        icon: Icon::Sun,
-        blurb: "Ray Reconstruction, global illumination, reflections and ray-traced shadows.",
-        groups: &[
-            ("Ray Reconstruction", &[g("ray_reconstruction"), x("rr_raw_reflections")]),
-            ("Light and reflections", &[g("global_illumination_quality"), g("reflection_quality"), g("bvh_quality"), g("ambient_lighting_quality"), g("lighting_quality"), g("mirror_quality")]),
-            ("Ray-traced shadows", &[g("rt_directional_shadows"), g("rt_local_shadows"), g("rt_dynamic_shadows"), g("rt_lod_light_shadows")]),
-            ("Ray Reconstruction tests", &[x("rr_prev_depth"), x("rr_guide_jitter"), x("rr_specular"), x("rr_toksvig"), x("rr_responsivity")]),
-        ],
-    },
-    // (and the settings changed in F10 that have no row: `Launcher::page_groups`)
-    Page {
-        name: "GRAPHICS",
-        icon: Icon::HalfCircle,
-        blurb: "The game's own graphics settings, the same as in its F10 menu.",
-        groups: &[
-            ("Shadow maps", &[g("directional_shadow_quality"), g("local_shadow_quality"), g("directional_screen_space_shadow_quality"), g("shadow_soft_shadows"), g("shadow_grass_shadows")]),
-            ("World", &[g("tree_quality"), g("object_detail_distance"), g("texture_distance_all"), g("texture_streaming_quality"), g("texture_detail_fix"), g("night_lights"), g("vehicle_hd_count"), g("tessellation")]),
-            ("Effects", &[g("volumetrics_raymarch_quality"), g("volumetrics_lighting_quality"), g("particle_quality"), g("particle_lighting_quality"), g("subsurface_scatter_quality"), g("hair_simulation_quality")]),
-            ("Water", &[g("water_lighting_quality"), g("water_simulation_quality"), g("water_tessellation_quality")]),
-        ],
-    },
-    Page {
-        name: "PERFORMANCE",
-        icon: Icon::Bolt,
-        blurb: "Memory, how much there is in the world, the processor, and what is compiled for the card.",
-        groups: &[
-            ("Memory", &[x("stream_budget"), x("card_budget"), x("kept_textures"), x("storage_cache"), g("texture_detail")]),
-            ("World", &[g("draw_scale"), g("crowd_density"), g("traffic_density"), g("car_detail_distance")]),
-            ("Processor", &[x("priority"), Item::CpuProfile, x("recording_threads"), x("storage_workers"), g("async_compute"), g("parallel_compute")]),
-            ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
-        ],
-    },
-    Page {
-        name: "MOUSE AND KEYBOARD",
-        icon: Icon::Keyboard,
-        blurb: "Aiming, driving and flying. The keys themselves are set in the game: F10, Controls.",
+        name: "CONTROLS",
+        icon: Icon::Gamepad,
+        blurb: "Aiming, driving and flying, and a DualSense's own. The keys themselves are set in the game: F10, Controls.",
         groups: &[
             ("Input", &[k("Enabled"), k("Prompts")]),
             ("Mouse", &[k("AimSensitivity"), k("AimFactor"), k("InvertY"), k("WheelReversed"), k("NativeAim"), k("MapMouse"), k("ClickPunches")]),
             ("Vehicles", &[k("KeyboardDriving"), k("VehicleAutoCenter"), k("MouseFlies")]),
             ("Keys", &[Item::KeysFile]),
-        ],
-    },
-    Page {
-        name: "CONTROLLER",
-        icon: Icon::Gamepad,
-        blurb: "A DualSense's triggers, haptics, speaker, light bar and touchpad.",
-        groups: &[
-            ("Triggers", &[g("ds_triggers"), g("ds_trigger_strength")]),
-            ("Haptics and sound", &[g("ds_haptics"), g("haptics_gain"), g("ds_speaker")]),
-            ("Light bar and touchpad", &[g("ds_lightbar"), g("ds_touchpad")]),
+            ("Controller: triggers", &[g("ds_triggers"), g("ds_trigger_strength")]),
+            ("Controller: haptics and sound", &[g("ds_haptics"), g("haptics_gain"), g("ds_speaker")]),
+            ("Controller: light bar and touchpad", &[g("ds_lightbar"), g("ds_touchpad")]),
         ],
     },
     Page {
@@ -316,6 +283,29 @@ pub const PAGES: [Page; 14] = [
             ("Folders", &[Item::Folder(0), Item::Folder(1)]),
         ],
     },
+    // (your presets and the other built-in ones, first: `Launcher::page_groups`)
+    Page {
+        name: "LAUNCHER",
+        icon: Icon::Star,
+        blurb: "Your presets, the saves' copies, and what is compiled for the card.",
+        groups: &[
+            ("Saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder]),
+            ("At the start", &[Item::SkipIntro]),
+            ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
+        ],
+    },
+    // (its first section, the switches in env.ini, and others for playing: `Launcher::page_groups`)
+    Page {
+        name: "ADVANCED",
+        icon: Icon::Sliders,
+        blurb: "The processor, tests, any other LARP_ switch, and what the log says.",
+        groups: &[
+            ("Processor", &[x("priority"), Item::CpuProfile, x("recording_threads"), x("storage_workers"), x("storage_cache"), g("async_compute"), g("parallel_compute")]),
+            ("Ray Reconstruction tests", &[x("rr_raw_reflections"), x("rr_prev_depth"), x("rr_guide_jitter"), x("rr_specular"), x("rr_toksvig"), x("rr_responsivity")]),
+            ("Add", &[Item::SwitchOther, Item::EnvIni]),
+            ("When something goes wrong", &[x("log_level"), x("gpu_debug"), x("shader_replace")]),
+        ],
+    },
     // (and the mods that are there: `Launcher::page_groups`)
     Page {
         name: "MODS",
@@ -323,19 +313,7 @@ pub const PAGES: [Page; 14] = [
         blurb: "Drop a mod's .zip on this window to add it, then switch it on or off. For .asi and .dll mods.",
         groups: &[("Add", &[Item::ModAdd, Item::ModsFolder, x("mods")])],
     },
-    // (its first sections, the switches in env.ini and others for playing: `Launcher::page_groups`)
-    Page {
-        name: "ADVANCED",
-        icon: Icon::Sliders,
-        blurb: "Any other LARP_ switch, what the log says, and the saves.",
-        groups: &[
-            ("Add", &[Item::SwitchOther, Item::EnvIni]),
-            ("Saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder]),
-            ("When something goes wrong", &[x("log_level"), x("gpu_debug"), x("shader_replace")]),
-        ],
-    },
     Page { name: "THIS PC", icon: Icon::Cog, blurb: "The card, memory, processor, disk and Windows.", groups: &[] },
-    // Not in the left panel (app.rs `NAV`): the runs' logs are in launcher-data.
     Page { name: "RUNS", icon: Icon::Gauge, blurb: "The last starts from here: when, how long, how they ended, their logs.", groups: &[] },
 ];
 
@@ -378,7 +356,7 @@ pub fn brief(key: &str) -> Option<&'static str> {
 const CPU: [(&str, &str, &str, bool); 3] = [("auto", "Automatic", "default", false), ("cores", "8 threads", "8", false), ("game", "The game's own", "5", true)];
 
 /// The pages with no Reset page: their rows are buttons, or made from the files.
-pub const MADE: [&str; 4] = ["PRESETS", "ADVANCED", "THIS PC", "RUNS"];
+pub const MADE: [&str; 4] = ["LAUNCHER", "ADVANCED", "THIS PC", "RUNS"];
 
 /// What the launcher asks the user to type (the window's prompt), and what for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -673,6 +651,8 @@ pub struct Launcher {
     pub auto_backup: bool,
     pub pc: Option<more::Pc>,
     pub runs: Vec<more::Run>,
+    /// The last run's log, and the most it says was on the card (MB).
+    pub last_card: Option<(String, Option<u64>)>,
     pub mods: Vec<crate::mods::Mod>,
     /// When the game started from here began (seconds since 1970), for its run.
     pub run_start: Option<u64>,
@@ -772,6 +752,7 @@ impl Launcher {
             auto_backup: true,
             pc: None,
             runs: Vec::new(),
+            last_card: None,
             mods: Vec::new(),
             run_start: None,
             ask: None,
@@ -1445,6 +1426,7 @@ impl Launcher {
                 let e = &ini::EXTRAS[i];
                 (e.key, e.values.iter().map(|v| (v.0.to_owned(), v.1.to_owned())).collect::<Vec<_>>())
             }
+            Item::Console => ("console", [("s", "Series S"), ("x", "Series X"), ("pro", "PS5 Pro")].map(|c| (c.0.to_owned(), c.1.to_owned())).to_vec()),
             Item::CpuProfile => ("cpu_profile", CPU.iter().map(|c| (c.0.to_owned(), c.1.to_owned())).collect()),
             Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.more_choices(item)?,
             _ => return None,
@@ -1469,6 +1451,7 @@ impl Launcher {
     pub(crate) fn now(&self, item: Item) -> String {
         match item {
             Item::Extra(i) => self.ini.get(ini::EXTRAS[i].key),
+            Item::Console => (if self.series_s { "s" } else if self.preset_in_use(presets::PRO) { "pro" } else { "x" }).into(),
             Item::CpuProfile => {
                 let (threads, two_queues) = (self.ini.get("recording_threads"), self.game_value("async_compute") == "on");
                 CPU.iter().find(|c| c.2 == threads && c.3 == two_queues).map_or("custom", |c| c.0).into()
@@ -1494,6 +1477,16 @@ impl Launcher {
                     self.set_option(key, &value);
                 }
             }
+            Item::Console => {
+                // (The PS5 Pro's settings go with its picture.)
+                if value == "pro" || self.preset_in_use(presets::PRO) {
+                    self.apply_preset(if value == "pro" { presets::PRO } else { 0 });
+                }
+                // (Refused, a note says why.)
+                if value != "pro" && !self.preset_in_use(presets::PRO) && self.set_console(value == "s") {
+                    self.set_note(format!("Play starts the game as a {shown}."), Tone::Now);
+                }
+            }
             Item::CpuProfile => {
                 let Some(&(.., threads, two_queues)) = CPU.iter().find(|c| c.0 == value) else { return };
                 let wanted = if two_queues { "on" } else { "off" };
@@ -1507,6 +1500,16 @@ impl Launcher {
             }
             _ => self.more_choose(item, &value, &shown),
         }
+    }
+
+    /// The console the game sees, and nothing else; whether it could be set.
+    pub(crate) fn set_console(&mut self, series_s: bool) -> bool {
+        let may = self.writable() && !self.somebody_plays();
+        if may {
+            self.series_s = series_s;
+            self.save_state();
+        }
+        may
     }
 
     /// The frame rate as typed: any whole number the game takes; 0 is no cap.
@@ -1557,6 +1560,7 @@ impl Launcher {
             Item::OwnedDlc => self.prompt_done(Ask::OwnedDlc, ""),
             Item::AddOn(i) if self.has_add_on(usize::from(i)) => self.turn_add_on(usize::from(i)),
             Item::CpuProfile => self.choose(item, 0),
+            Item::Console => self.choose(item, 1),
             Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.more_reset(item),
             Item::Extra(i) => {
                 let key = ini::EXTRAS[i].key;
@@ -1792,7 +1796,7 @@ impl Launcher {
     pub fn preset_in_use(&self, i: usize) -> bool {
         let p = &PRESETS[i];
         let want = |list: &[(&str, &'static str)], key: &str| list.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
-        self.series_s == p.series_s
+        p.series_s.is_none_or(|s| s == self.series_s)
             && presets::OPTIONS.iter().all(|k| self.ini.get(k).eq_ignore_ascii_case(want(p.options, k).unwrap_or_else(|| ini::default_of(k))))
             && presets::GAME.iter().all(|k| {
                 let Some(row) = self.game_rows.iter().find(|r| r.key == *k) else { return false };
@@ -1828,10 +1832,10 @@ impl Launcher {
             Some(path) => more::write_settings(&path, &game, |_| false).err().map(|e| e.to_string()),
             None => Some("no data folder".to_owned()),
         };
-        self.series_s = p.series_s;
+        self.series_s = p.series_s.unwrap_or(self.series_s);
         self.save_state();
         self.more_reload();
-        let console = if p.series_s { 'S' } else { 'X' };
+        let console = if self.series_s { 'S' } else { 'X' };
         match written {
             None => self.set_note(format!("{} is set. Play starts the game as a Series {console}.", p.name), Tone::Now),
             Some(e) => self.set_note(format!("{}: the options are set; the game's settings are not ({e}).", p.name), Tone::Fixed),
@@ -2110,6 +2114,22 @@ impl Launcher {
                 }
                 let tone = if best { Tone::Now } else { Tone::Dim };
                 action(p.name, "Apply", about, effect, tone, false, String::new())
+            }
+            Item::Console => {
+                let (key, values) = self.choices(item).expect("a choice row");
+                let at = self.at(item).unwrap_or(1);
+                let effect = ["Less memory. For 8 GB cards.", "The full picture. For 16 GB cards.", "Series X with higher detail and ray-traced shadows. For 16 GB cards."][at];
+                Row {
+                    item,
+                    label: "Which console's picture".into(),
+                    value: values[at].1.clone(),
+                    control: Control::Choice { key, at, default_at: Some(1), style: Style::Segments, values },
+                    about: "Series S takes the least memory. Series X is the full picture. PS5 Pro is Series X with sharper textures on cars, finer reflections, and shadows of the sun and lamps cast by rays; it sets the quality settings below, after Tequila's preset of that name. Frame generation, the frame rate, HDR and crowds stay as you have them.".into(),
+                    effect: effect.into(),
+                    tone: Tone::Dim,
+                    fixed: false,
+                    is_default: at == 1,
+                }
             }
             Item::CpuProfile => {
                 let (key, values) = self.choices(item).expect("a choice row");

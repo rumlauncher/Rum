@@ -87,6 +87,10 @@ impl App {
                     _ => "custom".into(),
                 }
             }
+            Item::Console => {
+                let state = std::fs::read_to_string(self.l.paths.root.join("launcher-data").join("state.ini")).unwrap_or_default();
+                (if state.contains("console = s") { "s" } else if self.l.preset_in_use(crate::presets::PRO) { "pro" } else { "x" }).into()
+            }
             Item::KeyOption(i) => self.l.bindings().and_then(|file| more::value_in(&file, more::KEY_OPTIONS[usize::from(i)].name)).unwrap_or_default(),
             _ => String::new(),
         }
@@ -181,7 +185,7 @@ impl App {
         for (i, p) in crate::presets::PRESETS.iter().enumerate() {
             act(self, Act::Activate(Item::Preset(i)));
             let on: Vec<usize> = (0..crate::presets::PRESETS.len()).filter(|&j| self.l.preset_in_use(j)).collect();
-            rec.holds(&format!("{} is in use: {}", p.name, self.said()), on == [i] && self.l.series_s == p.series_s);
+            rec.holds(&format!("{} is in use: {}", p.name, self.said()), on == [i] && p.series_s.is_none_or(|s| s == self.l.series_s));
         }
         act(self, Act::ResetAll);
         rec.holds("everything back: asked first", !self.l.preset_in_use(0));
