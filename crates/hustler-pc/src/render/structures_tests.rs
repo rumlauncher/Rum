@@ -523,3 +523,43 @@ fn a_light_names_a_structure_by_the_number_of_its_view() {
     s.d.rec.segment();
     s.d.quiet();
 }
+
+/// Lists of several recorders run one after the other on the card, so their builds work in the same buffer, whichever was recorded first. (Darner's.)
+#[test]
+fn recorders_build_in_one_buffer() {
+    let Some(mut s) = Scene::new() else { return };
+    let mut other = Recorder::new(s.d.r.clone(), s.d.ctx, false, Arc::default()).unwrap();
+    let many: Vec<(f32, usize, u64)> = (0..12)
+        .map(|i| {
+            let (at, z) = (HIGH + 0x1000 * (i + 1), 5.0 + i as f32);
+            s.d.write(at, &corners(0.0, z).iter().flatten().map(|f| f.to_bits()).collect::<Vec<_>>());
+            let own = s.geometry([0, 6], [0, 3], 0, 0, at, 12);
+            let (record, to) = s.record(4, &[own], 0);
+            (z, record, to)
+        })
+        .collect();
+    let both = |of: &[(f32, usize, u64)]| -> (Vec<usize>, Vec<u64>) { of.iter().map(|&(_, record, to)| (record, to)).unzip() };
+    let (first, second) = (both(&many[..6]), both(&many[6..]));
+    // One list is still being recorded while the other is recorded and runs, and while somebody else needs a larger buffer.
+    // SAFETY: records of the test's.
+    unsafe {
+        s.d.rec.build(&first.0, &first.1, &[]);
+        other.build(&second.0, &second.1, &[]);
+    }
+    let used = s.d.r.rays.bench(1, u64::MAX - 6).unwrap();
+    assert_eq!((s.d.rec.bench_at(), other.bench_at(), used.bytes), (Some(used.va), Some(used.va), 64 << 20));
+    other.end();
+    assert_ne!(s.d.r.rays.bench(used.bytes + 1, u64::MAX - 7).unwrap().va, used.va);
+    (0..20).for_each(|_| s.d.r.rays.frame());
+    s.d.rec.end();
+    for three in many.chunks(3) {
+        s.top(&[(0.0, 1, three[0].2), (2.0, 2, three[1].2), (4.0, 3, three[2].2)]);
+        let seen = s.hits();
+        for (i, &(z, ..)) in three.iter().enumerate() {
+            assert_eq!((seen[i].far, seen[i].what), (z + 10.0, 10_000 * (i as u32 + 1)), "{z}");
+        }
+    }
+    other.segment();
+    s.d.rec.segment();
+    s.d.quiet();
+}

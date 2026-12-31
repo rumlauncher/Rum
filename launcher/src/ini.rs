@@ -27,7 +27,7 @@ const OFF_ON: &[(&str, &str)] = &[("off", "Off"), ("on", "On")];
 /// (`launcher.rs`, `PAGES`) are there for who compares, and for old files.
 pub const EXTRAS: &[Extra] = &[
     // GAME
-    Extra { key: "movies", label: "Movies", default: "play", values: &[("play", "Play"), ("intro", "Skip the intro"), ("logos", "Skip logos and intros"), ("all", "Skip all")] },
+    Extra { key: "movies", label: "Movies", default: "play", values: &[("play", "Show them"), ("intro", "Skip the intro"), ("logos", "Skip logos and intros"), ("all", "Skip all")] },
     Extra { key: "mods", label: "Load mods", default: "on", values: ON_OFF },
     Extra { key: "trainer", label: "Trainer with a pad", default: "off", values: OFF_ON },
     // DISPLAY

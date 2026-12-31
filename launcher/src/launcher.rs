@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::{Duration, Instant};
 
+use crate::achievements_list;
+use crate::extras::Extra;
 use crate::game;
 use crate::ini;
 use crate::more;
@@ -54,15 +56,24 @@ pub fn more_item(item: Item) -> bool {
             | Item::KeysFile
             | Item::Pc(_)
             | Item::Need(_)
+            | Item::Library(_)
             | Item::CacheOpen
             | Item::CacheClear
             | Item::AutoBackup
             | Item::BackupNow
             | Item::BackupsFolder
+            | Item::SaveCopy(_)
             | Item::Run(_)
             | Item::ModAdd
             | Item::ModsFolder
             | Item::Mod(_)
+            | Item::Get(_)
+            | Item::Updates
+            | Item::Online
+            | Item::OnlineOut
+            | Item::OnlineTold(_)
+            | Item::Page(_)
+            | Item::Achieved(_)
     )
 }
 
@@ -121,6 +132,8 @@ pub enum Item {
     /// THIS PC's line `i`: 0 card, 1 its memory, 2 memory, 3 processor, 4 disk, 5 Windows, 6 GPU scheduling, 7 the Visual
     /// C++ runtime, 8 Developer Mode.
     Pc(u8),
+    /// One of `LIBRARIES`: whether it is there, and its version.
+    Library(u8),
     /// Everything the engine is known to draw with is compiled now, or no more of it.
     CompileAll,
     CacheOpen,
@@ -129,6 +142,8 @@ pub enum Item {
     AutoBackup,
     BackupNow,
     BackupsFolder,
+    /// The copy `i` of `Launcher::copies` (newest first): put back.
+    SaveCopy(u16),
     /// The run `i` of `Launcher::runs` (newest first): its kept log opened.
     Run(u16),
     /// A mod taken in from a file of the player's choice.
@@ -136,6 +151,20 @@ pub enum Item {
     ModsFolder,
     /// The mod `i` of `Launcher::mods`: a step turns it on or off, its button takes it out.
     Mod(u16),
+    // ---- (`crate::extras`) ----
+    /// VISE or FasterMP downloaded; for one that is there, looked for a newer one or updated. For KZIOX REAL its page is opened.
+    Get(Extra),
+    /// Whether newer ones are looked for, and put in.
+    Updates,
+    /// FasterMP on or off, both its files.
+    Online,
+    OnlineOut,
+    /// What to know of it, a line each.
+    OnlineTold(u8),
+    /// Its maker's own page, in the browser.
+    Page(Extra),
+    /// The achievement `i` of `achievements_list::ALL`; one past them: how many there are.
+    Achieved(u8),
 }
 
 /// The place of the one called `key` in a list of names.
@@ -174,7 +203,7 @@ const fn k(name: &str) -> Item {
     Item::KeyOption(place_of!(more::KEY_OPTIONS, name, name) as u8)
 }
 
-/// A page: its tab's name, its icon, the line under its title, and its rows in titled sections (PLAY's two play rows
+/// A page: its tab's name, its icon, the line under its title, and its rows in titled sections (SETUP's two play rows
 /// are its two buttons). A page of [`MADE`] has its rows made from the files instead.
 pub struct Page {
     pub name: &'static str,
@@ -210,18 +239,15 @@ pub enum Icon {
     Chip,
     Picture,
     Sliders,
+    People,
 }
 
-pub const PAGES: [Page; 10] = [
+pub const PAGES: [Page; 13] = [
     Page {
-        name: "PLAY",
+        name: "SETUP",
         icon: Icon::Play,
-        blurb: "Start the game with the settings of these pages.",
-        groups: &[
-            ("Start", &[Item::PlayX, Item::PlayS]),
-            ("What the game needs", &[Item::Need(0), Item::Need(1), Item::Need(2)]),
-            ("Logs", &[Item::Log, Item::Logs, Item::ZipLogs]),
-        ],
+        blurb: "Three steps, once. After that the launcher opens on your settings.",
+        groups: &[("Start", &[Item::PlayX, Item::PlayS])],
     },
     // (its first presets are the tiles above its rows; the settings changed in F10 that have no row: `Launcher::page_groups`)
     Page {
@@ -278,22 +304,13 @@ pub const PAGES: [Page; 10] = [
         blurb: "The game's files, what it starts with, and the folders.",
         groups: &[
             ("Program", &[Item::Program, Item::Runtime, Item::TakeOver]),
-            ("Game", &[x("movies"), g("first_person"), g("first_person_fov"), x("trainer"), g("language")]),
+            ("Game", &[Item::SkipIntro, x("movies"), g("first_person"), g("first_person_fov"), x("trainer"), g("language")]),
             ("Add-ons you own", &[Item::AddOn(0), Item::AddOn(1), Item::OwnedDlc]),
             ("Folders", &[Item::Folder(0), Item::Folder(1)]),
         ],
     },
-    // (your presets and the other built-in ones, first: `Launcher::page_groups`)
-    Page {
-        name: "LAUNCHER",
-        icon: Icon::Star,
-        blurb: "Your presets, the saves' copies, and what is compiled for the card.",
-        groups: &[
-            ("Saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder]),
-            ("At the start", &[Item::SkipIntro]),
-            ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
-        ],
-    },
+    // (your presets and the other built-in ones: `Launcher::page_groups`)
+    Page { name: "PRESETS", icon: Icon::Star, blurb: "Your own mixes, saved under a name, and more built-in ones.", groups: &[] },
     // (its first section, the switches in env.ini, and others for playing: `Launcher::page_groups`)
     Page {
         name: "ADVANCED",
@@ -310,11 +327,41 @@ pub const PAGES: [Page; 10] = [
     Page {
         name: "MODS",
         icon: Icon::Chip,
-        blurb: "Drop a mod's .zip on this window to add it, then switch it on or off. For .asi and .dll mods.",
+        blurb: "Drop a mod's .zip on this window to add it, then switch it on or off. For .asi, .dll and VISE mods.",
         groups: &[("Add", &[Item::ModAdd, Item::ModsFolder, x("mods")])],
     },
-    Page { name: "THIS PC", icon: Icon::Cog, blurb: "The card, memory, processor, disk and Windows.", groups: &[] },
-    Page { name: "RUNS", icon: Icon::Gauge, blurb: "The last starts from here: when, how long, how they ended, their logs.", groups: &[] },
+    // (its first section: `Launcher::page_groups`)
+    Page {
+        name: "MULTIPLAYER",
+        icon: Icon::People,
+        blurb: "Free roam with others, by FasterMP. Off, the game is your own story again.",
+        groups: &[("Good to know", &[Item::OnlineTold(0), Item::OnlineTold(1), Item::OnlineTold(2), Item::OnlineTold(3), Item::Page(Extra::FasterMp)])],
+    },
+    // (made from the player's file: `Launcher::page_groups`)
+    Page { name: "ACHIEVEMENTS", icon: Icon::Star, blurb: "What you have done so far. The game counts it while you play.", groups: &[] },
+    Page {
+        name: "SAVES",
+        icon: Icon::Folder,
+        blurb: "Copies of your saves, so that nothing is lost. Go back to one with a click.",
+        groups: &[("Copies of your saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder])],
+    },
+    // (and this PC: `Launcher::page_groups`)
+    Page {
+        name: "SYSTEM",
+        icon: Icon::Cog,
+        blurb: "What the game needs, what this PC has, and what is compiled for the card.",
+        groups: &[
+            ("What the game needs", &[Item::Need(0), Item::Need(1), Item::Need(2)]),
+            ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
+        ],
+    },
+    // (and the last runs: `Launcher::page_groups`)
+    Page {
+        name: "LOGS",
+        icon: Icon::Gauge,
+        blurb: "We have one PC to test on. Please send us your log, also when it runs well.",
+        groups: &[("Logs", &[Item::Log, Item::Logs, Item::ZipLogs])],
+    },
 ];
 
 /// The line under the name of an option of options.ini, and of a folder. (The whole help is the tooltip. The other rows
@@ -356,7 +403,7 @@ pub fn brief(key: &str) -> Option<&'static str> {
 const CPU: [(&str, &str, &str, bool); 3] = [("auto", "Automatic", "default", false), ("cores", "8 threads", "8", false), ("game", "The game's own", "5", true)];
 
 /// The pages with no Reset page: their rows are buttons, or made from the files.
-pub const MADE: [&str; 4] = ["LAUNCHER", "ADVANCED", "THIS PC", "RUNS"];
+pub const MADE: [&str; 7] = ["PRESETS", "ADVANCED", "SAVES", "MULTIPLAYER", "ACHIEVEMENTS", "SYSTEM", "LOGS"];
 
 /// What the launcher asks the user to type (the window's prompt), and what for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -430,8 +477,12 @@ pub struct Row {
 }
 
 /// The lines below the build's name in the panel's foot: whose work this stands on. (The second is Fidelity's launcher's own.)
-/// Where who likes to can give something: opened in the browser, only by a click.
-pub const SUPPORT: &str = "https://ko-fi.com/rumlauncher";
+/// The buttons in the foot, each with its page and what it is for: opened in the browser, only by a click.
+pub const LINKS: [(&str, &str, &str); 3] = [
+    ("Fluxer", "https://fluxer.gg/8gVyE6ZW", "Our server: help, test reports and new versions."),
+    ("RecompLauncher", "https://recomplauncher.com/game/rum", "RUM's page there: rate it, or report how it runs on your PC."),
+    ("Ko-fi", "https://ko-fi.com/rumlauncher", "RUM is free and stays free. If you like it, you can leave a tip."),
+];
 pub const CREDITS: [&str; 2] = ["Built on: Fidelity, Hustler", "CoinTosser, CoinToss, larp"];
 
 /// A string field of a small JSON file (`"key": "value"`), without a JSON reader.
@@ -567,6 +618,12 @@ pub enum Job {
     Settle,
     /// Everything the engine is known to draw with is compiled for this card.
     Compile,
+    /// A mod RUM knows is downloaded into the mods folder ([`crate::extras`]).
+    Extra(Extra),
+    /// A mod for VISE is unpacked into its folder.
+    Add,
+    /// The makers' pages are asked for newer ones.
+    Look,
 }
 
 /// What is to happen as soon as nothing stands before it.
@@ -608,7 +665,7 @@ pub struct Launcher {
     pub job: Option<(Job, u32)>,
     then: Option<Then>,
     /// How far [`Job::Compile`] is, and when that was read.
-    progress: Option<(Instant, String)>,
+    pub(crate) progress: Option<(Instant, String)>,
     /// Why the game's program could not be made, or not be set up, the last time.
     pub trouble: Option<String>,
     /// When it was last looked whether somebody plays.
@@ -651,9 +708,21 @@ pub struct Launcher {
     pub auto_backup: bool,
     pub pc: Option<more::Pc>,
     pub runs: Vec<more::Run>,
+    /// The versions of `LIBRARIES`; none: the file is not there.
+    pub libraries: Vec<Option<[u16; 4]>>,
+    /// The copies of the saves, newest first.
+    pub copies: Vec<more::SaveCopy>,
     /// The last run's log, and the most it says was on the card (MB).
     pub last_card: Option<(String, Option<u64>)>,
+    /// How the newest runs went, by their logs' names (each log is read once).
+    pub ran: std::collections::HashMap<String, Option<String>>,
     pub mods: Vec<crate::mods::Mod>,
+    /// What is done about a newer VISE or mod of its: `off`, `ask` (it is said) or `auto` (`launcher-data\state.ini`).
+    pub updates: String,
+    /// The newest there is of each of `Extra::OF_VISE`, once asked.
+    pub newest: [Option<String>; 5],
+    /// How much of each achievement is done.
+    pub achieved: [u8; achievements_list::MANY],
     /// When the game started from here began (seconds since 1970), for its run.
     pub run_start: Option<u64>,
     /// A prompt the window is to show.
@@ -752,8 +821,14 @@ impl Launcher {
             auto_backup: true,
             pc: None,
             runs: Vec::new(),
+            copies: Vec::new(),
+            libraries: Vec::new(),
             last_card: None,
+            ran: std::collections::HashMap::new(),
             mods: Vec::new(),
+            updates: "ask".into(),
+            newest: Default::default(),
+            achieved: [0; achievements_list::MANY],
             run_start: None,
             ask: None,
             confirm: None,
@@ -770,7 +845,7 @@ impl Launcher {
     /// Whether Hustler's files are what is missing: the launcher downloads those.
     fn to_get(&self) -> bool {
         let named = self.env_value("LARP_PC_RENDER_PACK").is_some();
-        let part = |file: &str| crate::prepare::PARTS.iter().any(|part| file.starts_with(&format!("bin\\{part}")));
+        let part = |file: &str| crate::prepare::PARTS.iter().any(|part| file.starts_with(&format!("bin\\{part}"))) || file.starts_with("bin\\xess\\");
         self.missing().is_some_and(|why| part(&why) && !(named && why.contains("render.pack"))) || self.missing().is_none() && self.wanting().is_some_and(|(file, _)| part(file))
     }
 
@@ -816,7 +891,10 @@ impl Launcher {
             return;
         }
         let program = std::env::current_exe().unwrap_or_else(|_| self.paths.root.join("Rum.exe"));
-        let args = vec!["--get".into(), "--root".into(), self.paths.root.display().to_string()];
+        let mut args = vec!["--get".into(), "--root".into(), self.paths.root.display().to_string()];
+        if self.intels_frames() {
+            args.push("--xess".into());
+        }
         self.trouble = None;
         match self.spawn(&sys::Start { program, args, env: Vec::new(), log: self.data_dir().join("get.log") }, Ended::Job(Job::Get)) {
             Ok(process) => {
@@ -886,6 +964,9 @@ impl Launcher {
         Some(match self.job?.0 {
             Job::Get => format!("Step 2 of 3: {}", self.progress.as_ref().map_or("the download begins", |(_, far)| far)),
             Job::Make => "The game's PC program is made from your copy of the game".into(),
+            Job::Extra(what) => format!("{}: {}", what.name(), self.progress.as_ref().map_or("the download begins", |(_, far)| far)),
+            Job::Add => "The mod is unpacked".into(),
+            Job::Look => "Newer versions are looked for".into(),
             Job::Settle => "Your saves, settings and keys are looked for; a window may ask about them".into(),
             Job::Compile => format!("Everything is compiled{}", self.progress.as_ref().map_or(String::new(), |(_, far)| format!(": {far}"))),
         })
@@ -939,8 +1020,7 @@ impl Launcher {
         if on("ray_reconstruction") && !there("LARP_DLSS_PATH", "dlss", "nvngx_dlssd.dll") {
             return Some(("bin\\dlss\\nvngx_dlssd.dll", "Ray Reconstruction"));
         }
-        let intel = self.game_rows.iter().any(|r| r.key == "frame_generator" && r.now() == "xess");
-        if on("frame_generation") && intel {
+        if on("frame_generation") && self.intels_frames() {
             for (file, whole) in [("libxess_fg.dll", "bin\\xess\\libxess_fg.dll"), ("libxell.dll", "bin\\xess\\libxell.dll")] {
                 if !there("LARP_XESS_PATH", "xess", file) {
                     return Some((whole, "XeSS frame generation"));
@@ -950,6 +1030,19 @@ impl Launcher {
             return Some(("bin\\streamline\\sl.interposer.dll", "frame generation"));
         }
         None
+    }
+
+    /// Whether Intel's library makes the pictures between: the player says so, or the card cannot do NVIDIA's (the game then takes Intel's by itself).
+    pub(crate) fn intels_frames(&self) -> bool {
+        let old = self.pc.as_ref().is_some_and(|pc| game::needs_intels_frames(&pc.card)) && !self.paths.bin.join("winmm.dll").is_file();
+        old || self.game_rows.iter().any(|r| r.key == "frame_generator" && r.now() == "xess")
+    }
+
+    /// Says at the start that frame generation is on and cannot work yet, and what helps.
+    pub fn tell_of_frames(&mut self) {
+        if self.missing().is_none() && self.wanting().is_some_and(|(file, _)| file.starts_with("bin\\xess")) {
+            self.set_note("Frame generation on your card needs two files from Intel (22 MB). Settings, Launcher, The other files: Download.", Tone::Later);
+        }
     }
 
     /// Why this PC cannot run this version.
@@ -967,7 +1060,7 @@ impl Launcher {
             return Err(why);
         }
         if self.pc.as_ref().is_some_and(|pc| !pc.runtime) && !self.paths.bin.join("vcruntime140.dll").is_file() {
-            return Err("Microsoft's Visual C++ runtime is missing (THIS PC)".into());
+            return Err("Microsoft's Visual C++ runtime is missing (System)".into());
         }
         if let Some(why) = self.processor() {
             return Err(why.into());
@@ -1159,7 +1252,7 @@ impl Launcher {
         let mut start = sys::Start { program: self.paths.exe.clone(), args: Vec::new(), env: Vec::new(), log: own.join("settle.log") };
         let (doing, what) = match job {
             // (It needs no game: [`Self::download`].)
-            Job::Get => return false,
+            Job::Get | Job::Extra(_) | Job::Add | Job::Look => return false,
             Job::Make => {
                 start.program = self.paths.builder.clone();
                 // (The name is that of CoinToss's own SETUP.cmd: the same program comes of it. The library says which version it is.)
@@ -1237,7 +1330,7 @@ impl Launcher {
         true
     }
 
-    fn spawn(&mut self, start: &sys::Start, what: Ended) -> std::io::Result<u32> {
+    pub(crate) fn spawn(&mut self, start: &sys::Start, what: Ended) -> std::io::Result<u32> {
         if self.no_spawn {
             self.spawned.push(start.line());
             return Err(std::io::Error::other("test mode: nothing is started"));
@@ -1254,7 +1347,7 @@ impl Launcher {
 
     fn start_game(&mut self, game: &Path, series_s: bool) {
         // The saves copied first (the last 10 kept), when that switch is on.
-        if self.auto_backup && !self.no_spawn {
+        if (self.auto_backup || self.online() == Some(true)) && !self.no_spawn {
             self.backup_saves(false);
         }
         let mut env = self.switches(game);
@@ -1295,8 +1388,8 @@ impl Launcher {
                 let far = how_far(&more::end_of(&self.paths.compile_log, 32 << 10)).unwrap_or_else(|| "looking for what is missing".into());
                 self.progress = Some((Instant::now(), far));
             }
-            Some((Job::Get, _)) if due => {
-                let log = more::end_of(&self.data_dir().join("get.log"), 4 << 10);
+            Some((job @ (Job::Get | Job::Extra(_)), _)) if due => {
+                let log = more::end_of(&self.data_dir().join(if job == Job::Get { "get.log" } else { "extra.log" }), 4 << 10);
                 let far = log.lines().rev().find_map(|line| line.strip_prefix("progress ")?.split_once(' ')).map_or("the download begins", |(_, far)| far);
                 self.progress = Some((Instant::now(), far.to_owned()));
             }
@@ -1321,6 +1414,7 @@ impl Launcher {
     pub(crate) fn job_ended(&mut self, job: Job, code: u32) {
         self.job = None;
         match job {
+            Job::Extra(_) | Job::Add | Job::Look => self.extra_ended(job, code),
             Job::Get => {
                 self.progress = None;
                 let log = more::end_of(&self.data_dir().join("get.log"), 4 << 10);
@@ -1428,7 +1522,7 @@ impl Launcher {
             }
             Item::Console => ("console", [("s", "Series S"), ("x", "Series X"), ("pro", "PS5 Pro")].map(|c| (c.0.to_owned(), c.1.to_owned())).to_vec()),
             Item::CpuProfile => ("cpu_profile", CPU.iter().map(|c| (c.0.to_owned(), c.1.to_owned())).collect()),
-            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.more_choices(item)?,
+            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) | Item::Updates => self.more_choices(item)?,
             _ => return None,
         };
         let now = self.now(item);
@@ -1531,6 +1625,7 @@ impl Launcher {
             }
             Item::ProfileKeys | Item::AutoBackup => self.more_activate(item),
             Item::Mod(i) => self.turn_mod(usize::from(i)),
+            Item::Online => self.turn_online(),
             Item::AddOn(i) => self.turn_add_on(usize::from(i)),
             _ => {
                 if let Some((_, list)) = self.choices(item) {
@@ -1561,7 +1656,8 @@ impl Launcher {
             Item::AddOn(i) if self.has_add_on(usize::from(i)) => self.turn_add_on(usize::from(i)),
             Item::CpuProfile => self.choose(item, 0),
             Item::Console => self.choose(item, 1),
-            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.more_reset(item),
+            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) | Item::Updates => self.more_reset(item),
+            Item::Online if self.online() == Some(true) => self.turn_online(),
             Item::Extra(i) => {
                 let key = ini::EXTRAS[i].key;
                 if !self.ini.get(key).eq_ignore_ascii_case(ini::default_of(key)) {
@@ -1925,7 +2021,7 @@ impl Launcher {
                     self.set_note("The log could not be opened.", Tone::Fixed);
                 }
             }
-            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) => self.step(item, 1),
+            Item::GameSet(_) | Item::Switch(_) | Item::KeyOption(_) | Item::Updates => self.step(item, 1),
             it if more_item(it) => self.more_activate(it),
             _ => self.step(item, 1),
         }
@@ -1982,7 +2078,7 @@ impl Launcher {
                 action(
                     "The other files",
                     if self.to_get() { "Download" } else { "Open bin" },
-                    "What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (Download gets them from CoinToss's release of Hustler on GitHub, 644 MB, and compares its checksum), and xess for XeSS frame generation (this version's own). hustler.exe is made from your copy of the game.".into(),
+                    "What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (Download gets them from CoinToss's release of Hustler on GitHub, 644 MB, and compares its checksum). For frame generation on an RTX 20 or 30, or with Intel XeSS chosen, Download also gets Intel's two files from Intel's page on GitHub (22 MB). hustler.exe is made from your copy of the game.".into(),
                     effect,
                     if fixed || wanting.is_some() { Tone::Fixed } else { Tone::Now },
                     fixed,

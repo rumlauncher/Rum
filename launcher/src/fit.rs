@@ -113,9 +113,28 @@ fn work_out(c: &Chosen) -> Fit {
 
 /// The estimate for what is chosen now; none without a known card.
 pub fn fit(l: &Launcher) -> Option<Fit> {
+    fit_as(l, None)
+}
+
+/// The estimate if the built-in preset `i` were chosen, on the console chosen now.
+pub fn fit_of(l: &Launcher, i: usize) -> Option<Fit> {
+    fit_as(l, Some(&presets::PRESETS[i]))
+}
+
+fn fit_as(l: &Launcher, preset: Option<&presets::Preset>) -> Option<Fit> {
+    // (What a preset does not name goes back to its default, as `apply_preset` does.)
+    let of = |all: &[&str], list: fn(&presets::Preset) -> &'static [(&'static str, &'static str)], key: &str| {
+        preset.filter(|_| all.contains(&key)).map(|p| list(p).iter().find(|s| s.0 == key).map(|s| s.1))
+    };
     let vram = l.pc.as_ref().map(|pc| pc.vram_mb as i64).filter(|&mb| mb > 0)?;
-    let is = |key: &str| l.game_rows.iter().find(|r| r.key == key).map_or("default", |r| r.now());
-    let set = |key: &str| l.ini.get(key).parse::<i64>().ok().filter(|_| !l.ini.get(key).eq_ignore_ascii_case(ini::default_of(key)));
+    let is = |key: &str| match of(presets::GAME, |p| p.game, key) {
+        Some(value) => value.unwrap_or("default"),
+        None => l.game_rows.iter().find(|r| r.key == key).map_or("default", |r| r.now()),
+    };
+    let set = |key: &str| match of(presets::OPTIONS, |p| p.options, key) {
+        Some(value) => value.and_then(|v| v.parse::<i64>().ok()),
+        None => l.ini.get(key).parse::<i64>().ok().filter(|_| !l.ini.get(key).eq_ignore_ascii_case(ini::default_of(key))),
+    };
     // (The console's own.)
     let usual = if l.series_s { 2560.0 * 1440.0 } else { 3840.0 * 2160.0 };
     let pixels = is("resolution").split_once('x').and_then(|(w, h)| Some(w.parse::<f64>().ok()? * h.parse::<f64>().ok()?)).unwrap_or(usual) / 1e6;
@@ -170,6 +189,34 @@ pub fn make_it_fit(l: &mut Launcher) -> Vec<(String, String)> {
     were
 }
 
+/// The presets for who only plays and for who streams, too (their places in `presets::PRESETS`).
+const FOR: [usize; 2] = [0, 4];
+
+/// The card's name without its maker's, and whether the console for it is the Series S.
+pub fn card(l: &Launcher) -> Option<(String, bool)> {
+    let pc = l.pc.as_ref().filter(|pc| pc.vram_mb > 0)?;
+    Some((pc.card.replace("NVIDIA GeForce ", "").replace("AMD Radeon ", "").replace("Intel(R) ", ""), pc.vram_mb < 15_000))
+}
+
+/// Whether the settings are those [`for_card`] begins with.
+pub fn is_for_card(l: &Launcher, stream: bool) -> bool {
+    card(l).is_some_and(|c| c.1 == l.series_s) && l.preset_in_use(FOR[usize::from(stream)])
+}
+
+/// The console and preset for this card, lowered until it fits; what was done, in words. None: it could not be written.
+pub fn for_card(l: &mut Launcher, stream: bool) -> Option<String> {
+    let (card, series_s) = card(l)?;
+    let i = FOR[usize::from(stream)];
+    l.apply_preset(i);
+    if !l.preset_in_use(i) || !l.set_console(series_s) {
+        return None;
+    }
+    let n = make_it_fit(l).len();
+    let lowered = if n > 0 { format!(", {n} settings lowered so that it fits") } else { String::new() };
+    let rate = if stream { " A frame rate of 30 (Display) goes best with it." } else { "" };
+    Some(format!("Set up for your {card}: Series {}, {}{lowered}.{rate}", if series_s { 'S' } else { 'X' }, presets::PRESETS[i].name))
+}
+
 /// Everything as it was before [`make_it_fit`].
 pub fn undo(l: &mut Launcher, were: &[(String, String)]) {
     for (key, value) in were {
@@ -198,7 +245,7 @@ pub fn headline(l: &Launcher, fit: Option<&Fit>) -> String {
     } else {
         presets::TILES.iter().find(|&&i| l.preset_in_use(i)).map_or("Your mix".to_owned(), |&i| presets::PRESETS[i].name.to_owned())
     };
-    let card = l.pc.as_ref().map_or(String::new(), |pc| pc.card.replace("NVIDIA GeForce ", "").replace("AMD Radeon ", "").replace("Intel(R) ", ""));
+    let card = card(l).map_or(String::new(), |c| c.0);
     match fit.map(|f| f.verdict) {
         None => what,
         Some(Verdict::Fits) => format!("{what} fits your {card}"),
@@ -217,6 +264,25 @@ pub fn on_the_card(log: &str) -> Option<u64> {
             words.next()?.parse().ok()
         })
         .max()
+}
+
+/// How a run went, by its log: "30.0 fps on average, 27.2 in its slowest five seconds, at most 5958 MB on the card."
+pub fn how_it_ran(log: &str) -> Option<String> {
+    let (mut frames, mut secs, mut slowest) = (0.0, 0.0, f64::MAX);
+    for line in log.lines().filter(|line| line.contains("ms a frame, the longest ")) {
+        let before = |unit: &str| line.split_once(unit)?.0.rsplit(' ').next()?.parse::<f64>().ok();
+        let (Some(fps), Some(ms), Some(longest)) = (before(" fps, "), before(" ms a frame"), line.split_once("the longest ").and_then(|l| l.1.split(' ').next()?.parse::<f64>().ok())) else {
+            continue;
+        };
+        // (A line says it every five seconds or so; one with a frame of a second or more was loading.)
+        if longest < 1000.0 && ms > 0.0 {
+            (frames, secs, slowest) = (frames + fps * 5.0, secs + 5.0, slowest.min(fps));
+        }
+    }
+    // (Under half a minute says nothing.)
+    let average = (secs >= 30.0).then(|| frames / secs)?;
+    let most = on_the_card(log).unwrap_or(0);
+    Some(format!("{average:.1} fps on average, {slowest:.1} in its slowest five seconds, at most {most} MB on the card."))
 }
 
 #[cfg(test)]
@@ -255,5 +321,13 @@ mod tests {
         let log = "x: 35.3 fps, 28.3 ms a frame; 6298 of 6933 MiB on the card, 1993 beside it\n6310 of 6933 MiB on the card\nnothing\n9 MiB on the card";
         assert_eq!(on_the_card(log), Some(6310));
         assert_eq!(on_the_card("nothing"), None);
+    }
+
+    #[test]
+    fn a_log_says_how_its_run_went() {
+        let line = |fps: &str, longest: &str| format!("x: {fps} fps, 33.3 ms a frame, the longest {longest} ms; 5958 of 6846 MiB on the card, 1777 beside it\n");
+        let log = line("30.0", "47.9").repeat(9) + &line("20.0", "90.0") + &line("3.0", "4000.0") + "x: 1.0 fps, 9 ms/frame\n";
+        assert_eq!(how_it_ran(&log).as_deref(), Some("29.0 fps on average, 20.0 in its slowest five seconds, at most 5958 MB on the card."));
+        assert_eq!(how_it_ran(&line("30.0", "47.9").repeat(5)), None);
     }
 }

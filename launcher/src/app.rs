@@ -21,8 +21,9 @@ use eframe::egui::{
     ViewportCommand, pos2, vec2,
 };
 
+use crate::lang;
 use crate::presets::{PRESETS, TILES};
-use crate::launcher::{CREDITS, SUPPORT, Control, FOLDER_KEYS, Item, Launcher, MADE, PAGES, Style, Tone, brief, page, page as page_named};
+use crate::launcher::{CREDITS, LINKS, Control, FOLDER_KEYS, Item, Launcher, MADE, PAGES, Style, Tone, brief, page, page as page_named};
 
 #[path = "check.rs"]
 mod check;
@@ -63,8 +64,10 @@ const SIDE_FROM: f32 = 960.0;
 /// The search's box.
 const SEARCH_W: f32 = 320.0;
 /// GRAPHICS' head: its line and the presets' tiles under it; a search's head.
-const TILE_H: f32 = 76.0;
-const GRAPHICS_H: f32 = 56.0 + TILE_H + 22.0;
+const TILE_H: f32 = 94.0;
+/// GRAPHICS' strip that sets up for the card.
+const CARD_H: f32 = 58.0;
+const GRAPHICS_H: f32 = 56.0 + CARD_H + 10.0 + TILE_H + 22.0;
 const FOUND_H: f32 = 64.0;
 /// A settings row and its inner padding.
 const ROW_H: f32 = 64.0;
@@ -95,6 +98,8 @@ pub enum Line {
 /// Where a click can land; what was drawn where is kept each frame (for the pictures' run, which points at these).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Target {
+    /// "Set up for your card": for playing, or for streaming, too.
+    ForCard(bool),
     /// A page's tab.
     Rail(usize),
     /// A row's control (its switch, select, the selected segment, the slider's knob, its button).
@@ -147,7 +152,10 @@ enum Act {
     Maximise,
     Close,
     /// The page for gifts, in the browser.
-    Support,
+    /// One of `LINKS`.
+    Link(usize),
+    /// The console and preset for this card: for playing, or for streaming, too.
+    ForCard(bool),
     /// Settings lowered until the card has room, and as they were before.
     MakeItFit,
     UndoFit,
@@ -157,8 +165,10 @@ enum Act {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Stop {
     ResetPage,
-    /// PLAY's start card: the other console (part 0) and Play (part 1).
+    /// SETUP's start card: the other console (part 0) and Play (part 1).
     Hero,
+    /// GRAPHICS' two buttons that set up for the card.
+    ForCard,
     /// GRAPHICS' preset tiles, left to right.
     Tiles,
     Row(Line),
@@ -207,9 +217,9 @@ struct Group {
 
 /// The tabs, in runs of one kind; a page's banner says the run's line above its name.
 const NAV: [(&str, &[&str]); 3] = [
-    ("GAME TIME", &["PLAY"]),
-    ("MAKE IT YOURS", &["GRAPHICS", "DISPLAY", "CONTROLS", "GAME", "LAUNCHER", "ADVANCED"]),
-    ("SET IT UP", &["MODS", "THIS PC", "RUNS"]),
+    ("GAME TIME", &["SETUP"]),
+    ("MAKE IT YOURS", &["GRAPHICS", "PRESETS", "DISPLAY", "CONTROLS", "GAME", "ADVANCED"]),
+    ("YOUR GAME", &["SAVES", "MODS", "MULTIPLAYER", "ACHIEVEMENTS", "SYSTEM", "LOGS"]),
 ];
 
 /// Whether a page is one of the settings': those share a tab, and have tabs of their own under it (VODKA's launcher's six).
@@ -217,9 +227,15 @@ fn of_settings(page: usize) -> bool {
     NAV[1].1.contains(&PAGES[page].name)
 }
 
+/// Whether something still stands between the player and the game: its first start, too.
+fn needs_setup(l: &Launcher) -> bool {
+    l.next_step().is_some() || l.trouble.is_some() || l.ready().is_err() || !l.paths.exe.is_file()
+}
+
 /// Whether every word of `search` is in one of the texts.
 fn found(search: &str, texts: &[&str]) -> bool {
-    let all = texts.join("\n").to_lowercase();
+    // (In English, too: guides say it so.)
+    let all = texts.iter().map(|t| format!("{t}\n{}\n", lang::of(t))).collect::<String>().to_lowercase();
     search.to_lowercase().split_whitespace().all(|word| all.contains(word))
 }
 
@@ -228,9 +244,8 @@ pub(crate) fn nav_order() -> Vec<usize> {
     NAV.iter().flat_map(|(_, run)| run.iter().map(|name| page(name))).collect()
 }
 
-/// The page `d` places from `page` in the tabs' order, round.
-fn nav_step(page: usize, d: i32) -> usize {
-    let order = nav_order();
+/// The page `d` places from `page` in `order`, round.
+fn nav_step(order: &[usize], page: usize, d: i32) -> usize {
     let at = order.iter().position(|&p| p == page).unwrap_or(0) as i32;
     order[(at + d).rem_euclid(order.len() as i32) as usize]
 }
@@ -396,7 +411,7 @@ impl Shots {
         if screen {
             // On the screen (`--onscreen`): a moment to look at the window (its square corners), then a double click
             // on the toolbar (maximised), then the maximise button (back).
-            add(Some(pg("PLAY")), idle(150), "screen-window");
+            add(Some(pg("GRAPHICS")), idle(150), "screen-window");
             add(None, then(then(click(Target::Toolbar), click(Target::Toolbar)), idle(30)), "screen-maximised");
             add(None, then(click(Target::Maximise), idle(30)), "screen-restored");
         } else if !clicks {
@@ -404,24 +419,25 @@ impl Shots {
                 add(Some(i), vec![], &PAGES[i].name.to_lowercase().replace(' ', "-"));
             }
             add(Some(pg("MODS")), keys(&[egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown]), "mods-keyboard-focus");
-            add(Some(pg("PLAY")), vec![], HELD);
-            add(Some(pg("PLAY")), moved(Target::Play(false)), "play-hover");
+            add(Some(pg("LOGS")), vec![], HELD);
+            add(Some(pg("SETUP")), moved(Target::Play(false)), "setup-hover");
+            add(Some(pg("GRAPHICS")), moved(Target::ForCard(true)), "for-card-hover");
             add(Some(pg("GRAPHICS")), moved(Target::Info(Line::Item(setting("ray_reconstruction")))), "graphics-about");
             add(Some(pg("GAME")), moved(row(Item::Runtime)), "game-runtime-hover");
-            for name in ["DISPLAY", "GRAPHICS", "GAME", "LAUNCHER"] {
+            for name in ["DISPLAY", "GRAPHICS", "GAME", "PRESETS", "SYSTEM", "MODS"] {
                 add(Some(pg(name)), wheel(Target::List, -40.0), &format!("{}-scrolled", name.to_lowercase().replace(' ', "-")));
             }
             add(Some(pg("DISPLAY")), then(wheel(Target::List, 40.0), click(Target::Type)), "display-frame-rate-typing");
             // The keyboard: onto the page, down to its second row (its ring).
             use egui::Key as K;
             add(Some(pg("GRAPHICS")), keys(&[K::ArrowDown, K::ArrowDown, K::ArrowDown]), "graphics-keyboard-focus");
-            add(Some(pg("PLAY")), keys(&[K::Escape, K::ArrowDown, K::ArrowDown, K::ArrowDown]), "play-keyboard-hero");
+            add(Some(pg("SETUP")), keys(&[K::Escape, K::ArrowDown, K::ArrowDown, K::ArrowDown]), "setup-keyboard-hero");
             // The window at its smallest, asked smaller than that (it stays at its smallest), and wide.
             add(Some(pg("GRAPHICS")), size(MIN_W, MIN_H), "min-graphics");
-            add(Some(pg("PLAY")), vec![], "min-play");
+            add(Some(pg("SYSTEM")), vec![], "min-system");
             add(Some(pg("GRAPHICS")), size(600.0, 400.0), "below-min-graphics");
             add(Some(pg("GRAPHICS")), size(1600.0, 900.0), "wide-graphics");
-            add(Some(pg("PLAY")), vec![], "wide-play");
+            add(Some(pg("SYSTEM")), vec![], "wide-system");
             add(None, then(size(W, H), ctrl_key(K::F, false)), "search-empty");
             add(None, vec![vec![Input::Text("shadow".to_owned())]], "search-shadow");
             add(None, keys(&[K::Enter]), "search-first-found");
@@ -430,9 +446,9 @@ impl Shots {
             let line = |it: Item| Line::Item(it);
             let mod_file = dir.join("Dropped.asi");
             let _ = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&mod_file, "a mod"));
-            add(Some(pg("PLAY")), then(vec![vec![Input::Drop(mod_file)]], idle(3)), "drop-a-mod");
+            add(Some(pg("SAVES")), then(vec![vec![Input::Drop(mod_file)]], idle(3)), "drop-a-mod");
             add(None, click(row(Item::Mod(0))), "click-mod-off");
-            add(Some(pg("LAUNCHER")), click(row(Item::ProfileNew)), "click-new-preset");
+            add(Some(pg("PRESETS")), click(row(Item::ProfileNew)), "click-new-preset");
             add(None, vec![vec![Input::Text("Typed by key".to_owned())]], "type-its-name");
             add(None, then(keys(&[egui::Key::Enter]), idle(2)), "enter-its-name");
             add(Some(pg("GRAPHICS")), vec![], "click-before");
@@ -447,8 +463,10 @@ impl Shots {
             add(None, click(Target::Fit), "click-make-it-fit");
             add(None, click(Target::Fit), "click-undo-fit");
             add(None, click(Target::Tile(0)), "click-tile-balanced");
-            add(None, click(Target::Rail(pg("PLAY"))), "click-rail-play");
-            add(Some(pg("LAUNCHER")), then(wheel(Target::List, -40.0), click(row(Item::SkipIntro))), "click-skip-intro-switch");
+            add(None, click(Target::ForCard(true)), "click-playing-and-streaming");
+            add(None, click(Target::ForCard(false)), "click-only-playing");
+            add(None, click(Target::Rail(pg("SAVES"))), "click-rail-saves");
+            add(Some(pg("GAME")), click(row(Item::SkipIntro)), "click-skip-intro-switch");
             // The keyboard: the pages by Ctrl+Tab and from the tabs, the zoom.
             use egui::Key as K;
             add(None, ctrl_key(K::Tab, false), "key-ctrl-tab");
@@ -456,7 +474,7 @@ impl Shots {
             add(None, ctrl_key(K::PageUp, false), "key-ctrl-pgup");
             add(None, ctrl_key(K::Plus, false), "key-zoom-in");
             add(None, ctrl_key(K::Num0, false), "key-zoom-reset");
-            add(None, then(click(Target::Rail(pg("PLAY"))), keys(&[K::ArrowDown, K::ArrowDown])), "key-play-second-row");
+            add(None, then(click(Target::Rail(pg("SAVES"))), keys(&[K::ArrowDown, K::ArrowDown])), "key-saves-second-row");
         }
         let (tx, rx) = channel();
         Self { steps, dir, stem, at: 0, phase: Phase::Start, tx, rx, saved: Vec::new(), failed: None, screen }
@@ -488,6 +506,8 @@ pub struct App {
     search_new: bool,
     /// The page Settings goes back to.
     settings_page: usize,
+    /// Something is missing before the game can start: SETUP has a tab.
+    setup: bool,
     /// The setting under the pointer (its name and its help), for the column beside them.
     told: Option<(String, String)>,
     /// What Make it fit has changed.
@@ -569,7 +589,8 @@ impl App {
             l.find_game();
             l.go_on();
         }
-        let page = 0;
+        let setup = needs_setup(&l);
+        let page = page_named(if setup { "SETUP" } else { "GRAPHICS" });
         Self {
             l,
             page,
@@ -587,6 +608,7 @@ impl App {
             searching: false,
             search_new: false,
             settings_page: page_named("GRAPHICS"),
+            setup,
             told: None,
             fit_were: Vec::new(),
             value_anim: HashMap::new(),
@@ -612,6 +634,11 @@ impl App {
             check: None,
             intro: (!report && crate::sys::animates()).then_some(0.0),
         }
+    }
+
+    /// The pages with a tab now, in their order.
+    fn nav(&self) -> Vec<usize> {
+        nav_order().into_iter().filter(|&i| PAGES[i].name != "SETUP" || self.setup || i == self.page).collect()
     }
 
     fn set_page(&mut self, page: usize, now: f64) {
@@ -654,6 +681,7 @@ impl App {
     // ---- the frame --------------------------------------------------------------------------------------------
 
     fn frame(&mut self, ui: &mut Ui) {
+        lang::set(self.l.game_value("language"));
         let ctx = ui.ctx().clone();
         let now = ctx.input(|i| i.time);
         let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
@@ -662,6 +690,11 @@ impl App {
             self.l.reload();
         }
         self.focused = focused;
+        // Set up: from there to the settings.
+        let was = std::mem::replace(&mut self.setup, needs_setup(&self.l));
+        if was && !self.setup && self.page == page("SETUP") {
+            self.set_page(page("GRAPHICS"), now);
+        }
         // A prompt the launcher asked for.
         if let Some(a) = self.l.ask.take() {
             let start = match a {
@@ -829,9 +862,16 @@ impl App {
             }
             match a {
                 Act::Page(p) => self.set_page(p, now),
-                Act::Support => {
-                    if !self.l.open(std::path::Path::new(SUPPORT)) {
-                        self.l.set_note(format!("The browser did not open. The page is {SUPPORT}"), Tone::Fixed);
+                Act::Link(n) => {
+                    let url = LINKS[n].1;
+                    if !self.l.open(std::path::Path::new(url)) {
+                        self.l.set_note(format!("The browser did not open. The page is {url}"), Tone::Fixed);
+                    }
+                }
+                Act::ForCard(stream) => {
+                    self.fit_were.clear();
+                    if let Some(done) = crate::fit::for_card(&mut self.l, stream) {
+                        self.l.set_note(done, Tone::Now);
                     }
                 }
                 Act::MakeItFit => {
@@ -932,11 +972,11 @@ impl App {
         if self.has_reset(page) {
             v.push(Stop::ResetPage);
         }
-        if self.search.is_empty() && PAGES[page].name == "PLAY" {
+        if self.search.is_empty() && PAGES[page].name == "SETUP" {
             v.push(Stop::Hero);
         }
         if self.search.is_empty() && PAGES[page].name == "GRAPHICS" {
-            v.push(Stop::Tiles);
+            v.extend([Stop::ForCard, Stop::Tiles]);
         }
         for g in self.groups(page) {
             v.extend(g.lines.into_iter().map(Stop::Row));
@@ -951,7 +991,7 @@ impl App {
     /// How many controls a stop has, left to right.
     fn part_count(stop: Stop) -> usize {
         match stop {
-            Stop::Hero => 2,
+            Stop::Hero | Stop::ForCard => 2,
             Stop::Tiles => TILES.len(),
             Stop::Row(Line::Item(Item::Folder(_))) => 3,
             Stop::Row(Line::Item(Item::Mod(_))) => 2,
@@ -991,7 +1031,7 @@ impl App {
                 match k {
                     K::Tab | K::PageDown | K::PageUp => {
                         let d = if k == K::PageUp || (k == K::Tab && shift) { -1 } else { 1 };
-                        self.set_page(nav_step(self.page, d), now);
+                        self.set_page(nav_step(&self.nav(), self.page, d), now);
                         self.enter_page(false);
                         self.kb_show = true;
                     }
@@ -1048,8 +1088,8 @@ impl App {
             };
             match focus {
                 Focus::Side => match k {
-                    K::ArrowLeft if nav_order().first() != Some(&self.page) => self.set_page(nav_step(self.page, -1), now),
-                    K::ArrowRight if nav_order().last() != Some(&self.page) => self.set_page(nav_step(self.page, 1), now),
+                    K::ArrowLeft if self.nav().first() != Some(&self.page) => self.set_page(nav_step(&self.nav(), self.page, -1), now),
+                    K::ArrowRight if self.nav().last() != Some(&self.page) => self.set_page(nav_step(&self.nav(), self.page, 1), now),
                     K::ArrowDown | K::Enter | K::Space => self.enter_page(false),
                     K::Tab => self.enter_page(shift),
                     _ => {}
@@ -1153,6 +1193,7 @@ impl App {
                 let (item, _, usable) = self.main_button();
                 (usable && (part > 0 || self.l.ready().is_ok())).then_some(Act::Activate(if part > 0 { item } else { self.hero_items()[0] }))
             }
+            Stop::ForCard => crate::fit::card(&self.l).map(|_| Act::ForCard(part > 0)),
             Stop::Tiles => Some(Act::Activate(Item::Preset(TILES[part]))),
             Stop::Row(Line::ResetAll) => Some(Act::ResetAll),
             Stop::Row(Line::Item(it)) => match self.l.row(it).control {
@@ -1311,7 +1352,7 @@ impl App {
             acts.push(Act::Maximise);
         }
         self.hits.push((Target::Toolbar, Rect::from_center_size(bar.center(), vec2(40.0, 24.0))));
-        p.rect_filled(bar, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.90)));
+        p.rect_filled(bar, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.66)));
         if self.intro.is_none() {
             logo(p, pos2(bar.left() + 16.0, bar.center().y + 1.0), 48.0, theme::Rum::STILL);
         }
@@ -1396,7 +1437,7 @@ impl App {
                 self.kb = None;
             }
         } else if !self.search.is_empty() {
-            theme::text(p, tx, r.center().y, Align::Min, &self.search, T_SM, false, white(FG));
+            theme::typed_text(p, tx, r.center().y, Align::Min, &self.search, T_SM, false, white(FG));
         }
         if self.search.is_empty() {
             theme::text(p, tx, r.center().y, Align::Min, "Search every setting", T_SM, false, ink(FG_TERTIARY));
@@ -1418,9 +1459,10 @@ impl App {
     /// The pages, side by side; the settings' are one tab here, and have a line of their own under it.
     fn tabs(&mut self, ui: &mut Ui, p: &Painter, full: Rect, acts: &mut Vec<Act>) {
         let strip = Rect::from_min_size(pos2(full.left(), full.top() + TOOLBAR), vec2(full.width(), TABS));
-        p.rect_filled(strip, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.90)));
+        p.rect_filled(strip, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.66)));
         let settings = of_settings(self.page);
-        let tabs: Vec<(usize, String)> = nav_order()
+        let tabs: Vec<(usize, String)> = self
+            .nav()
             .into_iter()
             .filter(|&i| !of_settings(i) || i == page("GRAPHICS"))
             .map(|i| if of_settings(i) { (self.settings_page, "Settings".to_owned()) } else { (i, said(PAGES[i].name)) })
@@ -1482,10 +1524,19 @@ impl App {
     fn foot(&mut self, ui: &mut Ui, p: &Painter, full: Rect, now: f64, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
         let bar = Rect::from_min_max(pos2(full.left(), full.bottom() - FOOT), full.max);
-        p.rect_filled(bar, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.90)));
+        p.rect_filled(bar, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.66)));
         theme::wave(p, bar.left(), bar.right(), bar.top() + 1.0);
         let x = bar.left() + 20.0;
         let name = theme::text(p, x, bar.center().y - 9.0, Align::Min, self.l.release_name(), T_SM, true, white(FG));
+        // (A version sent out to be tried says so, not in small print.)
+        let name = if self.l.release_name().contains("(test)") {
+            let r = Rect::from_min_size(pos2(name.right() + 10.0, name.center().y - 9.0), vec2(96.0, 18.0));
+            p.rect_filled(r, CornerRadius::same(9), col(ACCENT, 1.0));
+            theme::text(p, r.center().x, r.center().y, Align::Center, "Test version", theme::T_XS, true, col(SIDEBAR, 1.0));
+            r
+        } else {
+            name
+        };
         let credits = theme::text(p, x, bar.center().y + 11.0, Align::Min, &CREDITS.join(" \u{00b7} "), theme::T_XS, false, ink(FG_TERTIARY));
         let said = name.right().max(credits.right());
         // Play, always at hand at the right.
@@ -1514,27 +1565,29 @@ impl App {
             }
             r.left()
         };
-        // Gifts: quiet, and never in the way of playing.
-        let support_left = {
-            let r = Rect::from_min_size(pos2(play_left - 12.0 - 84.0, bar.center().y - 16.0), vec2(84.0, 32.0));
-            let id = Id::unique("bar-support");
+        // Our pages: quiet, and never in the way of playing.
+        let mut links_left = play_left - 4.0;
+        for (n, (name, url, about)) in LINKS.iter().enumerate().rev() {
+            let w = theme::measure(p, name, T_SM, true) + 26.0;
+            let r = Rect::from_min_size(pos2(links_left - 8.0 - w, bar.center().y - 16.0), vec2(w, 32.0));
+            let id = Id::unique("bar-link").with(n);
             if let Some(resp) = self.hit(ui, None, r, bar, id, Sense::click()) {
                 let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
                 let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered(), 22.0);
                 let ink = theme::button_face(p, r, Tint::Secondary, hot, resp.is_pointer_button_down_on(), true);
-                theme::text(p, r.center().x, r.center().y, Align::Center, "Support", T_SM, true, ink);
+                theme::text(p, r.center().x, r.center().y, Align::Center, name, T_SM, true, ink);
                 if resp.hovered() {
-                    self.want_tip(id.with("tip"), format!("RUM is free and stays free. If you like it, you can leave a tip.\n\nOpens {} in your browser.", SUPPORT.trim_start_matches("https://")), r, TIP_DELAY);
+                    self.want_tip(id.with("tip"), format!("{about}\n\nOpens {} in your browser.", url.trim_start_matches("https://")), r, TIP_DELAY);
                 }
                 if resp.clicked() {
-                    acts.push(Act::Support);
+                    acts.push(Act::Link(n));
                 }
             }
-            r.left()
-        };
-        let right = support_left - 8.0;
+            links_left = r.left();
+        }
+        let right = links_left - 8.0;
         // What stands in the way of playing, as a small pill beside Play (its whole text on hover;
-        // a click shows PLAY).
+        // a click shows SETUP, or the logs).
         if let Some((text, tone)) = self.status() {
             let ink = match tone {
                 Tone::Later => col(SUCCESS, 1.0),
@@ -1553,7 +1606,7 @@ impl App {
                 };
                 p.rect_filled(r, theme::LEAF, col(base, STATUS_SOFT + 0.06 * hot));
                 if resp.clicked() {
-                    acts.push(Act::Page(0));
+                    acts.push(Act::Page(page(if self.setup { "SETUP" } else { "LOGS" })));
                 }
                 if resp.hovered() {
                     self.want_tip(Id::unique("status-tip"), text.clone(), r, 0.3);
@@ -1598,12 +1651,25 @@ impl App {
         let tabs = TABS + if of_settings(self.page) { SUBTABS } else { 0.0 };
         let m = Rect::from_min_max(pos2(full.left(), full.top() + TOOLBAR + tabs), pos2(full.right(), full.bottom() - FOOT));
         self.main_rect = m;
-        p.rect_filled(m, CornerRadius::ZERO, col(SURFACE, theme::glass(0.80)));
+        p.rect_filled(m, CornerRadius::ZERO, col(SURFACE, theme::glass(0.52)));
         theme::sky(&p.with_clip_rect(m.intersect(p.clip_rect())), m);
         self.page_view(ui, p, m, now, acts);
     }
 
     // ---- the page -----------------------------------------------------------------------------------------------
+
+    /// Has every text of every row looked up, shown or not (`RUM_TEXTS`).
+    pub fn every_text(&self) {
+        lang::set(self.l.game_value("language"));
+        for page in PAGES {
+            [page.name, page.blurb].into_iter().for_each(|t| drop(lang::of(t)));
+            for item in page.items() {
+                let s = self.shown(Line::Item(item));
+                [&s.label, &s.value, &s.sub, &s.about].into_iter().for_each(|t| drop(lang::of(t)));
+                self.l.choices(item).into_iter().flat_map(|c| c.1).for_each(|v| drop(lang::of(&v.1)));
+            }
+        }
+    }
 
     fn groups(&self, page: usize) -> Vec<Group> {
         if self.search.is_empty() {
@@ -1611,7 +1677,7 @@ impl App {
         }
         // What is searched for, of every page, under the page's name.
         let mut out = Vec::new();
-        for i in nav_order().into_iter().filter(|&i| PAGES[i].name != "RUNS") {
+        for i in nav_order().into_iter().filter(|&i| PAGES[i].name != "SETUP") {
             let is = |line: &Line| {
                 let s = self.shown(*line);
                 let key = self.key_of(*line).unwrap_or("");
@@ -1621,7 +1687,7 @@ impl App {
                 };
                 found(&self.search, &[&s.label, &s.sub, &s.about, key, &key.replace('_', " "), &choices, PAGES[i].name])
             };
-            let mut lines: Vec<Line> = self.page_lines(i).into_iter().flat_map(|g| g.lines).filter(is).collect();
+            let mut lines: Vec<Line> = self.page_lines(i).into_iter().flat_map(|g| g.lines).filter(|l| !matches!(l, Line::Item(Item::Run(_)))).filter(is).collect();
             // (Named so comes before spoken of.)
             lines.sort_by_key(|l| !found(&self.search, &[&self.shown(*l).label]));
             if !lines.is_empty() {
@@ -1638,11 +1704,11 @@ impl App {
             .l
             .page_groups(name)
             .into_iter()
-            // (PLAY's two starts are its card's buttons)
+            // (SETUP's two starts are its card's buttons)
             .map(|(title, items)| Group { title, lines: items.into_iter().filter(|i| !matches!(i, Item::PlayX | Item::PlayS)).map(Line::Item).collect() })
             .filter(|g| !g.lines.is_empty())
             .collect();
-        if name == "LAUNCHER" {
+        if name == "ADVANCED" {
             out.push(Group { title: "Start over", lines: vec![Line::ResetAll] });
         }
         out
@@ -1736,7 +1802,9 @@ impl App {
         };
         if matches!(item, Item::Logs | Item::EnvIni | Item::Log) {
             // Their value is the file's name: the line under says it.
-            sub = format!("{}: {}", value, sub.trim_end_matches('.').to_lowercase());
+            // (Lower case is for English alone: German has capitals inside.)
+            let said = lang::of(&sub);
+            sub = if *said == *sub { format!("{}: {}", value, sub.trim_end_matches('.').to_lowercase()) } else { format!("{value}: {said}") };
             value = String::new();
         }
         Shown { line, label: r.label.clone(), value, warn: r.fixed, kind, about: r.about.clone(), sub, sub_tone, can_default, later }
@@ -1749,7 +1817,7 @@ impl App {
         let groups = self.groups(page);
         let shown: Vec<Vec<Shown>> = groups.iter().map(|g| g.lines.iter().map(|l| self.shown(*l)).collect()).collect();
         let searched = !self.search.is_empty();
-        let is_play = !searched && PAGES[page].name == "PLAY";
+        let is_play = !searched && PAGES[page].name == "SETUP";
         let is_graphics = !searched && PAGES[page].name == "GRAPHICS";
         let head = if searched { FOUND_H } else if is_graphics { GRAPHICS_H } else { HEADER_H };
         let side = of_settings(page) && view.width() >= SIDE_FROM;
@@ -1776,7 +1844,7 @@ impl App {
         if std::mem::take(&mut self.kb_reveal) {
             if let Some(Focus::Page(stop, _)) = self.kb {
                 let mut span = match stop {
-                    Stop::ResetPage | Stop::Tiles => Some((0.0, head)),
+                    Stop::ResetPage | Stop::ForCard | Stop::Tiles => Some((0.0, head)),
                     Stop::Hero => Some((head - 12.0, head + HERO_H)),
                     Stop::Row(_) => None,
                 };
@@ -1935,7 +2003,7 @@ impl App {
         }
     }
 
-    /// PLAY's start card: the state, Play (a primary button, for the console of the preset in use) and the other
+    /// SETUP's start card: the state, Play (a primary button, for the console of the preset in use) and the other
     /// console (a secondary one).
     fn hero(&mut self, ui: &mut Ui, p: &Painter, r: Rect, view: Rect, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
@@ -2039,13 +2107,31 @@ impl App {
         let line = crate::fit::headline(&self.l, fit.as_ref());
         theme::text(p, r.left(), r.top() + 32.0, Align::Min, &theme::fit(p, &line, theme::T_LG + 5.0, true, br.left() - 16.0 - r.left()), theme::T_LG + 5.0, true, white(FG));
 
+        // For who does not want to think about settings: the right ones for this card, for playing or for streaming, too.
+        let strip = Rect::from_min_size(pos2(r.left(), r.top() + 56.0), vec2(r.width(), CARD_H));
+        theme::panel(p, strip, CUT_CARD, col(CARD, 0.56), BORDER * 0.7);
+        let card = crate::fit::card(&self.l);
+        let mut right = strip.right() - 14.0;
+        let mut ways = Vec::new();
+        for (stream, label) in [(true, "Playing and streaming"), (false, "Only playing")] {
+            let tint = if crate::fit::is_for_card(&self.l, stream) { Tint::Primary } else { Tint::Secondary };
+            let b = self.button(ui, p, view, right, strip.center().y, label, tint, card.is_some(), Some(Target::ForCard(stream)), Id::unique(("for-card", stream)), |a| a.push(Act::ForCard(stream)), acts);
+            right = b.left() - 10.0;
+            ways.insert(0, b);
+        }
+        self.mark(p, Stop::ForCard, ways, false);
+        let (x, room) = (strip.left() + 16.0, right - 10.0 - strip.left() - 16.0);
+        let line = card.as_ref().map_or("Your card is not known".to_owned(), |c| format!("Set up for your {}", c.0));
+        theme::text(p, x, strip.center().y - 10.0, Align::Min, &theme::fit(p, &line, T_BASE, true, room), T_BASE, true, white(FG));
+        theme::text(p, x, strip.center().y + 11.0, Align::Min, &theme::fit(p, "One click: the console, the preset, and what has to be lowered.", theme::T_XS, false, room), theme::T_XS, false, ink(FG_SECONDARY));
+
         let on = TILES.iter().position(|&i| self.l.preset_in_use(i));
         let gap = 10.0;
         let n = TILES.len() + 1;
         let w = (r.width() - gap * (n - 1) as f32) / n as f32;
         let mut parts = Vec::new();
         for k in 0..n {
-            let tr = Rect::from_min_size(pos2(r.left() + k as f32 * (w + gap), r.top() + 56.0), vec2(w, TILE_H));
+            let tr = Rect::from_min_size(pos2(r.left() + k as f32 * (w + gap), r.top() + 56.0 + CARD_H + 10.0), vec2(w, TILE_H));
             let preset = TILES.get(k).map(|&i| (i, &PRESETS[i]));
             let (name, about) = preset.map_or(("Custom", "Your own mix."), |(_, q)| (q.name, q.about));
             // (The PS5 Pro is a console here, not a mix of the player's.)
@@ -2063,13 +2149,25 @@ impl App {
                     }
                 }
             }
-            theme::panel(p, tr, CUT_CARD, col(CARD, 0.55), BORDER * 0.7);
+            theme::panel(p, tr, CUT_CARD, col(CARD, 0.42), BORDER * 0.7);
             if lit || hot > 0.0 {
                 theme::chamfer(p, tr, CUT_CARD, col(ACCENT, if lit { 0.14 } else { 0.05 * hot }), col(ACCENT, if lit { 1.0 } else { 0.55 * hot }));
             }
             theme::text(p, tr.left() + 12.0, tr.top() + 22.0, Align::Min, &theme::fit(p, name, T_BASE, true, w - 20.0), T_BASE, true, if lit { col(ACCENT, 1.0) } else { white(FG) });
             let line = theme::wrapped_to(p, &first_sentence(about), theme::T_XS, ink(FG_SECONDARY), w - 20.0, 14.0, 2);
             p.galley(pos2(tr.left() + 12.0, tr.top() + 38.0), line, ink(FG_SECONDARY));
+            // Whether the card has room for it, before it is chosen.
+            if let Some(fit) = preset.and_then(|(i, _)| crate::fit::fit_of(&self.l, i)) {
+                use crate::fit::Verdict;
+                let (says, tone) = match fit.verdict {
+                    Verdict::Fits => ("Fits", SUCCESS),
+                    Verdict::Tight => ("Just fits", ACCENT),
+                    Verdict::Over => ("Too much", WARNING),
+                };
+                let y = tr.bottom() - 14.0;
+                p.rect_filled(Rect::from_center_size(pos2(tr.left() + 16.0, y), vec2(7.0, 7.0)), CornerRadius::same(2), col(tone, 1.0));
+                theme::text(p, tr.left() + 25.0, y, Align::Min, says, theme::T_XS, true, col(tone, 1.0));
+            }
             if preset.is_some() {
                 parts.push(tr);
             }
@@ -2093,10 +2191,10 @@ impl App {
             let buttons = if over || undo { 44.0 } else { 0.0 };
             let h = 66.0 + says.size().y + 10.0 + (fit.parts.len() + usize::from(last.is_some())) as f32 * 24.0 + 6.0 + note.size().y + buttons + 14.0;
             let card = Rect::from_min_size(r.min, vec2(r.width(), h));
-            theme::panel(p, card, CUT_CARD, col(CARD, 0.75), BORDER * 0.7);
+            theme::panel(p, card, CUT_CARD, col(CARD, 0.56), BORDER * 0.7);
             let y = card.top() + 22.0;
             theme::text(p, x0, y, Align::Min, "VRAM", T_SM, true, white(FG));
-            let of = theme::text(p, x1, y, Align::Max, &format!(" of {} GB", gb(fit.budget)), T_SM, false, ink(FG_SECONDARY));
+            let of = theme::text(p, x1, y, Align::Max, &lang::of(&format!(" of {} GB", gb(fit.budget))), T_SM, false, ink(FG_SECONDARY));
             let tone = match fit.verdict {
                 Verdict::Fits => SUCCESS,
                 Verdict::Tight => ACCENT,
@@ -2155,7 +2253,7 @@ impl App {
         }
         let text = theme::wrapped_to(p, &about, T_SM, ink(FG_SECONDARY), x1 - x0, 18.0, (room / 18.0) as usize);
         let card = Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), 26.0 + head.size().y + 8.0 + text.size().y));
-        theme::panel(p, card, CUT_CARD, col(CARD, 0.75), BORDER * 0.7);
+        theme::panel(p, card, CUT_CARD, col(CARD, 0.56), BORDER * 0.7);
         let y = card.top() + 13.0 + head.size().y + 6.0;
         p.galley(pos2(x0, card.top() + 13.0), head, white(FG));
         p.galley(pos2(x0, y), text, ink(FG_SECONDARY));
@@ -2179,7 +2277,7 @@ impl App {
         let row_resp = self.hit(ui, None, r, view, Id::unique(("row", page, line)), Sense::click());
         let row_over = row_resp.as_ref().is_some_and(|x| x.contains_pointer()) && pointer_free;
         let hot = self.anim.unit(&ctx, Id::unique(("row-h", page, line)), row_over || open, 22.0);
-        theme::panel(p, r, CUT_CARD, col(CARD, 0.55), BORDER * 0.7);
+        theme::panel(p, r, CUT_CARD, col(CARD, 0.42), BORDER * 0.7);
         if hot > 0.0 {
             theme::chamfer(p, r, CUT_CARD, white(0.03 * hot), col(ACCENT, 0.55 * hot));
         }
@@ -2589,10 +2687,11 @@ impl App {
         let name_y = mid - 9.0;
         // (What is searched for is marked in it.)
         if !self.search.is_empty() {
-            let low = s.label.to_lowercase();
+            let label = lang::of(&s.label);
+            let low = label.to_lowercase();
             for word in self.search.to_lowercase().split_whitespace() {
-                if let Some(at) = low.find(word).filter(|_| low.len() == s.label.len() && s.label.is_ascii()) {
-                    let x = |to: usize| lx + theme::measure(p, &s.label[..to], T_BASE, true).min(room);
+                if let Some(at) = low.find(word).filter(|_| low.len() == label.len()) {
+                    let x = |to: usize| lx + theme::measure(p, label.get(..to).unwrap_or(&label), T_BASE, true).min(room);
                     p.rect_filled(Rect::from_min_max(pos2(x(at) - 1.0, name_y - 9.0), pos2(x(at + word.len()) + 1.0, name_y + 9.0)), CornerRadius::same(3), col(ACCENT, 0.30));
                 }
             }

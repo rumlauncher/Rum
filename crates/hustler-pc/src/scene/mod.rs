@@ -32,6 +32,7 @@ mod camera;
 mod go;
 mod hold;
 mod natives;
+pub(crate) mod save;
 mod world;
 
 use std::path::{Path, PathBuf};
@@ -529,6 +530,7 @@ static QUIT: AtomicBool = AtomicBool::new(false);
 
 /// One tick on the title's script thread (`natives.rs`).
 fn tick(frame: u32, ped_exists: bool, world: &dyn World) {
+    save::tick(ped_exists, world);
     let may_end = {
         let Ok(mut scene) = SCENE.try_lock() else { return };
         let Some(scene) = scene.as_mut() else { return };
@@ -576,10 +578,16 @@ fn quits(end: Option<&str>) -> bool {
 /// With `LARP_SCENE=<file>`, puts the scene's hook in the title image at
 /// `base` (of the build with this BLAKE3 hash) and starts the scene; says on
 /// the log why not if it cannot (the build is not the one the addresses are
-/// for, the file is not a scene). Without it nothing at all is done. Call
+/// for, the file is not a scene). Without it the hook is there for "Save
+/// game" in the menu alone (`LARP_F10_SAVE=0`: nothing at all is done). Call
 /// before the title runs.
 pub fn install(base: usize, info: &larp_pe::ImageInfo, fallback: &Path) {
     let Some(file) = std::env::var_os("LARP_SCENE").filter(|v| !v.is_empty()).map(PathBuf::from) else {
+        if !std::env::var("LARP_F10_SAVE").is_ok_and(|v| matches!(v.trim(), "0" | "off"))
+            && let Err(why) = natives::install(crate::title::BUILD, base, info)
+        {
+            tracing::warn!("save from the menu: not possible: {why}");
+        }
         return;
     };
     let steps = match read(&file) {

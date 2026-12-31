@@ -8,13 +8,14 @@
 <a href="https://youtu.be/ZrpTBwtLeG4"><b>Setup video</b></a> ·
 <a href="https://youtu.be/IkR_4h0JN7U"><b>Every page explained</b></a> ·
 <a href="https://rumlauncher.github.io"><b>Website</b></a> ·
+<a href="https://fluxer.gg/8gVyE6ZW"><b>Fluxer</b></a> ·
 <a href="https://ko-fi.com/rumlauncher"><b>Ko-fi</b></a>
 </p>
 
 > [!IMPORTANT]
 > Official downloads are only on [github.com/rumlauncher](https://github.com/rumlauncher) and RecompLauncher. Other projects named RUM are not connected to us.
 
-<p align="center"><img src="docs/launcher.png" width="760" alt="The RUM launcher on its Play page"></p>
+<p align="center"><img src="docs/launcher.png" width="760" alt="The RUM launcher on its Settings page"></p>
 
 ### AT A GLANCE
 
@@ -23,9 +24,11 @@
 | **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
 | **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. |
 | **How fast** | About 29 real frames a second on average in a stream with OBS on the same PC, down to 21 in the heaviest streets with draw distance at 100 % (v0.0.7). With draw distance at 80 % and a limit of 30, v0.0.6 held 30.0 on average for more than two hours, 27.2 in its worst five seconds. Without a limit: 38 to 39 on average, up to 53. With frame generation the screen shows about twice that. (RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction. Measured on this one PC only.) |
+| **This version** | v0.0.9 is experimental: 177 shaders written anew for NVIDIA cards, a new launcher, multiplayer. If something is wrong, [v0.0.8](https://github.com/rumlauncher/Rum/releases/tag/v0.0.8) is still there. |
 | **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
 | **Setup** | Unpack it, choose your copy of the game, press `Download`, press `Play`. The first start makes the shaders, about 10 minutes. |
-| **Your PC** | Windows 11 24H2 or newer, a ray tracing card with Resizable BAR on (RTX 30, RX 6000 or newer), a processor with AVX2. [The whole list](#what-you-need) |
+| **Your graphics card** | **Made and tested on NVIDIA** (RTX 30 or newer). **AMD is experimental**: we have no AMD card to test on. One player reports it running on an RX 6600M, for another it crashed on an RX 9060 XT as the world came up. Intel is not tried. |
+| **Your PC** | Windows 11 24H2 or newer, a ray tracing card with Resizable BAR on, a processor with AVX2. [The whole list](#what-you-need) |
 
 So far it is tested on one PC. **Does it run on yours? [Tell us](https://github.com/rumlauncher/Rum/issues), good or bad.** A star helps others find it.
 
@@ -74,12 +77,12 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 * Your own copy of the game, Xbox Series build 1.0.2.1, and all of it: some copies lack `data\ttdb\graphics\ttdb_graphics.ttpf`, and the game ends a few seconds
   after its title without that. This repository contains no game files.
 * **Windows 11 24H2 or newer.** An older Windows cannot let the processor write a card's memory in place. The game does not start there, and says so.
-* A graphics card with ray tracing whose memory the processor can write in place: an RTX 30, RX 6000 or newer, with **Resizable BAR** switched on in the PC's firmware (BIOS).
+* A graphics card with ray tracing whose memory the processor can write in place: an NVIDIA RTX 30 or newer, with **Resizable BAR** switched on in the PC's firmware (BIOS). An AMD RX 6000 or newer may work and may crash: it is experimental.
   Without it the game does not start, and says so.
 * A processor with AVX2, and Windows' page file switched on.
 * The Visual C++ 2015-2022 runtime (x64).
 * An internet connection for the setup: RUM downloads the rest itself, 644 MB, and needs 2 GB free on its drive for that.
-* For XeSS frame generation: `libxess_fg.dll` and `libxell.dll` of Intel's in `bin\xess`. They are not in the download: take them from `bin` of [Intel's XeSS SDK](https://github.com/intel/xess).
+* For XeSS frame generation: `libxess_fg.dll` and `libxell.dll` of Intel's in `bin\xess`. The launcher's Download gets them from [Intel's page](https://github.com/intel/xess) when XeSS is chosen, or when your card is an RTX 20 or 30.
 * For Ray Reconstruction: `nvngx_dlssd.dll`. If you play Fidelity with it, it is in Fidelity's `bin\dlss`.
 
 ---
@@ -88,8 +91,8 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.0.8.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
-2. **Start `Rum.exe`.** The page Play shows step 1 of 3.
+1. **Unpack RUM.** Download `Rum-v0.0.9-test.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+2. **Start `Rum.exe`.** The page Setup shows step 1 of 3.
 3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
    checksum and puts what is needed into `bin`: `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss`. If the connection breaks off, press `Download` again: it goes on where it was.
@@ -174,7 +177,8 @@ how long input takes and who makes the pictures.
 
 ### Launcher
 
-- **Search** over every setting (Ctrl+F), and a layout after VODKA's launcher: Play, Settings, Mods, This PC and Runs.
+- **Mods with a switch each**, off by default: VISE (letilav0), KZIOX REAL (Kziox), Vice Living (pictoe), Vice Fixes (ttolerantss) and leaveret's QoL (leaveret). The launcher fetches them from their makers when you ask and says when there is a newer one. None of them is in RUM's download.
+- **Search** over every setting (Ctrl+F), and a layout after VODKA's launcher: it opens on your settings with the presets on top, then Saves, Mods, Multiplayer (FasterMP), Achievements, System and Logs. In English, Spanish, Brazilian Portuguese, French and German. One click sets up for your card, for playing or for playing and streaming.
 - **Presets** as tiles: Max FPS, Performance, Balanced, Quality and Stream; Series S, Series X or PS5 Pro beside them; and more on Settings, Launcher (Ray tracing High
   and Ultra, Ultra with Ray Reconstruction, and one each for 12, 8 and 6 GB cards). They leave the resolution, HDR, controls and folders alone. You can save your own,
   and use the ones you saved in Fidelity.
@@ -191,6 +195,11 @@ without steps, walking and radio keys, and options for the map.
 ---
 
 ## When something goes wrong
+
+**Please send the log, also when it runs well.** We have one PC to test on, so every other card is known only from you.
+
+1. In the launcher: **Logs**, **Logs for a bug report**, **Zip**. It takes your Windows user name out and sends nothing by itself.
+2. Attach the zip to your report on RecompLauncher, in #test-reports on [our Fluxer server](https://fluxer.gg/8gVyE6ZW), or to an [issue here](https://github.com/rumlauncher/Rum/issues), with a line on what you did and what you saw.
 
 The log is `logs\play.log`. Its first lines name the build, and a warning that ends in ": left out" says what did not fit the game.
 

@@ -267,6 +267,7 @@ impl Submission {
                     match open.list.cast::<ID3D12CommandList>() {
                         Ok(list) if kind == card.kind => {
                             super::listing::ran(open.name, which);
+                            super::handed::gone(open.name);
                             labels::went("run", which, open.name, 0);
                             g.group.push(Some(list));
                             g.ran.push((open.number, open.marks));
@@ -470,6 +471,7 @@ impl Submission {
     /// A list of ours that will not run.
     fn lost(&self, open: Open, how: &AtomicU64) {
         how.fetch_add(1, Relaxed);
+        super::handed::gone(open.name);
         self.give_back(open.number);
     }
 
@@ -559,6 +561,7 @@ impl Lists for Submission {
     }
 
     fn waste(&self, open: Open) {
+        super::handed::gone(open.name);
         self.give_back(open.number);
     }
 

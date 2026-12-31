@@ -150,6 +150,7 @@ cbuffer Constants : register(b0)
 #define VECTORS 128u      // vectors_in is bound
 #define HISTORY 256u      // history_in holds the last frame's (crate::rr::convert::history_pick)
 #define RESPONSIVITY 512u // write the responsivity mask
+#define UNCOVERED 16384u  // with RESPONSIVITY: any surface newly in view, not only smooth ones that reflect
 #define PHASE 1024u       // compare capture and dispatch sequences for 2x2 samples
 #define PREV_DEPTH 2048u  // predict previous view depth on static surfaces
 #define SPECULAR_MV 4096u // write the specular motion vectors (set only with HIT, DEPTH, CAMERA, VECTORS at the
@@ -1920,7 +1921,7 @@ void guide(int2 p, bool copy_found, uint captured_sequence)
         reflective = reflectivity(roughness, specular);
     }
     bool lost = with_hit && hit == 0.0;
-    bool need_past = reprojects && (lost || reflective > 0.0);
+    bool need_past = reprojects && (lost || reflective > 0.0 || (flags & UNCOVERED) != 0u);
     bool write_motion = (flags & SPECULAR_MV) != 0u;
     float2 surface_mv = 0.0;
     [branch] if (write_motion || need_past)
@@ -1982,7 +1983,12 @@ void guide(int2 p, bool copy_found, uint captured_sequence)
     history_out[p] = float4(measured ? hit : -hit, with_camera ? c.distance : -1.0, oct_encode(n));
 
     if ((flags & RESPONSIVITY) != 0u)
-        responsivity_out[p] = responsiveness(past, reflective, roughness, hit, measured);
+    {
+        float answer = responsiveness(past, reflective, roughness, hit, measured);
+        if ((flags & UNCOVERED) != 0u && past.on_screen && !past.same && !past.unknown)
+            answer = 1.0;
+        responsivity_out[p] = answer;
+    }
 
     // Keep zero distinct from a measured miss for the motion solver even
     // though the distance output represents both as FAR.

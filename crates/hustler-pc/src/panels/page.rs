@@ -79,6 +79,8 @@ pub(super) enum Mark {
     Graph { at: [f32; 2], size: [f32; 2], numbers: Vec<f32>, top: f32, lines: Vec<f32>, filled: bool },
     /// The bottle and the name, as high as this.
     Logo { at: [f32; 2], high: f32 },
+    /// A cup, as high and as wide as this.
+    Trophy { at: [f32; 2], high: f32 },
 }
 
 /// How much a panel's ground covers of the picture under it. (As much as Vodka Continued's.)
@@ -143,6 +145,10 @@ impl Page {
 
     pub(super) fn words(&mut self, at: [f32; 2], size: [f32; 2], text: impl Into<String>, how: How) {
         self.marks.push(Mark::Words { at, size, text: text.into(), how });
+    }
+
+    pub(super) fn trophy(&mut self, at: [f32; 2], high: f32) {
+        self.marks.push(Mark::Trophy { at, high });
     }
 
     /// A thin line across, `margin` from both sides.

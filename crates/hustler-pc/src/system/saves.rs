@@ -845,6 +845,7 @@ pub(super) extern "system" fn write_async(update: *const Arc<Update>, block: *mu
         let bytes: usize = update.changes.iter().filter_map(|(_, bytes)| bytes.as_ref().map(Vec::len)).sum();
         let after = asked.elapsed().as_millis();
         tracing::info!("saves: {}: {} parts, {bytes} bytes, after {after} ms: {done:?}", update.name, update.changes.len());
+        crate::scene::save::written(&update.name, done.is_ok());
         call.finish(done.map(|()| Outcome::nothing()));
     }));
     S_OK

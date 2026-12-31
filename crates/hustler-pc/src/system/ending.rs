@@ -279,6 +279,11 @@ pub(super) fn anew(_program: &str, arguments: &str) {
     });
 }
 
+/// The player wants to stop.
+pub(crate) fn close() {
+    end("the player closed it in the menu");
+}
+
 /// The player wants the game to begin anew, the way it was started.
 pub(crate) fn again() {
     let arguments = std::env::args().skip(1).map(|a| if a.contains(' ') { format!("\"{a}\"") } else { a });

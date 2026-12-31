@@ -5,8 +5,15 @@
 //! Together that can be more than the frame took, for many threads work on one; and what the engine itself was slow with is not in it: a long frame
 //! with next to nothing noted is the engine's (or Windows').
 use std::fmt::Write as _;
+use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+use windows::Win32::System::Threading::GetCurrentProcess;
+
+use crate::panels::Spent;
+use crate::streamline::abi;
 
 /// What can hold a frame up.
 #[derive(Clone, Copy)]
@@ -97,6 +104,51 @@ pub(super) fn is_over(began: Option<Instant>, says: impl FnOnce() -> String) {
     }
 }
 
+/// The two parts of a frame the engine itself works at, by their places at Reflex's markers (`streamline/abi.rs`): where each begins, one further it ends.
+const PARTS: [(u32, &str); 2] = [(abi::SIMULATION_START, "update"), (abi::RENDER_SUBMIT_START, "drawing")];
+/// When each began, in nanoseconds since [`START`] (0: it is over), and how long the longest since the last picture took.
+static AT: [[AtomicU64; 2]; 2] = [const { [const { AtomicU64::new(0) }; 2] }; 2];
+static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+
+/// A frame is at this place of its way.
+pub(crate) fn at(place: u32) {
+    for (&(begins, _), [began, longest]) in PARTS.iter().zip(&AT) {
+        let now = || (START.elapsed().as_nanos() as u64).max(1);
+        if place == begins {
+            began.store(now(), Relaxed);
+        } else if place == begins + 1 {
+            let since = began.swap(0, Relaxed);
+            if since != 0 {
+                longest.fetch_max(now().saturating_sub(since), Relaxed);
+            }
+        }
+    }
+}
+
+/// What Windows counts of the processors, and how often memory that a thread wanted was not at hand.
+#[derive(Clone, Copy)]
+struct Pc {
+    spent: Spent,
+    faults: u32,
+}
+
+impl Pc {
+    fn now() -> Option<Pc> {
+        let mut memory = PROCESS_MEMORY_COUNTERS::default();
+        // SAFETY: a plain question about this process, with room for the answer.
+        unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut memory, size_of_val(&memory) as u32) }.ok().ok()?;
+        Some(Pc { spent: Spent::now()?, faults: memory.PageFaultCount })
+    }
+
+    /// Milliseconds on all processors together with the game and with other programs since `before`, and the faults.
+    fn since(self, before: Pc) -> [f64; 3] {
+        let of = |now: u64, before: u64| now.saturating_sub(before) as f64 / 10_000.0;
+        let game = of(self.spent.game, before.spent.game);
+        let others = of(self.spent.all, before.spent.all) - of(self.spent.idle, before.spent.idle) - game;
+        [game, others.max(0.0), self.faults.wrapping_sub(before.faults).into()]
+    }
+}
+
 type Sums = [[u64; 2]; NAMES.len()];
 
 /// A frame that took long.
@@ -106,12 +158,16 @@ struct Long {
     /// When it was over, by the clock the log goes by.
     over: SystemTime,
     of: Sums,
+    /// The longest update and the longest drawing meanwhile.
+    parts: [Duration; 2],
+    pc: Option<[f64; 3]>,
 }
 
 /// The long frames of some seconds.
 #[derive(Default)]
 pub(super) struct Slow {
     before: Sums,
+    pc: Option<Pc>,
     longest: Vec<Long>,
 }
 
@@ -134,12 +190,16 @@ impl Slow {
             *new -= old;
         }
         self.before = now;
+        let parts = AT.each_ref().map(|[_, longest]| Duration::from_nanos(longest.swap(0, Relaxed)));
+        let pc_now = Pc::now();
+        let pc = pc_now.zip(self.pc).map(|(now, before)| now.since(before));
+        self.pc = pc_now;
         if !is_long(took, usual) {
             return;
         }
         let at = self.longest.partition_point(|l| l.took >= took);
         if at < TOLD {
-            self.longest.insert(at, Long { number, took, over: SystemTime::now(), of });
+            self.longest.insert(at, Long { number, took, over: SystemTime::now(), of, parts, pc });
             self.longest.truncate(TOLD);
         }
     }
@@ -158,13 +218,20 @@ impl std::fmt::Display for Long {
         let mut held: Vec<_> = self.of.iter().zip(NAMES).map(|(&[ns, n], name)| (Duration::from_nanos(ns), n, name)).filter(|h| h.0 >= LITTLE).collect();
         held.sort_by_key(|h| std::cmp::Reverse(h.0));
         if held.is_empty() {
-            return f.write_str("; nothing of ours held it up");
+            f.write_str("; nothing of ours held it up")?;
+        } else {
+            let mut all = String::new();
+            for (time, n, name) in held {
+                let _ = write!(all, ", {name} {:.1} ms ({n})", ms(time));
+            }
+            write!(f, "; meanwhile, all threads together: {}", &all[2..])?;
         }
-        let mut all = String::new();
-        for (time, n, name) in held {
-            let _ = write!(all, ", {name} {:.1} ms ({n})", ms(time));
+        for (time, (_, name)) in self.parts.iter().zip(PARTS).filter(|(time, _)| !time.is_zero()) {
+            write!(f, "; the longest {name} took {:.1} ms", ms(*time))?;
         }
-        write!(f, "; meanwhile, all threads together: {}", &all[2..])
+        // (Windows counts in steps of some milliseconds.)
+        let Some([game, others, faults]) = self.pc else { return Ok(()) };
+        write!(f, "; the processors: about {game:.0} ms with the game, {others:.0} with other programs; {faults} page faults")
     }
 }
 
@@ -222,6 +289,24 @@ mod tests {
         let told = slow.told();
         assert_eq!(told.len(), TOLD);
         assert!(told[0].starts_with("frame 18 ") && told[TOLD - 1].starts_with("frame 15 "));
+    }
+
+    #[test]
+    fn a_long_frame_says_how_long_the_engine_was_at_it_and_what_the_processors_did() {
+        let mut slow = Slow::default();
+        slow.frame(1, Duration::from_millis(16), Duration::from_millis(16));
+        at(abi::RENDER_SUBMIT_START);
+        std::thread::sleep(Duration::from_millis(12));
+        at(abi::RENDER_SUBMIT_END);
+        // (An end without a beginning says nothing.)
+        at(abi::RENDER_SUBMIT_END);
+        slow.frame(2, Duration::from_millis(60), Duration::from_millis(16));
+        let told = slow.told().remove(0);
+        let drawing: f64 = told.split("the longest drawing took ").nth(1).and_then(|t| t.split(' ').next()).unwrap().parse().unwrap();
+        assert!((12.0..60.0).contains(&drawing) && told.contains("ms with the game") && told.ends_with(" page faults"), "{told}");
+        let spent = |game, idle, all| Spent { game, idle, all };
+        let (before, now) = (Pc { spent: spent(0, 0, 0), faults: u32::MAX }, Pc { spent: spent(200_000, 500_000, 1_000_000), faults: 4 });
+        assert_eq!(now.since(before), [20.0, 30.0, 5.0]);
     }
 
     #[test]

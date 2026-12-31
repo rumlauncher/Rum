@@ -17,10 +17,14 @@
 
 #![windows_subsystem = "windows"]
 
+#[path = "../../crates/hustler-pc/src/achievements_list.rs"]
+mod achievements_list;
 mod app;
+mod extras;
 mod fit;
 mod game;
 mod ini;
+mod lang;
 mod launcher;
 mod launcher_more;
 mod mods;
@@ -30,6 +34,7 @@ mod prepare;
 mod presets;
 mod sys;
 mod theme;
+mod vise;
 
 use std::path::PathBuf;
 
@@ -40,7 +45,10 @@ fn main() {
     let value = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     let mut root = value("--root").map(PathBuf::from);
     if args.iter().any(|a| a == "--get") {
-        std::process::exit(prepare::run_get(&launcher::Paths::find(root)));
+        std::process::exit(prepare::run_get(&launcher::Paths::find(root), args.iter().any(|a| a == "--xess")));
+    }
+    if let Some(what) = value("--extra") {
+        std::process::exit(extras::run(&launcher::Paths::find(root), &what, value("--file").as_deref().map(std::path::Path::new)));
     }
     if args.iter().any(|a| a == "--prepare") {
         std::process::exit(prepare::run(&launcher::Paths::find(root), &args));
@@ -76,6 +84,10 @@ fn main() {
     let offscreen = tested && !onscreen;
     let mut l = launcher::Launcher::new(root, (shot.is_some() && !clicks) || idle.is_some());
     l.no_spawn = tested;
+    if !tested {
+        l.look_for_newer(false);
+        l.tell_of_frames();
+    }
     // The layout is W x H points; on a screen too small for it the whole window is zoomed down to fit.
     let zoom = if tested {
         1.0
@@ -129,6 +141,9 @@ fn main() {
         Box::new(move |cc| {
             let mut app = app::App::new(cc, l, zoom, shots, tested);
             app.check = check_dir.clone();
+            if lang::asked() {
+                app.every_text();
+            }
             if let Some(secs) = idle {
                 let ctx = cc.egui_ctx.clone();
                 std::thread::spawn(move || {
@@ -140,6 +155,7 @@ fn main() {
             Ok(Box::new(Done { app, rc, sv, fl, fr }))
         }),
     );
+    lang::told();
     if let Err(e) = run {
         if shot.is_some() {
             eprintln!("the window could not start: {e}");

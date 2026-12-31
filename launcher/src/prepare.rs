@@ -73,30 +73,21 @@ fn sum(file: &Path) -> Option<String> {
     lines.lines().map(|l| l.replace(' ', "").trim().to_ascii_lowercase()).find(|l| l.len() == 64 && l.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// Hustler's files, downloaded, compared and put into bin. What was downloaded before it broke off is gone on with.
-fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> {
-    let folder = paths.root.join("launcher-data").join("download");
-    std::fs::create_dir_all(&folder).map_err(|e| format!("{} could not be made: {e}", folder.display()))?;
-    // (Two at once would write into one file. Windows lets go of it when this ends, however it does.)
-    let lock = std::fs::OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).open(folder.join("lock"));
-    let _lock = lock.map_err(|_| "It is being downloaded already. Wait a moment, then try again.".to_owned())?;
-    let zip = folder.join("hustler.zip");
-    let have = || std::fs::metadata(&zip).map_or(0, |m| m.len());
-    if more::free_bytes(&paths.root).is_some_and(|free| free + have() < ROOM) {
-        return Err("There is not enough room: RUM's drive needs 2 GB free for this.".into());
-    }
+/// `url` into the file `zip`, compared; what was downloaded before it broke off is gone on with. `most`: how far that is of the whole job.
+pub(crate) fn fetch(zip: &Path, url: &str, size: u64, sha256: &str, most: f64) -> Result<(), String> {
+    let have = || std::fs::metadata(zip).map_or(0, |m| m.len());
     if have() > size {
-        let _ = std::fs::remove_file(&zip);
+        let _ = std::fs::remove_file(zip);
     }
     if have() < size {
         let mut curl = windows("curl.exe");
         curl.args(["--location", "--fail", "--silent", "--show-error", "--retry", "5", "--connect-timeout", "20", "--continue-at", "-", "--output"]);
-        let mut curl = curl.arg(&zip).arg(url).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("Windows' curl.exe could not be started: {e}"))?;
+        let mut curl = curl.arg(zip).arg(url).stdout(Stdio::null()).stderr(Stdio::inherit()).spawn().map_err(|e| format!("Windows' curl.exe could not be started: {e}"))?;
         let mut said = None;
         let ended = loop {
             let percent = have() * 100 / size;
             if said.replace(percent) != Some(percent) {
-                println!("progress {:.2} {} of {} MB downloaded", 0.9 * percent as f64 / 100.0, have() >> 20, size >> 20);
+                println!("progress {:.2} {} of {} MB downloaded", most * percent as f64 / 100.0, have() >> 20, size >> 20);
                 let _ = std::io::stdout().flush();
             }
             match curl.try_wait() {
@@ -109,11 +100,27 @@ fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> 
             return Err("The download stopped. Check your internet connection and press Download again: it goes on where it was.".into());
         }
     }
-    println!("progress 0.91 The download is checked");
-    if sum(&zip).as_deref() != Some(sha256) {
-        let _ = std::fs::remove_file(&zip);
+    println!("progress {:.2} The download is checked", most + 0.01);
+    if sum(zip).as_deref() != Some(sha256) {
+        let _ = std::fs::remove_file(zip);
         return Err("The download is not the file it should be, so it was deleted. Press Download again.".into());
     }
+    Ok(())
+}
+
+/// Hustler's files, downloaded, compared and put into bin. What was downloaded before it broke off is gone on with.
+fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> {
+    let folder = paths.root.join("launcher-data").join("download");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("{} could not be made: {e}", folder.display()))?;
+    // (Two at once would write into one file. Windows lets go of it when this ends, however it does.)
+    let lock = std::fs::OpenOptions::new().write(true).create(true).truncate(true).share_mode(0).open(folder.join("lock"));
+    let _lock = lock.map_err(|_| "It is being downloaded already. Wait a moment, then try again.".to_owned())?;
+    let zip = folder.join("hustler.zip");
+    let have = || std::fs::metadata(&zip).map_or(0, |m| m.len());
+    if more::free_bytes(&paths.root).is_some_and(|free| free + have() < ROOM) {
+        return Err("There is not enough room: RUM's drive needs 2 GB free for this.".into());
+    }
+    fetch(&zip, url, size, sha256, 0.9)?;
     println!("progress 0.93 The files are unpacked");
     let new = folder.join("new");
     let _ = std::fs::remove_dir_all(&new);
@@ -132,9 +139,30 @@ fn get(paths: &Paths, url: &str, size: u64, sha256: &str) -> Result<(), String> 
     Ok(())
 }
 
-/// [`get`] as a program: its exit code. Why it failed is the last line.
-pub fn run_get(paths: &Paths) -> i32 {
-    match get(paths, FROM, SIZE, SHA256) {
+/// Intel's two files for frame generation, from Intel's own pages: name, size, SHA-256.
+const INTELS: [(&str, u64, &str); 2] = [
+    ("libxess_fg.dll", 22_957_432, "ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27"),
+    ("libxell.dll", 415_368, "d2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7"),
+];
+
+fn get_intels(paths: &Paths) -> Result<(), String> {
+    let folder = paths.bin.join("xess");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("{} could not be made: {e}", folder.display()))?;
+    for (name, size, sha256) in INTELS.into_iter().filter(|file| !folder.join(file.0).is_file()) {
+        // (Under its own name only once it is whole and compared.)
+        let new = folder.join(format!("{name}.new"));
+        fetch(&new, &format!("https://raw.githubusercontent.com/intel/xess/v3.0.2/bin/{name}"), size, sha256, 0.9)?;
+        std::fs::rename(&new, folder.join(name)).map_err(|e| format!("{name} could not be put into bin\\xess: {e}"))?;
+    }
+    println!("progress 1 Ready");
+    Ok(())
+}
+
+/// [`get`] as a program: its exit code. Why it failed is the last line. `intels`: Intel's files, too.
+pub fn run_get(paths: &Paths, intels: bool) -> i32 {
+    let there = PARTS.iter().all(|part| paths.bin.join(part).exists());
+    let got = if there { Ok(()) } else { get(paths, FROM, SIZE, SHA256) };
+    match got.and_then(|()| if intels { get_intels(paths) } else { Ok(()) }) {
         Ok(()) => 0,
         Err(why) => {
             println!("{why}");

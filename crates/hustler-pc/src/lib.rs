@@ -18,6 +18,7 @@
 //!
 //! [`title`] names the build all addresses are of; [`d3d`] is what every caller of Direct3D shares.
 mod achievements;
+mod achievements_list;
 pub mod d3d;
 mod dlss;
 pub mod engine;
@@ -36,3 +37,4 @@ mod switches;
 pub mod system;
 pub mod title;
 mod wide;
+mod vise;

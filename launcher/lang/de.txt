@@ -1,0 +1,1672 @@
+(Off: the start after such an end asks whether to, for five starts.)	(Aus: Der Start nach so einem Ende fragt, ob es für fünf Starts an sein soll.)
+(Up to Fidelity-Hustler 2 it did not while this was on, and there were more hitches.)	(Bis Fidelity-Hustler 2 tat es das nicht, solange das an war, und es ruckelte mehr.)
+(less memory, the Series S's picture)	(weniger Speicher, das Bild der Series S)
+0 keeps none, and each is unpacked again.	0 behält keine, und jede wird neu entpackt.
+0 keeps none.	0 behält keine.
+0.4 MB.	0,4 MB.
+1 ID	1 ID
+1 is the console's.	1 ist die der Konsole.
+1 level down	1 Stufe tiefer
+1 save	1 Spielstand
+1 setting found	1 Einstellung gefunden
+12 GB card	12-GB-Karte
+13 MB, from its maker's page.	13 MB, von der Seite der Autoren.
+16 GB for Series S.	16 GB für Series S.
+16 GB for Series X, 8 GB for Series S.	16 GB für Series X, 8 GB für Series S.
+16 GB for Series X.	16 GB für Series X.
+2 MB.	2 MB.
+2 levels down	2 Stufen tiefer
+20 MB, from fastermp.app.	20 MB, von fastermp.app.
+21 MB.	21 MB.
+32 GB for Series X, 16 GB for Series S.	32 GB für Series X, 16 GB für Series S.
+32 GB for Series X.	32 GB für Series X.
+340 MB.	340 MB.
+3x to 6x on RTX 40 cards.	3x bis 6x auf RTX-40-Karten.
+48 GB or more together.	Zusammen 48 GB oder mehr.
+5 (the game's)	5 (die des Spiels)
+6 GB card (low-end)	6-GB-Karte (Einstiegsklasse)
+8 GB card	8-GB-Karte
+8 GB for Series S.	8 GB für Series S.
+8 threads	8 Threads
+809 MB.	809 MB.
+A DualSense's adaptive triggers.	Die adaptiven Trigger eines DualSense.
+A Fidelity near this folder, or where its installer puts it, was looked for at the first start already.	Nach einem Fidelity bei diesem Ordner oder am Ort seines Installers wurde schon beim ersten Start gesucht.
+A frame rate of 30 (Display) goes best with it.	Am besten passt eine Bildrate von 30 (Anzeige) dazu.
+A free mod by pictoe, for VISE.	Eine kostenlose Mod von pictoe, für VISE.
+A free overhaul of how the game looks, by Kziox, for VISE: light, nights, rain, water, roads, grass, a chest camera.	Eine kostenlose Überarbeitung des Aussehens, von Kziox, für VISE: Licht, Nächte, Regen, Wasser, Straßen, Gras und eine Brustkamera.
+A free, open-source host for mods, by letilav0 (MIT), with a menu of its own (Insert in the game).	Eine freie, quelloffene Grundlage für Mods, von letilav0 (MIT), mit eigenem Menü (Einfg im Spiel).
+A free, open-source host for mods, by letilav0 (MIT).	Eine freie, quelloffene Grundlage für Mods, von letilav0 (MIT).
+A life and business sim: buy homes, run shops, keep pets, a crime career.	Eine Lebens- und Geschäftssimulation: Häuser kaufen, Läden führen, Tiere halten, eine Verbrecherkarriere.
+A mod for VISE.	Eine Mod für VISE.
+A mod is a program: it can do on this PC whatever you can.	Eine Mod ist ein Programm: Sie kann auf diesem PC alles, was du kannst.
+A mod: its .zip, .asi or .dll	Eine Mod: ihre .zip, .asi oder .dll
+A name with nothing after its = takes the switch away.	Ein Name mit nichts nach dem = entfernt den Schalter.
+A new driver or a new version starts it anew.	Ein neuer Treiber oder eine neue Version fängt von vorn an.
+A part of the story: shown once you have it.	Ein Teil der Geschichte: wird gezeigt, sobald du ihn hast.
+A picture of another shape than the window is stretched over all of it, instead of black beside it: off or on.	Ein Bild mit anderer Form als das Fenster wird über das ganze gestreckt, statt Schwarz daneben: aus oder ein.
+A preset needs a name.	Ein Preset braucht einen Namen.
+A preset of Fidelity's launcher can be put there, too.	Auch ein Preset aus Fidelitys Launcher kann dort liegen.
+A second GPU queue beside all 8 recording threads: 8 to 10 % less work for an RTX 5060.	Eine zweite GPU-Warteschlange neben allen 8 Aufzeichnungs-Threads: 8 bis 10 % weniger Arbeit für eine RTX 5060.
+A second GPU queue.	Eine zweite GPU-Warteschlange.
+A server you look at or join sees your internet address, and can change your game while you are on it.	Ein Server, den du ansiehst oder betrittst, sieht deine Internetadresse und kann dein Spiel verändern, solange du dort bist.
+A start from here: when, how long it ran, how it ended;	Ein Start von hier: wann, wie lange, wie er endete;
+A switch is LARP_NAME=value (letters, digits and _).	Ein Schalter ist LARP_NAME=Wert (Buchstaben, Ziffern und _).
+A window asks before anything of yours here makes room for them; it is kept in the folder before-fidelity then.	Ein Fenster fragt, bevor etwas von dir hier dafür Platz macht; es bleibt dann im Ordner before-fidelity erhalten.
+ACHIEVEMENTS	ERFOLGE
+ADVANCED	ERWEITERT
+Above normal	Höher als normal
+Achievement pop-ups	Erfolgsmeldungen
+Achievements	Erfolge
+Acquire all 8 purchasable garages.	Kaufe alle 8 erhältlichen Garagen.
+Adaptive triggers	Adaptive Trigger
+Add	Hinzufügen
+Add a mod	Mod hinzufügen
+Add this?	Diese hinzufügen?
+Add-ons by Store ID	Erweiterungen nach Store-ID
+Add-ons you own	Erweiterungen, die du besitzt
+Adds lying prone, first person, sprinting indoors and more trunk space.	Bringt Hinlegen, Ego-Sicht, Sprinten in Gebäuden und mehr Platz im Kofferraum.
+Advanced	Erweitert
+Advanced system settings, Performance, Advanced, Virtual memory.	Erweiterte Systemeinstellungen, Leistung, Erweitert, Virtueller Arbeitsspeicher.
+After that the launcher opens on your settings.	Danach öffnet sich der Launcher bei deinen Einstellungen.
+Against dark specks on sunlit roads.	Gegen dunkle Punkte auf sonnigen Straßen.
+Aiming, driving and flying, and a DualSense's own.	Zielen, Fahren und Fliegen, und was ein DualSense mitbringt.
+All are counted on the page Achievements either way.	Gezählt werden alle so oder so auf der Seite Erfolge.
+All of the HUD (experimental)	Das ganze HUD (experimentell)
+All that are on, and any others you own.	Alle eingeschalteten und weitere, die du besitzt.
+Alt+Enter switches in the game.	Alt+Eingabe wechselt im Spiel.
+Alt+Enter toggles while playing.	Alt+Eingabe wechselt während des Spielens.
+Amber	Bernstein
+Ambient lighting	Umgebungslicht
+An ID has letters and digits; commas stand between them.	Eine ID hat Buchstaben und Ziffern; dazwischen stehen Kommas.
+An add-on's ID has letters and digits; commas stand between them.	Die ID einer Erweiterung hat Buchstaben und Ziffern; dazwischen stehen Kommas.
+An early release.	Eine frühe Version.
+An estimate from RUM's own flights and play.	Eine Schätzung aus RUMs eigenen Tests und Spielzeiten.
+An estimate, after VODKA's measurements.	Eine Schätzung nach VODKAs Messungen.
+An older one of that name is replaced, its settings stay.	Eine ältere mit demselben Namen wird ersetzt, ihre Einstellungen bleiben.
+Another switch	Ein weiterer Schalter
+Any other LARP_ switch, typed as LARP_NAME=value.	Jeder andere LARP_-Schalter, eingegeben als LARP_NAME=Wert.
+Applied at once.	Sofort angewendet.
+Apply	Anwenden
+Apply it, and Update the preset in use writes over it.	Wende es an, dann überschreibt es „Benutztes Preset aktualisieren“.
+Apr	Apr.
+As Windows	Wie Windows
+As a stick	Wie ein Stick
+Asks GitHub whether there is a newer one.	Fragt GitHub, ob es ein neueres gibt.
+Asks for a name.	Fragt nach einem Namen.
+Asks for a second click.	Fragt nach einem zweiten Klick.
+Asks its page whether there is a newer one.	Fragt seine Seite, ob es ein neueres gibt.
+Asks the makers' pages whether there are newer ones: GitHub, and libertycity.net for KZIOX REAL.	Fragt die Seiten der Autoren, ob es neuere gibt: GitHub, und libertycity.net für KZIOX REAL.
+Assemble a custom outfit across every apparel slot.	Stelle ein eigenes Outfit aus allen Kleidungsarten zusammen.
+Assemble all 3 collectible card sets.	Vervollständige alle 3 Sammelkartensätze.
+Async compute	Asynchrones Compute
+Async compute needs 5.	Async Compute braucht 5.
+At 50% small loose parts of wrecks go sooner; from 37.5% down cars further off get simpler lights and trim; at 25% and lower cars close by look blocky.	Bei 50% verschwinden kleine lose Wrackteile früher; ab 37.5% abwärts haben fernere Autos einfachere Lichter und Zierteile; bei 25% und weniger wirken nahe Autos klotzig.
+Aug	Aug.
+Auto keeps the distance as sharp under DLSS as in a full picture.	Auto hält die Ferne unter DLSS so scharf wie in einem vollen Bild.
+Auto keeps them sharp.	Auto hält sie scharf.
+Auto: on with a PlayStation pad.	Auto: an mit einem PlayStation-Controller.
+Automatic	Automatisch
+Automatic goes by the processor; 8 threads suits one with eight fast cores; the game's own is 5 threads and a second queue on the card, for few cores.	Automatisch richtet sich nach dem Prozessor; 8 Threads passen zu acht schnellen Kernen; das des Spiels hat 5 Threads und eine zweite Warteschlange auf der Karte, für wenige Kerne.
+Back to the default (or right-click the row)	Zurück zum Standard (oder Rechtsklick auf die Zeile)
+Balanced	Ausgewogen
+Balanced: every texture as fine as the screen shows, as in Tequila.	Ausgewogen: Jede Textur so fein, wie der Bildschirm sie zeigt, wie in Tequila.
+Base horizontal field of view at 16:9.	Horizontales Grundsichtfeld bei 16:9.
+Best for this card.	Am besten für diese Karte.
+Better with {0} at {1} (Graphics).	Besser mit {0} auf {1} (Grafik).
+Bigger mods are made for it.	Größere Mods werden dafür gemacht.
+Black	Schwarz
+Blue	Blau
+Bluetooth haptics buffer	Bluetooth-Haptikpuffer
+Blur of what the camera is not focused on.	Unschärfe dessen, worauf die Kamera nicht fokussiert.
+Borderless	Randlos
+Borderless covers the whole display.	Randlos deckt den ganzen Bildschirm ab.
+Borderless: fills the whole monitor with Direct Flip and instant Alt+Tab (default).	Randlos: füllt den ganzen Monitor mit Direct Flip und sofortigem Alt+Tab (Standard).
+Bottom left	Unten links
+Bottom right	Unten rechts
+Bounced light, and the reflections with it.	Zurückgeworfenes Licht und die Reflexionen damit.
+Branches of four in Fidelity's shaders	Viererzweige in Fidelitys Shadern
+Bring in a high-value bail target alive.	Liefere einen wertvollen Kautionsflüchtigen lebend ab.
+Bring textures back to the card	Texturen zurück auf die Karte holen
+Brown	Braun
+Browse	Durchsuchen
+Browse opens a file picker for its {0}.	Durchsuchen öffnet eine Dateiauswahl für {0}.
+Built on:	Aufgebaut auf:
+Button prompts	Tastensymbole
+By itself	Von selbst
+By the interface	Durch die Oberfläche
+CONTROLS	STEUERUNG
+CPU profile	CPU-Profil
+CPU profile:	CPU-Profil:
+Cache folder	Cache-Ordner
+Calm glaring points (Ray Reconstruction)	Grelle Punkte beruhigen (Ray Reconstruction)
+Camera on a wide screen	Kamera auf breitem Bildschirm
+Can be made again.	Lassen sich neu erstellen.
+Cancel	Abbrechen
+Capture and save a scenic shot with Photo Studio.	Mach und speichere ein Landschaftsfoto mit Photo Studio.
+Car detail distance	Detaildistanz der Autos
+Card crash notes	Absturznotizen der Karte
+Card memory left free	Frei gelassener Kartenspeicher
+Centered	Mittig
+Changes NVIDIA's library in memory.	Ändert NVIDIAs Bibliothek im Speicher.
+Changes how the game looks: light, nights, rain, water and roads.	Ändert, wie das Spiel aussieht: Licht, Nächte, Regen, Wasser und Straßen.
+Check for newer versions	Nach neueren Versionen suchen
+Check now	Jetzt prüfen
+Check your internet connection and press Download again: it goes on where it was.	Prüfe deine Internetverbindung und drücke noch einmal Herunterladen: Es geht dort weiter.
+Checks last frame's depth on surfaces that move with the camera.	Prüft die Tiefe des letzten Bildes auf Flächen, die sich mit der Kamera bewegen.
+Chinese (simplified)	Chinesisch (vereinfacht)
+Chinese (traditional)	Chinesisch (traditionell)
+Choose	Auswählen
+Choose file	Datei wählen
+Choose the folder of your copy that has it.	Wähle den Ordner deiner Kopie, der es hat.
+Choose your game file.	Wähle deine Spieldatei.
+Clear	Leeren
+Clear all 42 shooting range drills.	Meistere alle 42 Schießübungen.
+Clear an enemy compound without tripping an alarm.	Räume ein feindliches Gelände, ohne Alarm auszulösen.
+Clear the cache	Cache leeren
+Clear the cache (the next start compiles everything again)	Cache leeren (der nächste Start kompiliert alles neu)
+Click again	Nochmals klicken
+Click again to reset	Zum Zurücksetzen nochmals klicken
+Click to skip	Klicken zum Überspringen
+Click to type any frame rate, 1 to {0}.	Klicke, um eine Bildrate von 1 bis {0} einzugeben.
+Click, drag and wheel on the world map.	Klicken, Ziehen und Rad auf der Weltkarte.
+Close	Schließen
+Close other programs while playing.	Schließe beim Spielen andere Programme.
+Coarser textures take less graphics memory.	Gröbere Texturen brauchen weniger Grafikspeicher.
+Collect 250,000 in marked bills.	Sammle 250,000 in markierten Scheinen.
+Compile	Kompilieren
+Compile everything now	Jetzt alles kompilieren
+Compiled programs	Kompilierte Programme
+Compiled programs and unpacked textures.	Kompilierte Programme und entpackte Texturen.
+Compiled programs are not in it.	Kompilierte Programme zählen nicht dazu.
+Compiles every pipeline the engine is known to draw with, on all threads, before you play.	Kompiliert vor dem Spielen auf allen Threads alles, womit die Engine bekanntermaßen zeichnet.
+Complete 50 gameplay and mastery challenges.	Schaffe 50 Spiel- und Meisterschaftsherausforderungen.
+Complete all 250 stunt challenges across the state.	Schaffe alle 250 Stunt-Herausforderungen im Staat.
+Complete all 8 stranger storylines across Leonida.	Schließe alle 8 Geschichten von Fremden in Leonida ab.
+Complete the Mount Kalaga story chapter.	Schließe das Kapitel um Mount Kalaga ab.
+Complete the opening story sequence in Leonida.	Schließe den Anfang der Geschichte in Leonida ab.
+Console	Konsole
+Controller	Controller
+Controller: haptics and sound	Controller: Haptik und Ton
+Controller: light bar and touchpad	Controller: Lichtleiste und Touchpad
+Controller: triggers	Controller: Trigger
+Controls	Steuerung
+Copied first	Vorher kopiert
+Copies of your saves	Kopien deiner Spielstände
+Copies of your saves, so that nothing is lost.	Kopien deiner Spielstände, damit nichts verloren geht.
+Copies the saves before each Play from here.	Kopiert die Spielstände vor jedem Spielen von hier.
+Copies the saves now, into launcher-data\save-backups (the last 10 copies are kept).	Kopiert die Spielstände jetzt nach launcher-data\save-backups (die letzten 10 Kopien bleiben).
+Copy	Kopieren
+Copy only what changed	Nur Geändertes kopieren
+Copy the saves before each Play	Spielstände vor jedem Spielen kopieren
+Copy the saves now	Spielstände jetzt kopieren
+Costs 5 to 12 % of your fps.	Kostet 5 bis 12 % deiner fps.
+Costs some of the card's time.	Kostet etwas Zeit der Karte.
+Costs speed.	Kostet Geschwindigkeit.
+Could not start bin\hustler.exe:	bin\hustler.exe konnte nicht gestartet werden:
+Could not start {0}:	{0} konnte nicht gestartet werden:
+Crack all 5 regional bank vaults.	Knacke alle 5 Tresore der Regionalbanken.
+Cross the channel on a personal watercraft.	Überquere den Kanal mit einem Jetski.
+Cruise 10 miles alongside your partner on scooters.	Fahre 10 Meilen neben deinem Partner auf Rollern.
+Ctrl F	Strg F
+Custom	Eigenes
+Customize a full loadout with optics and grips.	Passe eine volle Ausrüstung mit Visieren und Griffen an.
+DISPLAY	ANZEIGE
+DLAA (native)	DLAA (nativ)
+DLSS preset	DLSS-Preset
+DLSS takes the noise out of ray-traced light, reflections and shadows itself, in the place of the game's own filters.	DLSS nimmt selbst das Rauschen aus Raytracing-Licht, -Reflexionen und -Schatten, anstelle der Filter des Spiels.
+DLSS upscaling	DLSS-Hochskalierung
+DLSS uses NVIDIA DLSS / DLSS Super Resolution; pick a mode below to set the render size (Native is DLAA).	DLSS nutzt NVIDIA DLSS / DLSS Super Resolution; wähle unten einen Modus für die Zeichengröße (Nativ ist DLAA).
+Damage models	Schadensmodelle
+Damage models of vehicles and objects.	Schadensmodelle von Fahrzeugen und Objekten.
+Dark corners.	Dunkle Ecken.
+Dark edges	Dunkle Ränder
+Dark title bar	Dunkle Titelleiste
+Darker corners while aiming or moving fast.	Dunklere Ecken beim Zielen oder bei hohem Tempo.
+Data folder	Datenordner
+Dec	Dez.
+Decal quality	Decal-Qualität
+Decoration texture shift	Dekor-Textur-Stufe
+Deep surface quality	Tiefe Oberflächen
+Default	Standard
+Default (15 GB)	Standard (15 GB)
+Default (by card)	Standard (nach Karte)
+Default (by memory)	Standard (nach Arbeitsspeicher)
+Default (by processor)	Standard (nach Prozessor)
+Default ({0} fps)	Standard ({0} fps)
+Default fits the card.	Der Standard passt zur Karte.
+Default is what the screen says of itself, which some say wrong or not at all.	Standard ist, was der Bildschirm von sich sagt; manche sagen es falsch oder gar nicht.
+Degrees from side to side at 16:9.	Grad von Seite zu Seite bei 16:9.
+Delete	Löschen
+Delete the preset in use	Benutztes Preset löschen
+Delete {0}	{0} löschen
+Deletes what the game keeps there (the folders pipelines, images and dstorage): the next start compiles everything again, which takes long.	Löscht, was das Spiel dort aufbewahrt (die Ordner pipelines, images und dstorage): Der nächste Start kompiliert alles neu, und das dauert lange.
+Depth of field	Tiefenunschärfe
+Detail	Detail
+Detail bias of vehicles.	Detail-Bias für Fahrzeuge.
+Detailed vehicles	Detaillierte Fahrzeuge
+Developer Mode	Entwicklermodus
+Direct	Direkt
+Direct lighting	Direktes Licht
+Discover and complete all 18 meditation spots.	Finde und nutze alle 18 Meditationsorte.
+Display	Anzeige
+Display language for the menu, performance overlay and advisor. Takes effect immediately.	Anzeigesprache für Menü, Leistungs-Overlay und Berater. Wirkt sofort.
+Display mode	Anzeigemodus
+Display peak	Spitzenhelligkeit
+Distance haze blur	Unschärfe des Dunstes in der Ferne
+Distance scale of object detail.	Distanzskala der Objektdetails.
+Distant lights in ray-traced shadows	Ferne Lichter in Raytracing-Schatten
+Download	Herunterladen
+Download VISE first (Mods), then drop it again.	Lade zuerst VISE herunter (Mods), dann zieh sie noch einmal her.
+Download it there, then drop the .zip here.	Lade es dort herunter und zieh dann die .zip hierher.
+Download it there, then drop the .zip on this window.	Lade es dort herunter und zieh dann die .zip auf dieses Fenster.
+Downloading.	Wird heruntergeladen.
+Draw distance	Sichtweite
+Drive 100 unique vehicle models across Leonida.	Fahre in Leonida 100 verschiedene Fahrzeugmodelle.
+Drop a mod's .zip on this window to add it, then switch it on or off.	Zieh die .zip einer Mod auf dieses Fenster, um sie hinzuzufügen, und schalte sie dann ein oder aus.
+Drop to add to your mods	Ablegen, um es zu deinen Mods hinzuzufügen
+DualSense haptics	DualSense-Haptik
+DualSense speaker	DualSense-Lautsprecher
+Dynamic: the colours the game gives it (police lights and the like).	Dynamisch: die Farben, die das Spiel ihr gibt (Blaulicht und dergleichen).
+Each file is copied once, before the launcher first writes it.	Jede Datei wird einmal kopiert, bevor der Launcher sie zum ersten Mal schreibt.
+Edit	Bearbeiten
+Effects	Effekte
+Empty the line of frames sooner	Bilderschlange früher leeren
+Enabled	Aktiviert
+Ended normally.	Normal beendet.
+Engine: detail and streaming	Engine: Detail und Streaming
+Engine: lighting	Engine: Beleuchtung
+Engine: shadows and ray tracing	Engine: Schatten und Raytracing
+Engine: water	Engine: Wasser
+Engine: world and the rest	Engine: Welt und der Rest
+Enough for Series S.	Genug für Series S.
+Enough for Series X with ray tracing.	Genug für Series X mit Raytracing.
+Enough.	Genug.
+Evade search helicopters from the wilderness.	Entkomme Suchhubschraubern in der Wildnis.
+Every option and game setting is back to its default; the folders and keys stay.	Alle Optionen und Spieleinstellungen stehen auf Standard; Ordner und Tasten bleiben.
+Every picture waits for the screen, so none is torn.	Jedes Bild wartet auf den Bildschirm, so zerreißt keins.
+Every quality setting as it is by itself.	Jede Qualitätseinstellung, wie sie von selbst ist.
+Every setting to its default	Alle Einstellungen auf Standard
+Everything as it stands now.	Alles, wie es jetzt ist.
+Everything is compiled now.	Jetzt wird alles kompiliert.
+Everything is compiled.	Alles ist kompiliert.
+Everything is compiled{0}	Alles wird kompiliert{0}
+Everything is up to date.	Alles ist aktuell.
+Everything the launcher manages, as it stands now, into profiles\<name>.ini.	Alles, was der Launcher verwaltet, so wie es jetzt ist, in profiles\<Name>.ini.
+Execute a seamless dual-character takedown.	Führe mit beiden Figuren eine perfekte Überwältigung aus.
+Expect stutter or softer textures.	Rechne mit Rucklern oder weicheren Texturen.
+Experimental	Experimentell
+Experimental, game build 1.0.2.1 only.	Experimentell, nur Spielversion 1.0.2.1.
+Experimental.	Experimentell.
+Experimental. Fidelity’s fix for textures read at the wrong level of detail, such as dark specks on sunlit roads, in every shader that needs it. The first start with it makes those shaders while you play; the start after that compiles them, which takes some minutes once, and uses them.	Experimentell. Fidelitys Korrektur für Texturen, die in der falschen Detailstufe gelesen werden, etwa dunkle Flecken auf sonnigen Straßen, in allen Shadern, die sie brauchen. Beim ersten Start damit entstehen diese Shader, während du spielst; der Start danach kompiliert sie (einmalig einige Minuten) und verwendet sie.
+Experimental; from the next start on.	Experimentell; ab dem nächsten Start.
+Experimental; from the second start on.	Experimentell; ab dem zweiten Start.
+Explore the reefs and wrecks off the Leonida Keys.	Erkunde die Riffe und Wracks vor den Leonida Keys.
+Exposure	Belichtung
+Extra large	Sehr groß
+Extra shape on nearby surfaces.	Zusätzliche Form auf nahen Flächen.
+F (newest)	F (das neueste)
+F10 has it too, while you play.	F10 hat es auch, während du spielst.
+F10, Controls, sets the same keys and says which are given twice.	F10, Steuerung, stellt dieselben Tasten ein und sagt, welche doppelt vergeben sind.
+F10, Controls.	F10, Steuerung.
+F7 also toggles it.	F7 schaltet es auch um.
+F7 switches it.	F7 schaltet sie um.
+F8 in the game.	F8 im Spiel.
+F8 is the list of servers, F9 its console, T the chat.	F8 ist die Serverliste, F9 seine Konsole, T der Chat.
+F9 changes it in the game.	F9 ändert sie im Spiel.
+F9 goes through the small counter, the full panel and off while playing.	F9 schaltet beim Spielen durch kleine Anzeige, volle Anzeige und aus.
+FP16 in Fidelity's shaders	FP16 in Fidelitys Shadern
+Far textures may get softer in busy places.	Ferne Texturen können an belebten Orten weicher werden.
+Far traffic stays loaded	Ferner Verkehr bleibt geladen
+Faster character shaping	Schnellere Figurenformung
+FasterMP is here, and off until you switch it on.	FasterMP ist da und aus, bis du es einschaltest.
+FasterMP is loaded with the game, or not.	FasterMP wird mit dem Spiel geladen oder nicht.
+FasterMP is out.	FasterMP ist entfernt.
+FasterMP not taken out:	FasterMP nicht entfernt:
+FasterMP's site has another file than this RUM knows, so it was deleted.	FasterMPs Seite hat eine andere Datei, als dieses RUM kennt, darum wurde sie gelöscht.
+Feb	Febr.
+Fewer dots in leaves, hair and shadows	Weniger Punkte in Blättern, Haaren und Schatten
+Fewer leave more of the processor to the game; more bring textures and shapes sooner.	Weniger lassen dem Spiel mehr vom Prozessor; mehr bringen Texturen und Formen früher.
+Fidelity's folder	Fidelitys Ordner
+Fidelity's programs for the card (the sun's shadows, the lamps', the water, what Ray Reconstruction needs), translated on this computer: on, or off (all of them are render.pack's;	Fidelitys Programme für die Karte (Sonnen- und Lampenschatten, Wasser, was Ray Reconstruction braucht), auf diesem Computer übersetzt: ein, oder aus (alle sind dann die von render.pack;
+Fidelity's shaders	Fidelitys Shader
+Fills the window by changing the shape.	Füllt das Fenster, indem die Form geändert wird.
+Fine hair with Ray Reconstruction	Feines Haar mit Ray Reconstruction
+Fine vibration from a DualSense.	Feine Vibration eines DualSense.
+Finish a timed point-to-point run with zero collisions.	Beende eine Fahrt auf Zeit ohne einen Zusammenstoß.
+Finish first in 20 sanctioned street and off-road races.	Werde Erster in 20 offiziellen Straßen- und Geländerennen.
+First person	Egoperspektive
+First-person field of view	Sichtfeld in der Egoperspektive
+Fits	Passt
+Fix for a crash with cars	Korrektur für einen Absturz mit Autos
+Flipped	Umgekehrt
+Fog and light shafts	Nebel und Lichtstrahlen
+Folder	Ordner
+Folder with Intel's files	Ordner mit Intels Dateien
+Folders	Ordner
+For .asi and .dll mods.	Für .asi- und .dll-Mods.
+For .asi, .dll and VISE mods.	Für .asi-, .dll- und VISE-Mods.
+For 16 GB cards.	Für Karten mit 16 GB.
+For 8 GB cards.	Für Karten mit 8 GB.
+For RTX 40 cards: frame generation above 2x (up to 4x or 6x, depending on the version of NVIDIA's library). It takes one check out of that library in memory while the game runs; no file is changed. RTX 50 cards do not need it.	Für RTX-40-Karten: Frame-Generierung über 2x (bis 4x oder 6x, je nach Version von NVIDIAs Bibliothek). Dafür wird eine Prüfung dieser Bibliothek im Speicher entfernt, solange das Spiel läuft; keine Datei wird geändert. RTX-50-Karten brauchen das nicht.
+For Series X close other programs while playing.	Für Series X beim Spielen andere Programme schließen.
+For a card whose memory fills (the VRAM row of the panel, F9).	Für eine Karte, deren Speicher voll wird (die Zeile VRAM der Anzeige, F9).
+For each start from here.	Für jeden Start von hier.
+For frame generation on an RTX 20 or 30, or with Intel XeSS chosen, Download also gets Intel's two files from Intel's page on GitHub (22 MB).	Für die Bilderzeugung auf einer RTX 20 oder 30, oder wenn Intel XeSS gewählt ist, holt Herunterladen auch Intels zwei Dateien von Intels Seite auf GitHub (22 MB).
+For playing	Zum Spielen
+For street lights and other lamps.	Für Straßenlaternen und andere Lampen.
+For textures and shapes from the disk.	Für Texturen und Formen von der Platte.
+Frame generation	Bildgenerierung
+Frame generation needs it.	Die Frame-Generierung braucht das.
+Frame generation on your card needs two files from Intel (22 MB).	Die Bilderzeugung braucht auf deiner Karte zwei Dateien von Intel (22 MB).
+Frame generation, the frame rate, HDR and crowds stay as you have them.	Frame-Generierung, Bildrate, HDR und Passanten bleiben, wie du sie hast.
+Frame generator	Frame-Generator
+Frame rate	Bildrate
+Frame time, 1% low and RAM	Bildzeit, 1% low und RAM
+Frames a second the title aims for: the frame interval it asks for and the least step of its game clock.	Angestrebte Bilder pro Sekunde: setzt das Frame-Intervall und den kleinsten Spielzeitschritt.
+Frames do not wait for sound	Bilder warten nicht auf den Ton
+Free and open source, by leaveret (MIT), for VISE.	Frei und quelloffen, von leaveret (MIT), für VISE.
+Free and open source, by ttolerantss (MIT), for VISE.	Frei und quelloffen, von ttolerantss (MIT), für VISE.
+Free disk	Freier Speicherplatz
+Free memory on its own thread	Speicher in eigenem Thread freigeben
+Free roam with others in your own copy of the game, by the FasterMP project (GPL-3.0-or-later).	Freies Erkunden mit anderen in deiner eigenen Kopie des Spiels, vom Projekt FasterMP (GPL-3.0-or-later).
+Free roam with others, by FasterMP.	Freies Erkunden mit anderen, von FasterMP.
+Free roam, not the story, on servers run by its players.	Freies Erkunden, nicht die Geschichte, auf Servern der Spieler.
+From 10 GB on	Ab 10 GB
+From 100 km/h (63 mph) on the game leaves the ground's and small things' textures at their coarsest until the car slows down. full: as fine as at any speed. one level down: never the finest, for a quarter of the memory. auto: one level down on cards with less than 10 GB, else full. game: its own rule.	Ab 100 km/h lässt das Spiel die Texturen des Bodens und kleiner Dinge auf ihrer gröbsten Stufe, bis das Auto langsamer wird. full: so fein wie bei jedem Tempo. one level down: nie die feinste, für ein Viertel des Speichers. auto: eine Stufe tiefer auf Karten unter 10 GB, sonst full. game: seine eigene Regel.
+Full (for bug reports)	Voll (für Fehlerberichte)
+Full also sets Lamp shadow maps to Low.	Voll setzt auch die Lampenschattenkarten auf Niedrig.
+Full also sets Sun shadow map to 1536, screen-space shadows to 0.	Voll setzt auch die Sonnenschattenkarte auf 1536 und die Screen-Space-Schatten auf 0.
+Full ray-traced lamp shadows set it to Low.	Volle Raytracing-Lampenschatten setzen sie auf Niedrig.
+Full ray-traced sun shadows set it to 0.	Volle Raytracing-Sonnenschatten setzen sie auf 0.
+Full ray-traced sun shadows set it to 1536.	Volle Raytracing-Sonnenschatten setzen sie auf 1536.
+Fully upgrade a personal vehicle at a mod shop.	Rüste ein eigenes Fahrzeug in einer Werkstatt voll auf.
+Fur display quality	Fellqualität
+GAME	SPIEL
+GAME TIME	ZEIT ZU SPIELEN
+GI Higher, Ultra ray-tracing detail, ray-traced sun and lamp shadows. 16 GB.	GI höher, Raytracing-Detail Ultra, Raytracing-Schatten von Sonne und Lampen. 16 GB.
+GI Ultra, Ultra+ ray-tracing detail, ray-traced sun and lamp shadows. 16 GB or more.	GI Ultra, Raytracing-Detail Ultra+, Raytracing-Schatten von Sonne und Lampen. 16 GB oder mehr.
+GRAPHICS	GRAFIK
+Game	Spiel
+Game build 1.0.2.1 only.	Nur Spielversion 1.0.2.1.
+Game running	Spiel läuft
+Game running: changes are for its next start	Spiel läuft: Änderungen gelten ab dem nächsten Start
+Gamma	Gamma
+Generated pictures between the game's frames: from 2x (1 generated) to 6x (5 generated), as many as the card makes.	Erzeugte Bilder zwischen denen des Spiels: von 2x (1 erzeugtes) bis 6x (5 erzeugte), so viele die Karte schafft.
+Get it	Holen
+Get it from fastermp.app and drop the .zip on this window.	Hol es von fastermp.app und zieh die .zip auf dieses Fenster.
+Get it opens Microsoft's download.	Holen öffnet Microsofts Download.
+GitHub could not be asked.	GitHub konnte nicht gefragt werden.
+GitHub's answer has no {0} that RUM knows.	GitHubs Antwort hat kein {0}, das RUM kennt.
+Give half-empty memory back	Halb leeren Speicher zurückgeben
+Global illumination	Globale Beleuchtung
+Go back to a copy	Zurück zu einer Kopie
+Go back to one with a click.	Mit einem Klick zu einer zurück.
+Go back to the saves of {0}	Zurück zu den Spielständen vom {0}
+Goes best with a frame rate of 30 (Display).	Passt am besten zu einer Bildrate von 30 (Anzeige).
+Goes on with a copy of the saves, the settings and the keys of a Fidelity on this PC:	Macht mit einer Kopie der Spielstände, Einstellungen und Tasten eines Fidelity auf diesem PC weiter:
+Gone	Weg
+Good to know	Gut zu wissen
+Graphics	Grafik
+Graphics card	Grafikkarte
+Graphics memory	Grafikspeicher
+Graphics memory limit	Grafikspeicherlimit
+Graphite	Graphit
+Grass shadows	Grasschatten
+Guard for the parachute mission	Schutz für die Fallschirmmission
+Guide jitter	Jitter der Führung
+HDR must be on in Windows for the display.	HDR muss in Windows für den Bildschirm an sein.
+HDR10 output (BT.2020 PQ).	HDR10-Ausgabe (BT.2020 PQ).
+HDR10 output.	HDR10-Ausgabe.
+HDR10: the screen's brightest	HDR10: hellster Wert des Bildschirms
+HUD and menu brightness	Helligkeit von HUD und Menüs
+HUD placement	HUD-Position
+HUD placement and scale count for all of it, not the radar alone.	Position und Skalierung des HUDs gelten für alles, nicht nur für das Radar.
+HUD scale	HUD-Skalierung
+Hair memory budget	Haar-Speicherbudget
+Hair movement	Haarbewegung
+Hair quality	Haarqualität
+Hair shadowed in the sun	Haare mit Schatten in der Sonne
+Haptics strength	Haptikstärke
+Hardware GPU scheduling	Hardwarebeschleunigte GPU-Planung
+Heat haze	Hitzeflimmern
+Height of the water reflection.	Höhe der Wasserreflexion.
+Height-map shadow quality	Höhenkarten-Schatten
+Hidden	Verborgen
+High	Hoch
+Higher	Höher
+Higher is Ultra with a quarter of its probes: most of the look for much less work.	Höher ist Ultra mit einem Viertel der Sonden: fast der Look bei viel weniger Arbeit.
+Higher is ultra with a quarter of its screen probes (16-pixel spacing, four times high's).	Höher ist Ultra mit einem Viertel der Bildschirmsonden (alle 16 Pixel, viermal so viele wie Hoch).
+Highest texture quality of people's props.	Höchste Texturqualität von Accessoires.
+Highest texture quality of vehicles.	Höchste Texturqualität von Fahrzeugen.
+Highest texture quality of weapons.	Höchste Texturqualität von Waffen.
+Hold a clean continuous drift at high speed.	Halte bei hohem Tempo einen sauberen, durchgehenden Drift.
+How bright white is, in nits, in what the game makes no HDR version of: its interface, its films and these panels.	Wie hell Weiß ist, in Nits, in dem, was das Spiel nicht in HDR macht: seine Oberfläche, seine Filme und diese Anzeigen.
+How detailed the world is to the rays, in shadows and reflections.	Wie detailliert die Welt für die Strahlen ist, in Schatten und Reflexionen.
+How far cars keep full detail. 50% helps in big fights and pile-ups; at 25% close cars look blocky.	Wie weit Autos volles Detail behalten. 50% hilft bei großen Kämpfen und Massenunfällen; bei 25% wirken nahe Autos klotzig.
+How far cars keep their full detail, as a share of the game's own (12.5% to 150%).	Wie weit Autos ihr volles Detail behalten, als Anteil am Wert des Spiels (12.5% bis 150%).
+How far it is	Wie weit es ist
+How far objects and grass are drawn.	Wie weit Objekte und Gras gezeichnet werden.
+How far objects keep their detail: a factor on every distance.	Wie weit Objekte ihr Detail behalten: ein Faktor auf jede Entfernung.
+How far textures keep their detail: a factor on every distance.	Wie weit Texturen ihr Detail behalten: ein Faktor auf jede Entfernung.
+How far the camera turns with the mouse.	Wie weit sich die Kamera mit der Maus dreht.
+How far trees keep their detailed models.	Wie weit Bäume ihre detaillierten Modelle behalten.
+How fine the textures are under DLSS. Sharp is the game's own, finer than the screen can show, so tight patterns (the weave of clothes, grilles, fences) can show dark curved lines or shimmer. Nyquist is one level softer, as fine as the screen can show, and takes most of those away; softer is halfway. Softest leaves the game's sharpening out: blurrier, for lines that stay with Ray Reconstruction. Balanced is Tequila's: those textures a little calmer than sharp, and all the others, which the game leaves at the drawn size, as fine as the screen can show.	Wie fein die Texturen unter DLSS sind. „sharp“ ist der Wert des Spiels, feiner als der Bildschirm zeigen kann: Enge Muster (Gewebe von Kleidung, Gitter, Zäune) können dunkle, gebogene Linien zeigen oder flimmern. „nyquist“ ist eine Stufe weicher, so fein, wie der Bildschirm zeigen kann, und entfernt die meisten davon; „softer“ liegt dazwischen. „softest“ lässt die Schärfung des Spiels ganz weg: unschärfer, für Linien, die mit Ray Reconstruction bleiben.
+How finely fog and light shafts are traced.	Wie fein Nebel und Lichtstrahlen berechnet werden.
+How finely the water's surface is shaped.	Wie fein die Wasseroberfläche geformt ist.
+How hard the triggers push back.	Wie stark die Trigger dagegenhalten.
+How its inputs follow the camera's jitter.	Wie seine Eingaben dem Jitter der Kamera folgen.
+How large the panels and their letters are. The medium panel at 100 % is as tall as the screen takes; less makes it smaller. Applied at once.	Wie groß die Anzeigen und ihre Schrift sind. Die mittlere Anzeige ist bei 100 % so hoch, wie der Bildschirm erlaubt; weniger macht sie kleiner. Wird sofort angewendet.
+How many people are in the streets.	Wie viele Menschen auf den Straßen sind.
+How many vehicles are in full detail at once.	Wie viele Fahrzeuge zugleich volles Detail haben.
+How many vehicles are on the roads.	Wie viele Fahrzeuge auf den Straßen sind.
+How much of the game shows through the menu's background. The text and the controls stay solid.	Wie viel vom Spiel durch den Menühintergrund zu sehen ist. Text und Bedienelemente bleiben deckend.
+How solid the background behind the medium and large panels is. Applied at once.	Wie deckend der Hintergrund hinter der mittleren und der großen Anzeige ist. Wird sofort angewendet.
+How solid the background behind the panels (F9) is.	Wie deckend der Hintergrund der Anzeigen (F9) ist.
+How strong the haptics are. 20 dB is what the PS5 has.	Wie stark die Haptik ist. 20 dB hat die PS5.
+How strong the resistance in the triggers is.	Wie stark der Widerstand in den Triggern ist.
+How strong the vibration is.	Wie stark die Vibration ist.
+How what it is told follows the camera's place within a pixel: native, off or flip.	Wie das, was ihm gesagt wird, der Lage der Kamera im Pixel folgt: nativ, aus oder umgekehrt.
+If you like it, you can leave a tip.	Wenn es dir gefällt, kannst du ein Trinkgeld geben.
+Image quality	Bildqualität
+Imposter quality	Imposter-Qualität
+In a picture wider than 16:9 HUD placement and HUD scale count for all of the interface and not for the radar alone, from the start of the game (experimental): off or on.	In einem Bild breiter als 16:9 gelten Position und Skalierung des HUDs für die ganze Oberfläche und nicht nur für das Radar, ab dem Start des Spiels (experimentell): aus oder ein.
+In a resolution wider than 16:9: the radar at the edge of the 16:9 HUD in the middle, or at that of the screen.	In einer Auflösung breiter als 16:9: das Radar am Rand des 16:9-HUDs in der Mitte oder an dem des Bildschirms.
+In a resolution wider than 16:9: the radar's size, which stays at the bottom left.	In einer Auflösung breiter als 16:9: die Größe des Radars, das unten links bleibt.
+In another folder a copy of them is made there; the old folder stays as it is.	In einem anderen Ordner wird eine Kopie angelegt; der alte bleibt, wie er ist.
+In one wider than 16:9 the HUD and the menus stay 16:9, in the middle.	In einer breiteren als 16:9 bleiben HUD und Menüs bei 16:9, in der Mitte.
+In the game F4 opens it.	Im Spiel öffnet es F4.
+In the game Insert opens its menu.	Im Spiel öffnet Einfg sein Menü.
+In the game its settings are in the phone, or Shift+K.	Im Spiel sind ihre Einstellungen im Telefon, oder Umschalt+K.
+In the game, F4 opens it.	Im Spiel öffnet es F4.
+In the game, F8 opens the servers.	Im Spiel öffnet F8 die Server.
+In the game, Insert opens its menu.	Im Spiel öffnet Einfg sein Menü.
+In use	In Gebrauch
+In use.	In Gebrauch.
+Include the keys	Tasten einschließen
+Input	Eingabe
+Input delay	Eingabeverzögerung
+Installed	Installiert
+Intel's XeSS Frame Generation, new and little tried; it needs an RTX card with DLSS as the upscaler, makes 2x, and its files lie in bin\xess.	Intels XeSS Frame Generation, neu und wenig erprobt; braucht eine RTX-Karte mit DLSS als Hochskalierer, schafft 2x, und ihre Dateien liegen in bin\xess.
+Interface text size	Textgröße der Oberfläche
+Invert mouse up and down	Maus hoch und runter umkehren
+Invert the mouse wheel	Mausrad umkehren
+Is there 2 GB free on RUM's drive?	Sind auf RUMs Laufwerk 2 GB frei?
+Is there an internet connection?	Besteht eine Internetverbindung?
+It asks GitHub, and libertycity.net if you have that mod.	Gefragt wird GitHub, und libertycity.net, wenn du diese Mod hast.
+It asks GitHub, and nobody else.	Es fragt GitHub und sonst niemanden.
+It brings itself up to date.	Es aktualisiert sich selbst.
+It can be stopped at any time and goes on where it was.	Es lässt sich jederzeit anhalten und macht dort weiter.
+It costs some fps and memory.	Es kostet etwas fps und Speicher.
+It costs speed; only to look for such an end.	Kostet Geschwindigkeit; nur, um so einem Ende nachzugehen.
+It could not be stopped.	Es ließ sich nicht anhalten.
+It counts at once.	Gilt sofort.
+It ended too early.	Es endete zu früh.
+It fits.	Es passt.
+It has AVX-512: either version runs on it.	Er hat AVX-512: Beide Versionen laufen darauf.
+It has AVX2, which the game needs.	Er hat AVX2, das das Spiel braucht.
+It is a line of env.ini, which counts more than everything else. docs\SWITCHES.md has them all.	Es ist eine Zeile in env.ini, die mehr zählt als alles andere. docs\SWITCHES.md hat sie alle.
+It is being downloaded already.	Es wird schon heruntergeladen.
+It is not a mod for VISE.	Es ist keine Mod für VISE.
+It is not a part of RUM.	Es ist kein Teil von RUM.
+It is not a part of RUM: this fetches it from fastermp.app, compares it with the file RUM knows, and puts it into the mods folder, off.	Es gehört nicht zu RUM: Das hier holt es von fastermp.app, vergleicht es mit der Datei, die RUM kennt, und legt es ausgeschaltet in den Mods-Ordner.
+It is not a part of RUM: this fetches the newest release from its page on GitHub, compares it with the sum GitHub has for it, and puts it into the folder vise, off.	Es ist kein Teil von RUM: Das hier holt die neueste Version von seiner Seite auf GitHub, vergleicht sie mit der Summe, die GitHub dafür hat, und legt sie in den Ordner vise, ausgeschaltet.
+It is not a part of RUM: this fetches the newest release from its page on GitHub, compares it with the sum GitHub has for it, and puts it into the mods folder, off.	Es gehört nicht zu RUM: Das hier holt die neueste Version von seiner GitHub-Seite, vergleicht sie mit GitHubs Prüfsumme und legt sie ausgeschaltet in den Mods-Ordner.
+It is off until you switch it on.	Es ist aus, bis du es einschaltest.
+It is played on the phone in the game: 125 homes to buy and furnish, 613 businesses, garages, pets, clothes and a career in crime.	Gespielt wird am Telefon im Spiel: 125 Häuser zum Kaufen und Einrichten, 613 Geschäfte, Garagen, Tiere, Kleidung und eine Verbrecherkarriere.
+It is the newest.	Es ist das neueste.
+It is told where reflections changed: off or on.	Ihm wird gesagt, wo sich Reflexionen geändert haben: aus oder ein.
+It is unpacked	Wird entpackt
+It just fits.	Es passt knapp.
+It may need ViceHook, which is not on or not there.	Vielleicht braucht sie ViceHook, das aus ist oder fehlt.
+It stays off until you switch it on.	Es bleibt aus, bis du es einschaltest.
+It takes some milliseconds and about 300 MB of the card for each frame, and rests by itself while the card's memory is full.	Es kostet je Bild einige Millisekunden und etwa 300 MB der Karte und ruht von selbst, solange der Kartenspeicher voll ist.
+It was not started from here.	Es wurde nicht von hier gestartet.
+Its crash reports are turned off.	Seine Absturzberichte werden abgeschaltet.
+Its crash reports could not be turned off, so it was not installed:	Seine Absturzberichte ließen sich nicht abschalten, darum wurde es nicht installiert:
+Its file deleted.	Seine Datei wird gelöscht.
+Its file renamed.	Seine Datei wird umbenannt.
+Its files are kept in launcher-data\removed-mods.	Seine Dateien bleiben in launcher-data\removed-mods.
+Its files go to launcher-data\removed-mods.	Seine Dateien kommen nach launcher-data\removed-mods.
+Its folder is kept in game-dir.txt beside the launcher.	Sein Ordner steht in game-dir.txt neben dem Launcher.
+Its line is out of env.ini.	Seine Zeile ist aus env.ini entfernt.
+Its log says which it asks for.	Sein Protokoll sagt, nach welchen es fragt.
+Its memory	Ihr Speicher
+Its new name:	Der neue Name:
+Its page (libertycity.net) gives the file to people only, so it is downloaded in your browser.	Seine Seite (libertycity.net) gibt die Datei nur Menschen, darum wird sie in deinem Browser geladen.
+Its page (libertycity.net) gives the file to people only: download it in your browser, then drop the .zip on this window.	Seine Seite (libertycity.net) gibt die Datei nur Menschen: Lade sie in deinem Browser und zieh dann die .zip auf dieses Fenster.
+Its reflections as they were traced, without the game's own cleaning: on or off.	Seine Reflexionen, wie sie berechnet wurden, ohne die Säuberung des Spiels: ein oder aus.
+Jan	Jan.
+Jobs in the quickest order	Aufgaben in schnellster Reihenfolge
+Jul	Juli
+Jun	Juni
+Just fits	Passt knapp
+Keep a little spare card memory	Etwas Kartenspeicher in Reserve halten
+Keep input methods out of the game	Eingabemethoden aus dem Spiel heraushalten
+Kept beside your saves, in achievements.txt.	Neben deinen Spielständen aufbewahrt, in achievements.txt.
+Kept beside your saves, whichever save you play.	Neben deinen Spielständen aufbewahrt, egal welchen du spielst.
+Key caps	Tasten
+Keyboard driving	Tastatursteuerung
+Keys	Tasten
+Keys in the game	Tasten im Spiel
+Keys saved and applied with your presets.	Tasten werden mit deinen Presets gespeichert und angewendet.
+LARP_ switches for the game, one LARP_NAME = value a line; they count more than anything else (docs\SWITCHES.md has them all).	LARP_-Schalter für das Spiel, je Zeile ein LARP_NAME = Wert; sie zählen mehr als alles andere (docs\SWITCHES.md hat sie alle).
+LARP_NAME=value (an empty value takes it away):	LARP_NAME=Wert (ein leerer Wert entfernt ihn):
+LOGS	PROTOKOLLE
+Lamp shadow maps	Lampenschattenkarten
+Land a helicopter on a downtown skyscraper pad.	Lande mit einem Hubschrauber auf einem Hochhaus in der Innenstadt.
+Language	Sprache
+Language of the game	Sprache des Spiels
+Large	Groß
+Large sizes shrink to fit the screen.	Große Größen schrumpfen, damit sie auf den Bildschirm passen.
+Last frame's depth check	Tiefenprüfung des letzten Bildes
+Last runs	Letzte Läufe
+Learn what fits on the card	Lernen, was auf die Karte passt
+Least memory for loading	Mindestspeicher zum Laden
+Leave room for other programs	Platz für andere Programme lassen
+Left and right click	Links- und Rechtsklick
+Left mouse button punches	Linke Maustaste schlägt zu
+Lens flare resolution shift	Lens-Flare-Auflösung
+Less costs less.	Weniger kostet weniger.
+Less is unpacked again.	Weniger muss neu entpackt werden.
+Less memory.	Weniger Speicher.
+Less takes less of the processor.	Weniger fordert den Prozessor weniger.
+Less than the picture asks for makes textures coarser.	Weniger, als das Bild verlangt, macht Texturen gröber.
+Let Windows manage the page file.	Lass Windows die Auslagerungsdatei verwalten.
+Life in the streets	Leben auf den Straßen
+Light and reflections	Licht und Reflexionen
+Light bar	Lichtleiste
+Light for every probe (GI Ultra)	Licht für jede Sonde (GI Ultra)
+Light inside skin.	Licht in der Haut.
+Light through thin surfaces	Lichtdurchlässigkeit
+Light under the skin (Ray Reconstruction)	Licht unter der Haut (Ray Reconstruction)
+Lighter light, shadows and fog, DLSS at Performance.	Leichteres Licht, leichtere Schatten und Nebel, DLSS auf Leistung.
+Lighting in fog	Licht im Nebel
+Lighting on particles	Licht auf Partikeln
+Likely too much for this card.	Wohl zu viel für diese Karte.
+Load mods	Mods laden
+Load mods is off (Mods).	Mods laden ist aus (Mods).
+Load mods is off.	Mods laden ist aus.
+Loaded at the next start.	Wird beim nächsten Start geladen.
+Loading threads first	Lade-Threads zuerst
+Log	Protokoll
+Log detail	Ausführlichkeit des Protokolls
+Log in at all 100 social check-in landmarks.	Checke an allen 100 Orten ein.
+Log opens its play.log, kept in launcher-data\logs.	Protokoll öffnet sein play.log, aufbewahrt in launcher-data\logs.
+Logs	Protokolle
+Logs folder	Protokollordner
+Logs for a bug report	Protokolle für einen Fehlerbericht
+Long, once: fewer hitches while playing.	Lang, einmalig: weniger Ruckler beim Spielen.
+Longest blur, the limit of the motion blur's length (the title's default is 16).	Maximale Länge der Bewegungsunschärfe (Titelstandard ist 16).
+Look at it	Ansehen
+Look at its page.	Sieh auf seiner Seite nach.
+Look sensitivity	Umsehempfindlichkeit
+Looked for as the launcher opens, while VISE is on.	Gesucht, wenn der Launcher öffnet, solange VISE an ist.
+Looked for as the launcher opens, while VISE is on:	Gesucht, wenn der Launcher öffnet, solange VISE an ist:
+Lose a maximum-level police pursuit.	Entkomme einer Verfolgung mit höchster Fahndungsstufe.
+Lower helps in fights and explosions with many cars or wrecks around, and little in normal play.	Weniger hilft in Kämpfen und Explosionen mit vielen Autos oder Wracks ringsum, im normalen Spiel kaum.
+Lower settings reduce GPU work and fine detail.	Niedrigere Werte senken GPU-Arbeit und feines Detail.
+Lowers the delay from input to picture.	Senkt die Verzögerung von der Eingabe zum Bild.
+M is the default; applies to DLSS and DLAA.	M ist der Standard; gilt für DLSS und DLAA.
+MAKE IT YOURS	GANZ DEINS
+MFG Unlocker	MFG Unlocker
+MODS	MODS
+MULTIPLAYER	MEHRSPIELER
+Magenta	Magenta
+Make it fit	Passend machen
+Make neighbouring shaders ahead	Benachbarte Shader vorab erstellen
+Make often-used shaders ahead	Häufige Shader vorab erstellen
+Makes a zip in the logs folder and shows it.	Erstellt ein Zip im Ordner logs und zeigt es.
+Makes the finished picture brighter or darker by so many stops.	Macht das fertige Bild um so viele Blendenstufen heller oder dunkler.
+Makes the whole picture darker or brighter.	Macht das ganze Bild dunkler oder heller.
+Map and gestures	Karte und Gesten
+Map on a wide screen	Karte auf breitem Bildschirm
+Map only	Nur Karte
+Mar	März
+Marks pixels that should follow the current frame.	Markiert Pixel, die dem aktuellen Bild folgen sollen.
+Max FPS	Max. FPS
+Maximise	Maximieren
+May	Mai
+Medium	Mittel
+Memory	Speicher
+Memory and page file	Arbeitsspeicher und Auslagerungsdatei
+Memory budget of hair on the card.	Speicherbudget für Haare auf der Grafikkarte.
+Memory for textures and shapes that come from the disk, in MB: default (by the card's memory), or a number.	Speicher für Texturen und Formen von der Platte, in MB: Standard (nach dem Kartenspeicher) oder eine Zahl.
+Menu background transparency	Transparenz des Menühintergrunds
+Microsoft's Visual C++ runtime is missing (System)	Microsofts Visual-C++-Laufzeit fehlt (System)
+Microsoft's Visual C++ runtime is missing.	Microsofts Visual-C++-Laufzeit fehlt.
+Microsoft's, which the game's program is loaded with.	Von Microsoft; damit wird das Programm des Spiels geladen.
+Microsoft's.	Von Microsoft.
+Minimise	Minimieren
+Mirrors	Spiegel
+Missing	Fehlt
+Mods run with all your rights on this PC: take them only from their author's own page.	Mods laufen mit all deinen Rechten auf diesem PC: Nimm sie nur von der Seite ihrer Autoren.
+Mods that replace the game's files, and downloads of source code, cannot be installed here	Mods, die Dateien des Spiels ersetzen, und Quelltext-Downloads lassen sich hier nicht installieren
+Mods, Update.	Mods, Aktualisieren.
+More map markers, a wider map zoom, a quicker minimap and a clock.	Mehr Kartenmarkierungen, ein weiterer Kartenzoom, eine flinkere Minikarte und eine Uhr.
+More switches	Weitere Schalter
+More takes more graphics memory.	Mehr braucht mehr Grafikspeicher.
+Most of its parts have a switch in the game's own Settings.	Die meisten Teile haben einen Schalter in den Einstellungen des Spiels.
+Motion blur	Bewegungsunschärfe
+Motion blur limit	Motion-Blur-Limit
+Motion blur strength	Stärke der Bewegungsunschärfe
+Mouse	Maus
+Mouse and keyboard	Maus und Tastatur
+Mouse camera	Mauskamera
+Mouse on the map	Maus auf der Karte
+Mouse up looks down.	Maus hoch schaut nach unten.
+Moved to	Verschoben nach
+Moved to their rows:	In ihre Zeilen verschoben:
+Movies	Filme
+Moving objects in ray-traced shadows	Bewegte Objekte in Raytracing-Schatten
+Multiplayer	Mehrspieler
+Multiplayer is off: the next start is your own story.	Mehrspieler ist aus: Der nächste Start ist deine eigene Geschichte.
+Multiplayer is on for the next start.	Mehrspieler ist für den nächsten Start an.
+NVIDIA DLSS Frame Generation through Hustler's Streamline path.	NVIDIA DLSS Frame Generation über Hustlers Streamline-Weg.
+NVIDIA DLSS model preset from A to O (the usual lettered presets).	NVIDIA-DLSS-Modellpreset von A bis O (die üblichen Buchstaben).
+NVIDIA DLSS, Skodar's way of it, or Intel XeSS.	NVIDIA DLSS, Skodars Weg damit oder Intel XeSS.
+NVIDIA RTX, 16 GB or more.	NVIDIA RTX, 16 GB oder mehr.
+NVIDIA Reflex	NVIDIA Reflex
+NVIDIA marks A to I, N and O as removed or deprecated.	NVIDIA führt A bis I, N und O als entfernt oder veraltet.
+NVIDIA's AI denoiser for ray tracing.	NVIDIAs KI-Entrauscher für Raytracing.
+NVIDIA's driver	NVIDIAs Treiber
+NVIDIA's model over the finished picture.	NVIDIAs Modell über dem fertigen Bild.
+NVIDIA's model works on the finished picture, under the interface.	NVIDIAs Modell arbeitet am fertigen Bild, unter der Oberfläche.
+NVIDIA's, for RTX 40 cards and newer.	Von NVIDIA, für RTX-40-Karten und neuere.
+NVIDIA's, for RTX cards.	Von NVIDIA, für RTX-Karten.
+NVIDIA's, for RTX cards: cleaner ray tracing.	Von NVIDIA, für RTX-Karten: saubereres Raytracing.
+NVIDIA's.	Von NVIDIA.
+NVIDIA's: it joins those above with the game.	Von NVIDIA: verbindet die oben mit dem Spiel.
+NVIDIA's: less delay between you and the picture.	Von NVIDIA: weniger Verzögerung zwischen dir und dem Bild.
+Native	Nativ
+Native is DLAA (full resolution), Quality draws 2/3 of the width and height, down to Ultra Performance at 1/3.	Nativ ist DLAA (volle Auflösung), Qualität zeichnet 2/3 von Breite und Höhe, bis hinunter zu Ultra-Leistung mit 1/3.
+Navigate the wetlands at speed in an airboat.	Rase mit einem Sumpfboot durch das Feuchtgebiet.
+Navy	Marineblau
+Needs VISE.	Braucht VISE.
+Needs an RTX 50 card, DLSS as the upscaler, and NVIDIA's nvngx_dlssnr.dll in bin\dlss.	Braucht eine RTX-50-Karte, DLSS als Hochskalierer und NVIDIAs nvngx_dlssnr.dll in bin\dlss.
+Needs the upscaler DLSS and nvngx_dlssd.dll in the folder dlss; without them DLSS Super Resolution stays.	Braucht den Hochskalierer DLSS und nvngx_dlssd.dll im Ordner dlss; ohne sie bleibt DLSS Super Resolution.
+Neural rendering	Neuronales Rendering
+Neural rendering (DLSS 5)	Neuronales Rendering (DLSS 5)
+Neural rendering resolution	Auflösung des neuronalen Renderings
+Never	Nie
+Never shows parts of two frames at once.	Zeigt nie Teile zweier Bilder zugleich.
+Never smaller	Nie kleiner
+Never, Tell me, or put in by itself (KZIOX REAL you download yourself).	Nie, Melden, oder von selbst einsetzen (KZIOX REAL lädst du selbst).
+Never, Tell me, or put in by itself.	Nie, Melden, oder von selbst einsetzen.
+New preset	Neues Preset
+New things come softly into sight	Neues erscheint sanft
+Newer versions	Neuere Versionen
+Newer versions are looked for	Neuere Versionen werden gesucht
+Newer versions:	Neuere Versionen:
+Next start	Nächster Start
+Nightlight Fix	Nachtlicht-Korrektur
+No add-ons.	Keine Erweiterungen.
+No black patches on paint	Keine schwarzen Flecken auf dem Lack
+No folder set.	Kein Ordner eingestellt.
+No limit	Kein Limit
+No log yet: it is written at each start.	Noch kein Protokoll: Es wird bei jedem Start geschrieben.
+No picture is shown while the screen draws, so no picture shows parts of two frames: off or on.	Kein Bild wird gezeigt, während der Bildschirm zeichnet, so zeigt keins Teile von zweien: aus oder ein.
+No tearing	Kein Zerreißen des Bildes
+No texture behind the end of the list	Keine Textur hinter dem Listenende
+No trails where something just was	Keine Spuren, wo eben noch etwas war
+No waiting for new card memory	Kein Warten auf neuen Kartenspeicher
+No zip was made:	Kein Zip erstellt:
+None	Keine
+None in use: asks for a name.	Keins in Gebrauch: fragt nach einem Namen.
+None of your presets is in use: apply or save one first.	Keins deiner Presets ist in Gebrauch: Wende erst eins an oder speichere eins.
+None of your presets is in use: apply the one to delete first.	Keins deiner Presets ist in Gebrauch: Wende erst das an, das du löschen willst.
+None with the game's own upscaler.	Keine beim eigenen Hochskalierer des Spiels.
+Not a whole copy:	Keine vollständige Kopie:
+Not added:	Nicht hinzugefügt:
+Not changed:	Nicht geändert:
+Not chosen	Nicht gewählt
+Not cleared:	Nicht geleert:
+Not deleted:	Nicht gelöscht:
+Not downloaded yet.	Noch nicht heruntergeladen.
+Not everything could be compiled: logs\compile.log says why.	Nicht alles ließ sich kompilieren: logs\compile.log sagt, warum.
+Not found	Nicht gefunden
+Not in HDR.	Nicht in HDR.
+Not known	Unbekannt
+Not loaded:	Nicht geladen:
+Not made yet: makes it and opens it.	Noch nicht vorhanden: wird angelegt und geöffnet.
+Not ready yet	Noch nicht bereit
+Not renamed:	Nicht umbenannt:
+Not set	Nicht gesetzt
+Not set (the driver's choice)	Nicht gesetzt (der Treiber entscheidet)
+Not there	Nicht da
+Not tried for long with RUM yet.	Mit RUM noch nicht lange erprobt.
+Not while the game or what is done for it runs.	Nicht, solange das Spiel oder etwas dafür läuft.
+Not written yet.	Noch nicht geschrieben.
+Not yet:	Noch nicht:
+Nothing added: it has only ViceHook, and you have that already.	Nichts hinzugefügt: Es enthält nur ViceHook, und das hast du schon.
+Nothing changed.	Nichts geändert.
+Nothing is called “{0}”	Nichts heißt „{0}“
+Nothing is downloaded.	Es wird nichts heruntergeladen.
+Nothing is sent anywhere; your Windows user folder's name is taken out.	Nichts wird irgendwohin gesendet; der Name deines Windows-Benutzerordners wird entfernt.
+Nothing of Fidelity's is changed.	An Fidelity wird nichts geändert.
+Nothing was taken over: what is here stays.	Nichts wurde übernommen: Was hier ist, bleibt.
+Nothing: no add-ons.	Leer: keine Erweiterungen.
+Nov	Nov.
+OK	OK
+Object distance	Objektdistanz
+Observe rare wildlife in the northern wilds.	Beobachte seltene Tiere in der Wildnis des Nordens.
+Oct	Okt.
+Off	Aus
+Off (as the game)	Aus (wie das Spiel)
+Off and the count change at once in a game that was started with it.	Aus und die Anzahl ändern sich sofort in einem Spiel, das damit gestartet wurde.
+Off by default.	Standardmäßig aus.
+Off by default: it is a matter of taste.	Standardmäßig aus: Es ist Geschmackssache.
+Off for tests without a frame limit.	Aus für Tests ohne Bildratenlimit.
+Off removes them.	Aus entfernt sie.
+Off uses the game's own upscaler (TAAU).	Aus nutzt den eigenen Hochskalierer des Spiels (TAAU).
+Off, On, or Boost (holds the card at its highest clock).	Aus, Ein oder Boost (hält die Karte auf ihrem höchsten Takt).
+Off, and counted	Aus, und gezählt
+Off, its file has .off behind its name.	Aus hat ihre Datei .off hinter dem Namen.
+Off, none of its mods is loaded.	Aus wird keine seiner Mods geladen.
+Off, nothing of it is in the game.	Aus ist nichts von ihr im Spiel.
+Off, the game is your own story again.	Aus ist das Spiel wieder deine eigene Geschichte.
+Off: no blur, everything stays in focus.	Aus: keine Unschärfe, alles bleibt scharf.
+Off: no blur.	Aus: keine Unschärfe.
+Off: no dark vignette when aiming or moving fast; the exposure then stays as it is too.	Aus: keine dunkle Vignette beim Zielen oder bei hohem Tempo; auch die Belichtung bleibt dann, wie sie ist.
+Off: no wait, for tests without a frame limit.	Aus: kein Warten, für Tests ohne Bildratenlimit.
+Off: the air over hot ground does not shimmer.	Aus: Die Luft über heißem Boden flimmert nicht.
+Off: the corners of the picture are not darkened.	Aus: Die Bildecken werden nicht abgedunkelt.
+Off: the game does not load it.	Aus: Das Spiel lädt sie nicht.
+Off: the game starts without any mod.	Aus: Das Spiel startet ohne Mods.
+Off: the game takes its controls from a pad alone.	Aus: Das Spiel nimmt nur einen Controller an.
+Off: the intro plays.	Aus: Das Intro läuft.
+Off: the next start is your own story.	Aus: Der nächste Start ist deine eigene Geschichte.
+Off: the phone is heard with everything else, the radio not at all.	Aus: Das Telefon hört man mit allem anderen, den Funk gar nicht.
+Off: the top, the bottom and the sides of the picture are not darkened.	Aus: Oben, unten und an den Seiten wird das Bild nicht abgedunkelt.
+On	Ein
+On NVIDIA cards	Auf NVIDIA-Karten
+On every card	Auf jeder Karte
+On or off, Windows keeps what is compiled.	An oder aus, Windows behält, was kompiliert ist.
+On the cache folder's drive.	Auf dem Laufwerk des Cache-Ordners.
+On the way	Unterwegs
+On uses 5 recording threads, not 8.	An nutzt 5 Aufzeichnungs-Threads, nicht 8.
+On, and checked	Ein, und geprüft
+On: signs and pictures stay sharp farther away under DLSS.	An: Schilder und Bilder bleiben unter DLSS weiter weg scharf.
+On: the game takes it as yours without asking the store, from its next start.	An: Das Spiel nimmt sie ab dem nächsten Start als deine, ohne den Store zu fragen.
+One click: the console, the preset, and what has to be lowered.	Ein Klick: die Konsole, das Preset und was gesenkt werden muss.
+One finger moves the map and two zoom it; elsewhere swipes are the D-pad.	Ein Finger bewegt die Karte, zwei zoomen sie; sonst ist Wischen das Steuerkreuz.
+One level down	Eine Stufe tiefer
+One moment	Einen Moment
+One moment.	Einen Moment.
+One moment: something is being done already.	Einen Moment: Es läuft schon etwas.
+One more folder with mods	Noch ein Ordner mit Mods
+One thing for Windows	Noch etwas für Windows
+Only add mods you trust.	Füge nur Mods hinzu, denen du vertraust.
+Only applies when Upscaler is DLSS.	Gilt nur, wenn der Hochskalierer DLSS ist.
+Only for that switch: the game runs without it.	Nur für diesen Schalter: Das Spiel läuft ohne.
+Only if you bought it.	Nur, wenn du sie gekauft hast.
+Only playing	Nur spielen
+Only when something is broken.	Nur, wenn etwas kaputt ist.
+Only when something is broken: a new version or driver replaces by itself what is too old.	Nur, wenn etwas kaputt ist: Eine neue Version oder ein neuer Treiber ersetzt von selbst, was zu alt ist.
+Only with HDR10 on.	Nur mit eingeschaltetem HDR10.
+Only with Ray Reconstruction on.	Nur mit eingeschalteter Ray Reconstruction.
+Open	Öffnen
+Open bin	bin öffnen
+Open page	Seite öffnen
+Open the folder in Explorer	Ordner im Explorer öffnen
+Opens in the text editor.	Öffnet sich im Texteditor.
+Opens it (made when missing).	Öffnet sie (und legt sie an, wenn sie fehlt).
+Opens it in Explorer.	Öffnet ihn im Explorer.
+Opens the folder mods beside the launcher, with the mods' own settings and logs.	Öffnet den Ordner mods neben dem Launcher, mit den Einstellungen und Protokollen der Mods.
+Opens them in Explorer.	Öffnet sie im Explorer.
+Opens {0} in your browser.	Öffnet {0} in deinem Browser.
+Or always one colour, or none.	Oder immer eine Farbe oder keine.
+Or drop its .zip anywhere on this window, several at once.	Oder zieh ihre .zip irgendwo auf dieses Fenster, auch mehrere zugleich.
+Ordinary	Gewöhnlich
+Other built-in presets	Weitere mitgelieferte Presets
+Others changed in F10	Weitere, in F10 geändert
+Our server: help, test reports and new versions.	Unser Server: Hilfe, Testberichte und neue Versionen.
+Output	Ausgabe
+Output size the title renders at: its window, its back buffers and the targets sized from the output (the render size is a part of it).	Ausgabegröße des Titels: Fenster, Backbuffer und davon skalierte Ziele.
+Output size the title renders at: its window, its back buffers and the targets sized from the output.	Ausgabegröße des Spiels: sein Fenster, seine Puffer und alles, was davon abhängt.
+Over it, far textures get coarser until there is room again.	Darüber werden ferne Texturen gröber, bis wieder Platz ist.
+Overwrites {0} with everything as it stands now.	Überschreibt {0} mit allem, wie es jetzt ist.
+PRESETS	PRESETS
+PS5 Pro detail	PS5-Pro-Detail
+PS5 Pro is Series X with sharper textures on cars, finer reflections, and shadows of the sun and lamps cast by rays; it sets the quality settings below, after Tequila's preset of that name.	PS5 Pro ist Series X mit schärferen Texturen an Autos, feineren Reflexionen und Raytracing-Schatten von Sonne und Lampen; es setzt die Qualitätseinstellungen unten, nach Tequilas gleichnamigem Preset.
+Panel background	Anzeigehintergrund
+Panel colour	Anzeigefarbe
+Panel corner	Anzeigeecke
+Panel size	Größe der Anzeige
+Parallel compute	Paralleles Compute
+Particle shadows	Partikelschatten
+Particles	Partikel
+People	Passanten
+People props texture limit	Accessoire-Texturen
+Performance	Leistung
+Performance panel	Leistungsanzeige
+Performance panel at start	Leistungsanzeige beim Start
+Petrol	Petrol
+Picture	Bild
+Pictures generated between the game's frames.	Zwischen den Bildern des Spiels erzeugte Bilder.
+Pilot an aircraft cleanly under key bridges.	Fliege sauber unter wichtigen Brücken hindurch.
+Plain multiplications (experimental)	Einfache Multiplikationen (experimentell)
+Play	Spielen
+Play as Series S	Als Series S spielen
+Play as Series X	Als Series X spielen
+Play makes them.	Spielen legt sie an.
+Play starts the game as a Series {0}.	Spielen startet das Spiel als Series {0}.
+Play starts the game as a {0}.	Spielen startet das Spiel als {0}.
+Play with others	Mit anderen spielen
+PlayStation pads	PlayStation-Controller
+Playing and streaming	Spielen und streamen
+Plays the phone, the police radio and other pad sounds on the DualSense’s speaker (USB, with haptics on). Off: they play on the TV and the police radio is silent. Toggles live.	Spielt Telefon, Polizeifunk und andere Controller-Töne über den Lautsprecher des DualSense (USB, bei aktiver Haptik). Aus: Sie laufen über den Fernseher, der Polizeifunk bleibt stumm. Sofort umschaltbar.
+Plum	Pflaume
+Presets	Presets
+Press Choose and pick your game file.	Drücke Auswählen und wähle deine Spieldatei.
+Press Download again.	Drücke noch einmal Herunterladen.
+Press Download again: it goes on where it was.	Drücke noch einmal Herunterladen: Es geht dort weiter.
+Press Download.	Drücke Herunterladen.
+Press Get it, run what your browser downloads, then press Play.	Drücke Holen, führe aus, was dein Browser lädt, und drücke dann Spielen.
+Pretend the card is smaller (test)	So tun, als wäre die Karte kleiner (Test)
+Process priority	Prozesspriorität
+Processor	Prozessor
+Program	Programm
+Prompts	Hinweise
+Pull off your first major job together.	Zieht gemeinsam euer erstes großes Ding durch.
+Punches with the left button when unarmed.	Schlägt unbewaffnet mit der linken Taste.
+Puts these saves in place of yours.	Setzt diese Spielstände an die Stelle deiner jetzigen.
+Puts this page's options back to their defaults (folders stay).	Setzt die Optionen dieser Seite auf Standard zurück (Ordner bleiben).
+Quality	Qualität
+Quality of decals.	Qualität von Decals.
+Quality of deep surfaces (snow, mud, sand that deforms).	Qualität tiefer Oberflächen (verformbarer Schnee, Schlamm, Sand).
+Quality of fur.	Qualität von Fell.
+Quality of grass shadows.	Qualität der Grasschatten.
+Quality of hair, separate from its simulation and memory budget. What it changes in the picture is not known yet.	Qualität der Haare, neben ihrer Simulation und ihrem Speicherbudget. Was sie im Bild ändert, ist noch nicht bekannt.
+Quality of imposters (flat stand-ins for distant objects).	Qualität von Impostern (flache Platzhalter für ferne Objekte).
+Quality of light through thin surfaces (leaves, cloth).	Qualität des Lichts durch dünne Oberflächen (Blätter, Stoff).
+Quality of mirror reflections.	Qualität von Spiegelreflexionen.
+Quality of particles.	Qualität von Partikeln.
+Quality of reflections.	Qualität von Reflexionen.
+Quality of smoke, sparks and dust.	Qualität von Rauch, Funken und Staub.
+Quality of subsurface scattering (skin and the like).	Qualität der Subsurface Scattering (Haut usw.).
+Quality of texture streaming.	Qualität des Textur-Streamings.
+Quality of the ambient lighting.	Qualität des Umgebungslichts.
+Quality of the global illumination, and with it of the reflections (ultra changes them most).	Qualität der globalen Beleuchtung und damit der Reflexionen (Ultra ändert sie am meisten).
+Quality of the hair simulation.	Qualität der Haarsimulation.
+Quality of the light in shade.	Qualität des Lichts im Schatten.
+Quality of the light inside fog.	Qualität des Lichts im Nebel.
+Quality of the light on smoke, sparks and dust.	Qualität des Lichts auf Rauch, Funken und Staub.
+Quality of the light on water.	Qualität des Lichts auf Wasser.
+Quality of the lighting of particles.	Beleuchtungsqualität von Partikeln.
+Quality of the lighting of volumetric effects.	Beleuchtungsqualität volumetrischer Effekte.
+Quality of the lighting of water.	Beleuchtungsqualität von Wasser.
+Quality of the lighting.	Qualität der Beleuchtung.
+Quality of the lights themselves.	Qualität der Lichter selbst.
+Quality of the ray marching of volumetric effects.	Qualität des Raymarchings volumetrischer Effekte.
+Quality of the ray-tracing structures.	Qualität der Raytracing-Strukturen.
+Quality of the shadow maps of lamps.	Qualität der Schattenkarten von Lampen.
+Quality of the shadows of local lights.	Qualität der Schatten lokaler Lichter.
+Quality of the soft edges of shadows.	Qualität der weichen Schattenränder.
+Quality of the terrain. What it changes in the picture is not known yet.	Qualität des Geländes. Was sie im Bild ändert, ist noch nicht bekannt.
+Quality of the time-of-day effects.	Qualität der Tageszeit-Effekte.
+Quality of the water simulation.	Qualität der Wassersimulation.
+Quality of the water surface wave simulation.	Qualität der Wasseroberflächen-Wellensimulation.
+Quality of trees.	Qualität von Bäumen.
+README.md has the command against it.	README.md hat den Befehl dagegen.
+RTX 30 needs the MFG Unlocker winmm.dll for DLSS and Skodar.	RTX 30 braucht für DLSS und Skodar die winmm.dll des MFG Unlocker.
+RTX 30 needs the MFG Unlocker winmm.dll.	RTX 30 braucht die winmm.dll des MFG Unlocker.
+RTX 40 cards make 2x, and more with the MFG Unlocker below.	RTX-40-Karten schaffen 2x und mehr mit dem MFG Unlocker unten.
+RTX 50; costs 2 to 5 ms a frame and 300 MB.	RTX 50; kostet 2 bis 5 ms je Bild und 300 MB.
+RTX cards; experimental.	RTX-Karten; experimentell.
+RUM does not check it.	RUM prüft sie nicht.
+RUM gets them for you (644 MB).	RUM holt sie für dich (644 MB).
+RUM is free and stays free.	RUM ist kostenlos und bleibt es.
+RUM needs the Xbox Series build 1.0.2.1 of the game.	RUM braucht den Xbox-Series-Build 1.0.2.1 des Spiels.
+RUM switches three of its parts off as it comes: slowing the game and muting it when you click another window (that would show on a stream), its higher priority, and its own update check.	RUM schaltet drei Teile davon gleich aus: das Spiel zu bremsen und stummzuschalten, wenn du ein anderes Fenster anklickst (das sähe man im Stream), die höhere Priorität und die eigene Suche nach Updates.
+RUM's	Das von RUM
+RUM's drive needs 2 GB free for this.	RUMs Laufwerk braucht dafür 2 GB frei.
+RUM's page there: rate it, or report how it runs on your PC.	Die Seite von RUM dort: bewerte es oder melde, wie es auf deinem PC läuft.
+Rain between missions	Regen zwischen Missionen
+Raw reflections (Beer)	Rohe Reflexionen (Beer)
+Ray Reconstruction does without its raw reflections then).	Ray Reconstruction kommt dann ohne seine rohen Reflexionen aus).
+Ray Reconstruction gets them as they were traced.	Ray Reconstruction bekommt sie so, wie sie berechnet wurden.
+Ray Reconstruction model	Modell der Ray Reconstruction
+Ray Reconstruction tests	Ray-Reconstruction-Tests
+Ray Reconstruction, finer reflections and ray-traced shapes.	Ray Reconstruction, feinere Reflexionen und Raytracing-Formen.
+Ray marching of volumetric effects at an unclamped resolution.	Raymarching volumetrischer Effekte in unbegrenzter Auflösung.
+Ray structures that are fast to trace	Schnell durchlaufbare Strahlenstrukturen
+Ray tracing High	Raytracing hoch
+Ray tracing Ultra	Raytracing ultra
+Ray tracing Ultra with DLSS Ray Reconstruction.	Raytracing ultra mit DLSS Ray Reconstruction.
+Ray-traced lamp shadows	Raytracing-Schatten von Lampen
+Ray-traced shadows	Raytracing-Schatten
+Ray-traced shadows of distant lights.	Raytracing-Schatten ferner Lichter.
+Ray-traced shadows of lights far away.	Raytracing-Schatten weit entfernter Lichter.
+Ray-traced shadows of local lights.	Raytracing-Schatten lokaler Lichter.
+Ray-traced shadows of moving objects.	Raytracing-Schatten bewegter Objekte.
+Ray-traced shadows of people and vehicles as they move.	Raytracing-Schatten von Menschen und Fahrzeugen in Bewegung.
+Ray-traced shadows of the sun.	Raytracing-Schatten der Sonne.
+Ray-traced sun shadows	RT-Sonnenschatten
+Ray-tracing detail	Raytracing-Detail
+Reach 100% total game completion across Leonida.	Erreiche 100% des Spiels in Leonida.
+Reach 500 cumulative world reputation choices.	Triff insgesamt 500 Rufentscheidungen.
+Reach top speed in a tuned performance car.	Erreiche in einem getunten Sportwagen Höchstgeschwindigkeit.
+Ready	Bereit
+Ready to play	Bereit zum Spielen
+Ready.	Bereit.
+Ready: every file is in place.	Bereit: Alle Dateien sind da.
+Recording threads	Aufzeichnungs-Threads
+Recording threads and Async compute together.	Aufzeichnungs-Threads und Async Compute zusammen.
+Red	Rot
+Reflection distances (Ray Reconstruction)	Entfernungen der Reflexionen (Ray Reconstruction)
+Reflections	Reflexionen
+Refresh	Neu lesen
+Refresh looks at the whole page again.	Neu lesen prüft die ganze Seite noch einmal.
+Remove	Entfernen
+Remove takes it out with them, into launcher-data\removed-mods.	Entfernen verschiebt es mit ihnen nach launcher-data\removed-mods.
+Remove takes it out with what has its name (settings, log, folder), into launcher-data\removed-mods.	Entfernen verschiebt sie mit allem, was ihren Namen trägt (Einstellungen, Protokoll, Ordner), nach launcher-data\removed-mods.
+Remove takes it out, into launcher-data\removed-mods.	Entfernen verschiebt sie nach launcher-data\removed-mods.
+Rename	Umbenennen
+Rename the preset	Preset umbenennen
+Rename the preset in use	Benutztes Preset umbenennen
+Render size DLSS uses:	Die Zeichengröße, die DLSS nutzt:
+Requires Windows HDR turned on for your display; falls back cleanly to SDR otherwise.	Braucht das in Windows für deinen Bildschirm eingeschaltete HDR; sonst fällt es sauber auf SDR zurück.
+Reset all	Alles zurücksetzen
+Reset page	Seite zurücksetzen
+Resistance in the triggers, the light bar by the game and the PS5's vibration.	Widerstand in den Triggern, die Lichtleiste nach dem Spiel und die Vibration der PS5.
+Resize the F9 performance overlay and its text.	Ändert die Größe der F9-Anzeige und ihrer Schrift.
+Resolution	Auflösung
+Resolution of decoration textures, as a power-of-two shift down.	Auflösung von Dekorationstexturen als Zweierpotenz-Reduktion.
+Resolution of lens flares, as a power-of-two division of the screen.	Auflösung der Blendenflecke als Zweierpotenz-Teilung des Bildschirms.
+Resolution of the shadows of see-through surfaces, as a part of the full one (the title's ultra is half again, below its high, so it is not offered).	Auflösung der Schatten durchsichtiger Oberflächen als Anteil der vollen (Ultra des Titels ist wieder halb, unter seinem Hoch, und wird daher nicht angeboten).
+Responsivity mask	Reaktionsmaske
+Restore	Wiederherstellen
+Restore down	Verkleinern
+Reunite and establish a foothold on the coast.	Findet zusammen und fasst an der Küste Fuß.
+Reveal all 52 map regions across Leonida.	Decke alle 52 Kartenregionen Leonidas auf.
+Ripples in order	Wellen in der richtigen Reihenfolge
+Room for OBS on the same card.	Platz für OBS auf derselben Karte.
+Rougher where a surface's normals vary.	Rauer, wo die Normalen einer Fläche schwanken.
+Roughness filter	Rauheitsfilter
+Run it, then come back.	Führe ihn aus und komm dann zurück.
+Run vc_redist.x64.exe when your browser has it, then come back and press Play.	Führe vc_redist.x64.exe aus, wenn dein Browser sie hat, komm dann zurück und drücke Spielen.
+Running…	Läuft…
+Runs bigger mods and adds a mod menu to the game (press Insert).	Lässt größere Mods laufen und bringt ein Mod-Menü ins Spiel (Einfg drücken).
+SAVES	SPIELSTÄNDE
+SETUP	START
+SYSTEM	SYSTEM
+Save	Speichern
+Save as	Speichern als
+Save as a new preset	Als neues Preset speichern
+Save game in F10	Spiel speichern in F10
+Saved in game-dir.txt.	In game-dir.txt gespeichert.
+Saved in options.ini at once: used at the next start.	Sofort in options.ini gespeichert: gilt ab dem nächsten Start.
+Saved {0}.	Gespeichert am {0}.
+Saved {0}: the options, {1} game settings, env.ini{2}.	{0} gespeichert: die Optionen, {1} Spieleinstellungen, env.ini{2}.
+Saves	Spielstände
+Saves and settings.	Spielstände und Einstellungen.
+Saves copied ({0} files; the last 10 copies are kept).	Spielstände kopiert ({0} Dateien; die letzten 10 Kopien bleiben).
+Saves not copied:	Spielstände nicht kopiert:
+Saves, settings and keys from a folder of your choice.	Spielstände, Einstellungen und Tasten aus einem Ordner deiner Wahl.
+Scales ambient pedestrian and scenario spawn density live (0% to 150%) to cut CPU AI and draw load (1.0.2.1).	Skaliert sofort, wie viele Passanten erscheinen (0% bis 150%), um den Prozessor zu entlasten (1.0.2.1).
+Scales object and grass detail distances and raises small-object culling below 100% to cut CPU draw calls live.	Skaliert die Detailentfernungen von Objekten und Gras und lässt unter 100% mehr kleine Objekte weg, um den Prozessor zu entlasten, sofort.
+Scales road and parked vehicle spawn density live (0% to 150%) to cut CPU simulation and draw load (1.0.2.1).	Skaliert sofort, wie viele Fahrzeuge fahren und parken (0% bis 150%), um den Prozessor zu entlasten (1.0.2.1).
+Screen edges	Bildschirmränder
+Search every setting	Alle Einstellungen durchsuchen
+See-through shadow quality	Alpha-Schattenqualität
+Send logs\play.log before you play again.	Schick logs\play.log, bevor du wieder spielst.
+Sensitivity while aiming	Empfindlichkeit beim Zielen
+Sep	Sept.
+Series S takes the least memory.	Series S braucht am wenigsten Speicher.
+Series S, 1500 MB for textures, coarser ones, DLSS at Performance.	Series S, 1500 MB für Texturen, gröbere, DLSS auf Leistung.
+Series S, 2500 MB for textures.	Series S, 2500 MB für Texturen.
+Series X is the full picture.	Series X ist das volle Bild.
+Series X with higher detail and ray-traced shadows.	Series X mit mehr Detail und Raytracing-Schatten.
+Series X, 3000 MB for textures.	Series X, 3000 MB für Texturen.
+Series {0}, {1}.	Series {0}, {1}.
+Set	Gesetzt
+Set up for your {0}	Einrichten für deine {0}
+Set up for your {0}:	Eingerichtet für deine {0}:
+Set up, once	Einmal einrichten
+Sets Recording threads and Async compute together:	Stellt Aufzeichnungs-Threads und Async Compute zusammen ein:
+Sets every option of these pages, and all of the game's own settings (F10), back to what they are by themselves.	Setzt jede Option dieser Seiten und alle Einstellungen des Spiels (F10) auf Standard zurück.
+Sets the model resolution.	Legt die Auflösung des Modells fest.
+Settings	Einstellungen
+Settings, Launcher, The other files: Download.	Einstellungen, Launcher, Die anderen Dateien: Herunterladen.
+Settings, Presets has a preset for this card.	Einstellungen, Presets hat eins für diese Karte.
+Setup	Start
+Shadow maps	Schattenkarten
+Shadows	Schatten
+Shadows of grass.	Schatten von Gras.
+Shadows of particles.	Schatten von Partikeln.
+Shadows, water and Ray Reconstruction's inputs, translated here.	Schatten, Wasser und die Eingaben der Ray Reconstruction, hier übersetzt.
+Sharp	Scharf
+Sharp is the game's own.	Scharf ist das des Spiels.
+Sharpening	Schärfung
+Sharpening of the picture that DLSS or Ray Reconstruction made, by AMD's RCAS.	Schärfung des Bildes, das DLSS oder Ray Reconstruction gemacht hat, mit AMDs RCAS.
+Sharpens the upscaled picture.	Schärft das hochskalierte Bild.
+Sharper reflections:	Schärfere Reflexionen:
+Sharper.	Schärfer.
+Shortest line of frames	Kürzeste Bilderschlange
+Show them	Zeigen
+Shown over the game with a sound, or silent.	Über dem Spiel gezeigt, mit Ton oder still.
+Shows an unlocked achievement over the game, with a sound or silent.	Zeigt einen freigeschalteten Erfolg über dem Spiel, mit Ton oder still.
+Shut down all 9 rival gang operations.	Schalte alle 9 Geschäfte rivalisierender Gangs aus.
+Silent	Still
+Size of the sun's shadow map, texels a side, listed by size: the title's medium (1280) is smaller than its low (1536).	Größe der Sonnen-Schattenkarte in Texeln pro Seite, nach Größe sortiert: Die mittlere Stufe des Titels (1280) ist kleiner als seine niedrige (1536).
+Size of the sun's shadow map.	Größe der Schattenkarte der Sonne.
+Size under which small objects are not drawn.	Größe, unter der kleine Objekte ausgeblendet werden.
+Skin lighting	Hautbeleuchtung
+Skip all	Alles überspringen
+Skip intro	Intro überspringen
+Skip logos and intros	Logos und Intros überspringen
+Skip the intro	Intro überspringen
+Skodar: the Skodar FrameGen path, where Streamline's own proxy swap chain shows and paces generated frames.	Skodar: Skodars FrameGen-Weg, bei dem Streamlines eigene Kette die erzeugten Bilder zeigt und taktet.
+Slowest Bluetooth link for haptics	Langsamste Bluetooth-Verbindung für Haptik
+Small	Klein
+Small object cull size	Kleinteil-Culling
+Small things load first	Kleines zuerst laden
+Smooth and clean.	Flüssig und sauber.
+So far	Bisher
+Soft shadows	Weiche Schatten
+Soft shadows.	Weiche Schatten.
+Softer	Weicher
+Softer picture.	Weicheres Bild.
+Softest	Am weichsten
+Spare jobs for the engine	Reserveaufgaben für die Engine
+Specular guide	Glanzführung
+Spend 100,000 across shops and services.	Gib 100,000 in Läden und für Dienste aus.
+Split: a click on its right half is Options as well.	Geteilt: Ein Klick auf die rechte Hälfte ist auch Options.
+Start	Start
+Start over	Von vorn beginnen
+Started as Series {0}.	Als Series {0} gestartet.
+Starts at the game's menus, past its intro video (-skipToIIS, as START.cmd does).	Startet in den Menüs des Spiels, ohne das Introvideo (-skipToIIS, wie START.cmd).
+Starts bin\hustler.exe as START.cmd does, without a console.	Startet bin\hustler.exe wie START.cmd, ohne Konsolenfenster.
+Steady constants (NVIDIA)	Stabile Konstanten (NVIDIA)
+Steady objects in reflections	Ruhige Objekte in Reflexionen
+Steady scripts without a frame limit	Gleichmäßige Skripte ohne Bildratenlimit
+Steady windows far away	Ruhige Fenster in der Ferne
+Steering, throttle and brake by keys.	Lenken, Gas und Bremse mit Tasten.
+Step 1 of 3: choose your game	Schritt 1 von 3: Wähle dein Spiel
+Step 2 of 3:	Schritt 2 von 3:
+Step 2 of 3: download the other files	Schritt 2 von 3: Lade die anderen Dateien
+Step 3 of 3: press Play	Schritt 3 von 3: Drücke Spielen
+Step in to resolve a roadside world encounter.	Hilf bei einer Begegnung am Straßenrand.
+Still to get	Noch offen
+Stop	Anhalten
+Stopped.	Angehalten.
+Storage workers	Speicher-Threads
+Stream	Stream
+Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card.	Texturen eine oder zwei Stufen gröber, als das Spiel verlangt, auf jede Entfernung: Jede Stufe spart etwa drei Viertel des Speichers der nächsten Texturen.
+Streamline lowers input latency; frame generation requires Reflex, so it is switched on while frame generation is on.	Streamline senkt die Verzögerung; Frame-Generierung braucht Reflex, darum ist es an, solange sie an ist.
+Strength of the motion blur, a factor on its length (the title's default is 1).	Stärke der Bewegungsunschärfe als Längenfaktor (Titelstandard ist 1).
+Strength of the sun's screen-space shadows, 0 to 1 (the title takes anything above 1 as 1).	Stärke der Bildschirmraum-Sonnenschatten, 0 bis 1 (Werte über 1 nimmt der Titel als 1).
+Strength of the sun's small contact shadows.	Stärke der kleinen Kontaktschatten der Sonne.
+Strength of the world height-map shadows, 0 to 1 (the title takes anything above 1 as 1).	Stärke der Welt-Höhenkarten-Schatten, 0 bis 1 (Werte über 1 nimmt der Titel als 1).
+Stretch to the window	An Fenster strecken
+Strong	Stark
+Sun screen-space shadows	Sonnen-SS-Schatten
+Sun shadow map	Sonnenschattenkarte
+Sun shadows without dark squares	Sonnenschatten ohne dunkle Quadrate
+Surfaces are looked for in the last frame at the depth they had there: on or off.	Flächen werden im letzten Bild in der Tiefe gesucht, die sie dort hatten: ein oder aus.
+Switches file	Schalterdatei
+Switches in env.ini	Schalter in env.ini
+Switches to the character's view on foot and while driving.	Wechselt zu Fuß und beim Fahren in die Sicht der Figur.
+Switching takes effect at the next start.	Der Wechsel gilt ab dem nächsten Start.
+System	System
+Take FasterMP out	FasterMP entfernen
+Take over	Übernehmen
+Take over, then choose its folder.	Drücke Übernehmen und wähle seinen Ordner.
+Take {0} out	{0} entfernen
+Taken over from {0}:	Übernommen von {0}:
+Takes a mod into the mods folder: its .zip (also .7z, .rar), or its .asi or .dll file.	Bringt eine Mod in den Mods-Ordner: ihre .zip (auch .7z, .rar) oder ihre .asi- oder .dll-Datei.
+Takes effect at the next start.	Gilt ab dem nächsten Start.
+Takes effect at the next start; the game must be restarted.	Gilt ab dem nächsten Start; das Spiel muss neu gestartet werden.
+Takes more card memory.	Braucht mehr Kartenspeicher.
+Takes more of the card's memory. auto: on for cards of 12 GB and more.	Braucht mehr Kartenspeicher. auto: ein auf Karten mit 12 GB und mehr.
+Tell me	Melden
+Temporal anti-aliasing	Temporales AA
+Terrain quality	Geländequalität
+Tessellation	Tessellation
+Tessellation level.	Tessellation-Stufe.
+Tessellation of trees.	Tessellation von Bäumen.
+Tessellation of water.	Tessellation von Wasser.
+Test version	Testversion
+Texture detail	Texturdetail
+Texture detail distance scale, all textures.	Texturdetail-Distanzskala für alle Texturen.
+Texture detail distance scale, buildings.	Texturdetail-Distanzskala für Gebäude.
+Texture detail distance scale, distant models.	Texturdetail-Distanzskala für ferne Modelle.
+Texture detail distance scale, far models, level 1.	Texturdetail-Distanzskala für sehr ferne Modelle, Stufe 1.
+Texture detail distance scale, far models, level 2.	Texturdetail-Distanzskala für sehr ferne Modelle, Stufe 2.
+Texture detail distance scale, far models, level 3.	Texturdetail-Distanzskala für sehr ferne Modelle, Stufe 3.
+Texture detail distance scale, far models, level 4.	Texturdetail-Distanzskala für sehr ferne Modelle, Stufe 4.
+Texture detail distance scale, high-detail materials.	Texturdetail-Distanzskala für hochdetaillierte Materialien.
+Texture detail distance scale, high-detail models without a parent.	Texturdetail-Distanzskala für alleinstehende HD-Modelle.
+Texture detail distance scale, high-detail models.	Texturdetail-Distanzskala für HD-Modelle.
+Texture detail distance scale, low-detail materials.	Texturdetail-Distanzskala für niedrigdetaillierte Materialien.
+Texture detail distance scale, medium-detail materials.	Texturdetail-Distanzskala für mitteldetaillierte Materialien.
+Texture detail distance scale, objects.	Texturdetail-Distanzskala für Objekte.
+Texture detail fix	Texturdetail-Korrektur
+Texture detail upgrades the streamer makes a frame at most.	Maximale Textur-Detailstufen-Upgrades pro Frame durch den Streamer.
+Texture distance	Texturdistanz
+Texture distance, HD models	Texturdistanz, HD
+Texture distance, all	Texturdistanz, alle
+Texture distance, buildings	Texturdistanz, Gebäude
+Texture distance, distant	Texturdistanz, fern
+Texture distance, far 1	Texturdistanz, fern 1
+Texture distance, far 2	Texturdistanz, fern 2
+Texture distance, far 3	Texturdistanz, fern 3
+Texture distance, far 4	Texturdistanz, fern 4
+Texture distance, high mat.	Texturdistanz, hoch Mat.
+Texture distance, lone HD	Texturdistanz, Solo-HD
+Texture distance, low mat.	Texturdistanz, niedr. Mat.
+Texture distance, medium mat.	Texturdistanz, mittl. Mat.
+Texture distance, objects	Texturdistanz, Objekte
+Texture filtering	Texturfilterung
+Texture filtering everywhere (experimental)	Texturfilterung überall (experimentell)
+Texture level bias	Textur-Mip-Bias
+Texture level bias added by hand (below 0 sharper, above 0 blurrier).	Manueller Texturstufen-Versatz (unter 0 schärfer, über 0 weicher).
+Texture memory	Texturspeicher
+Texture memory and Texture detail (Settings, Graphics) give the most back.	Texturspeicher und Texturdetail (Einstellungen, Grafik) geben am meisten zurück.
+Texture sharpness	Texturschärfe
+Texture streaming	Textur-Streaming
+Texture upgrades a frame	Textur-Upgrades/Frame
+Textures at speed	Texturen bei hohem Tempo
+Textures for the full screen	Texturen für den vollen Bildschirm
+Textures kept for later	Für später behaltene Texturen
+Textures nothing shows any more, kept in case they come back.	Texturen, die nichts mehr zeigt, aufbewahrt, falls sie wiederkommen.
+That folder has a row on the GAME page.	Dieser Ordner hat eine Zeile auf der Seite SPIEL.
+That is normal.	Das ist normal.
+That is not your game's folder:	Das ist nicht der Ordner deines Spiels:
+That run's log is no longer kept.	Das Protokoll dieses Laufs gibt es nicht mehr.
+The DLSS model used.	Das benutzte DLSS-Modell.
+The PC's memory.	Der Arbeitsspeicher des PCs.
+The PS5's haptic sounds in a DualSense's grips, by USB or Bluetooth.	Die Haptik der PS5 in einem DualSense, per USB oder Bluetooth.
+The Store IDs of the add-ons you own, with commas: the game takes them as yours without the store.	Die Store-IDs der Erweiterungen, die du besitzt, mit Kommas: Das Spiel nimmt sie ohne den Store als deine.
+The Z-ROX trainer's menu with a pad.	Das Menü des Z-ROX-Trainers mit einem Controller.
+The best mix.	Die beste Mischung.
+The bin folder could not be opened.	Der Ordner bin konnte nicht geöffnet werden.
+The brightest the game makes its picture for, in nits.	Das Hellste, wofür das Spiel sein Bild macht, in Nits.
+The browser did not open.	Der Browser hat sich nicht geöffnet.
+The button pictures the game shows.	Die Tastenbilder, die das Spiel zeigt.
+The cache	Der Cache
+The cache folder could not be opened.	Der Cache-Ordner konnte nicht geöffnet werden.
+The cache grows to about 20 GB.	Der Cache wächst auf etwa 20 GB.
+The cache is empty.	Der Cache ist leer.
+The camera turns back behind the vehicle.	Die Kamera dreht sich hinter das Fahrzeug zurück.
+The card notes what it does, and the log says what it did last when it is lost (0x887A0005): off or on.	Die Karte notiert, was sie tut, und das Protokoll sagt, was sie zuletzt tat, wenn sie ausfällt (0x887A0005): aus oder ein.
+The card with the most memory of its own.	Die Karte mit dem meisten eigenen Speicher.
+The colour of the background behind the panels. Applied at once.	Die Farbe des Hintergrunds hinter den Anzeigen. Wird sofort angewendet.
+The console uses Low.	Die Konsole nutzt Niedrig.
+The console uses Medium.	Die Konsole nutzt Mittel.
+The console's	Das der Konsole
+The console's picture, the quality, and what the card has room for.	Das Bild der Konsole, die Qualität und wofür die Karte Platz hat.
+The copies' folder	Der Ordner der Kopien
+The copy of the game is not a whole one:	Die Kopie des Spiels ist nicht vollständig:
+The corner the small and medium panels sit in. Applied at once.	Die Ecke, in der die kleine und die mittlere Anzeige sitzen. Wird sofort angewendet.
+The dark gradient at the screen's edges.	Der dunkle Verlauf an den Bildschirmrändern.
+The darkened corners and edges of the picture, also when aiming or moving fast. Off removes them. Game build 1.0.2.1 only.	Die abgedunkelten Ecken und Ränder des Bildes, auch beim Zielen oder schnellen Fahren. Aus entfernt sie. Nur Spielversion 1.0.2.1.
+The data folder stays: copying what is in it failed ({0}).	Der Datenordner bleibt: Das Kopieren des Inhalts schlug fehl ({0}).
+The display resolution stays the same.	Die Bildschirmauflösung bleibt gleich.
+The display's	Das des Bildschirms
+The download could not be started:	Der Download konnte nicht gestartet werden:
+The download could not be unpacked.	Der Download ließ sich nicht entpacken.
+The download ended too early.	Der Download endete zu früh.
+The download is not the file it should be, so it was deleted.	Der Download ist nicht die Datei, die er sein sollte, darum wurde er gelöscht.
+The download is not {0} as RUM knows it: it stays off.	Der Download ist nicht das {0}, das RUM kennt: Es bleibt aus.
+The download stopped.	Der Download brach ab.
+The files are in place.	Die Dateien sind an ihrem Platz.
+The first start in a new folder compiles everything once more.	Der erste Start in einem neuen Ordner kompiliert alles noch einmal.
+The first start takes 10 minutes or more.	Der erste Start dauert 10 Minuten oder länger.
+The folders, keys and your presets stay.	Ordner, Tasten und deine Presets bleiben.
+The folders, the keys, your presets and env.ini stay.	Ordner, Tasten, deine Presets und env.ini bleiben.
+The formula for how much a surface reflects: nvidia, envbrdf or f0.	Die Formel dafür, wie stark eine Fläche spiegelt: nvidia, envbrdf oder f0.
+The formula for how reflective a surface is.	Die Formel dafür, wie stark eine Fläche spiegelt.
+The frame time and the 1% low after the frame rate (small panel). Applied at once.	Frame-Zeit und 1-%-Tiefstwert nach der Bildrate (kleine Anzeige). Wird sofort angewendet.
+The frame time, the 1% low and the memory in the small panel, too.	Bildzeit, 1% low und Speicher auch in der kleinen Anzeige.
+The full picture.	Das volle Bild.
+The game	Das Spiel
+The game asks for far more than it uses, and closes when Windows cannot give it.	Das Spiel verlangt weit mehr, als es nutzt, und schließt sich, wenn Windows das nicht geben kann.
+The game cannot be played meanwhile.	Solange kann man nicht spielen.
+The game cannot start:	Das Spiel kann nicht starten:
+The game could not be set up: launcher-data\settle.log says why.	Das Spiel konnte nicht eingerichtet werden: launcher-data\settle.log sagt, warum.
+The game could not start: the log says why.	Das Spiel konnte nicht starten: Das Protokoll sagt, warum.
+The game counts it while you play.	Das Spiel zählt es, während du spielst.
+The game crashed: crashes.log in the data folder and the log say where.	Das Spiel ist abgestürzt: crashes.log im Datenordner und das Protokoll sagen, wo.
+The game does not start without them.	Ohne beides startet das Spiel nicht.
+The game ended with the code 0x{0}: the log's last lines say more.	Das Spiel endete mit dem Code 0x{0}: Die letzten Zeilen des Protokolls sagen mehr.
+The game ended.	Das Spiel ist beendet.
+The game gave up: the log's last lines say at what.	Das Spiel gab auf: Die letzten Zeilen des Protokolls sagen, wobei.
+The game has a distance of its own for cars, which Draw distance does not change.	Das Spiel hat eine eigene Entfernung für Autos, die Sichtweite nicht ändert.
+The game has no settings yet:	Das Spiel hat noch keine Einstellungen:
+The game is being set up: one moment.	Das Spiel wird eingerichtet: einen Moment.
+The game is being set up; that comes right after it.	Das Spiel wird eingerichtet; das kommt gleich danach.
+The game is running already.	Das Spiel läuft schon.
+The game is running and holds its mods: close it first.	Das Spiel läuft und hält seine Mods fest: Schließe es zuerst.
+The game is running: change it in its F10 menu now (it writes its settings itself).	Das Spiel läuft: Ändere es jetzt in seinem F10-Menü (es schreibt seine Einstellungen selbst).
+The game is running: change it in its F10 menu now.	Das Spiel läuft: Ändere es jetzt in seinem F10-Menü.
+The game is running: close it before applying a preset (it writes its settings itself).	Das Spiel läuft: Schließe es, bevor du ein Preset anwendest (es schreibt seine Einstellungen selbst).
+The game is running: close it first (it writes its settings itself).	Das Spiel läuft: Schließe es zuerst (es schreibt seine Einstellungen selbst).
+The game is set up.{0}	Das Spiel ist eingerichtet.{0}
+The game is set up: your saves, settings and keys…	Das Spiel wird eingerichtet: deine Spielstände, Einstellungen und Tasten…
+The game keeps about as much as the console has, and the graphics driver adds to it.	Das Spiel hält etwa so viel, wie die Konsole hat, und der Grafiktreiber kommt hinzu.
+The game leaves textures coarse from 63 mph on.	Das Spiel lässt Texturen ab 100 km/h grob.
+The game may not start.	Das Spiel startet vielleicht nicht.
+The game must be closed.	Das Spiel muss geschlossen sein.
+The game needs it.	Das Spiel braucht es.
+The game sees a Series S (less memory, the Series S's picture).	Das Spiel sieht eine Series S (weniger Speicher, das Bild der Series S).
+The game sees a Series X.	Das Spiel sieht eine Series X.
+The game sees a Series {0}{1}.	Das Spiel sieht eine Series {0}{1}.
+The game softens the distance by a blur of so many drawn pixels, so under DLSS it is wider on the screen than it should be and the distance looks smeared. auto: as wide as on a full 1920x1080 picture. off: the haze stays, without its blur.	Das Spiel macht die Ferne mit einer Unschärfe von so vielen gezeichneten Pixeln weich; unter DLSS ist sie auf dem Bildschirm breiter, als sie sollte, und die Ferne wirkt verschmiert. auto: so breit wie in einem vollen 1920x1080-Bild. off: Der Dunst bleibt, ohne seine Unschärfe.
+The game takes a change over as soon as the file is saved.	Das Spiel übernimmt eine Änderung, sobald die Datei gespeichert ist.
+The game treats every level above Low the same.	Das Spiel behandelt alle Stufen über Niedrig gleich.
+The game was closed from outside.	Das Spiel wurde von außen geschlossen.
+The game was found:	Das Spiel wurde gefunden:
+The game's	Das des Spiels
+The game's PC program (bin\hustler.exe) is made from it at once.	Das PC-Programm des Spiels (bin\hustler.exe) wird sofort daraus erstellt.
+The game's PC program (bin\hustler.exe) is made from it at once.{0}	Das PC-Programm des Spiels (bin\hustler.exe) wird sofort daraus erstellt.{0}
+The game's PC program could not be made.	Das PC-Programm des Spiels konnte nicht erstellt werden.
+The game's PC program could not be made:	Das PC-Programm des Spiels konnte nicht erstellt werden:
+The game's PC program is made from your copy of the game	Das PC-Programm des Spiels wird aus deiner Kopie des Spiels erstellt
+The game's PC program is made from your copy of the game…	Das PC-Programm des Spiels wird aus deiner Kopie des Spiels erstellt…
+The game's PC program is ready.	Das PC-Programm des Spiels ist fertig.
+The game's async compute beside all 8 recording threads: 8 to 10 % less work for the card on an RTX 5060 8 GB.	Das Async Compute des Spiels neben allen 8 Aufzeichnungs-Threads: 8 bis 10 % weniger Arbeit für die Karte auf einer RTX 5060 8 GB.
+The game's files, what it starts with, and the folders.	Die Dateien des Spiels, womit es startet, und die Ordner.
+The game's first start does that too, for what it needs most; this is for all of it, and takes long.	Der erste Start des Spiels tut das auch für das Nötigste; das hier ist für alles und dauert lange.
+The game's first start makes bindings.ini.	Der erste Start des Spiels legt bindings.ini an.
+The game's first start makes it.	Der erste Start des Spiels legt sie an.
+The game's motion blur.	Die Bewegungsunschärfe des Spiels.
+The game's movies: play, intro (skip the intro), logos (skip the logos and intros, all that plays once), or all (skip every movie; the menus' backgrounds stay dark).	Die Filme des Spiels: zeigen, das Intro überspringen, Logos und Intros überspringen (alles, was einmal läuft) oder alle (die Hintergründe der Menüs bleiben dunkel).
+The game's own	Die des Spiels
+The game's program	Das Programm des Spiels
+The game, or what is done for it, is running: close it first.	Das Spiel oder etwas dafür läuft: Schließe es zuerst.
+The game’s own async compute: part of its compute work goes to a second GPU queue. The game then records on its own 5 threads instead of up to 8, so it can also be slower. Takes effect at the next start.	Das asynchrone Compute des Spiels: ein Teil der Compute-Arbeit läuft über eine zweite GPU-Warteschlange. Das Spiel nutzt dann seine 5 statt bis zu 8 Aufzeichnungs-Threads und kann dadurch auch langsamer sein. Gilt ab dem nächsten Start.
+The graphics card stopped answering.	Die Grafikkarte antwortete nicht mehr.
+The graphics card's own memory.	Der eigene Speicher der Grafikkarte.
+The interface stays as it is. 0 leaves the picture alone.	Die Oberfläche bleibt, wie sie ist. 0 lässt das Bild in Ruhe.
+The keys themselves are set in the game:	Die Tasten selbst stellst du im Spiel ein:
+The keys' file	Die Datei der Tasten
+The language of this launcher, the F10 menu and the performance panel.	Die Sprache dieses Launchers, des F10-Menüs und der Leistungsanzeige.
+The last 10 copies are kept, in launcher-data\save-backups.	Die letzten 10 Kopien bleiben in launcher-data\save-backups.
+The last 10 copies are kept.	Die letzten 10 Kopien bleiben erhalten.
+The launcher comes back when the game ends.	Der Launcher kommt zurück, wenn das Spiel endet.
+The launcher minimises and comes back when the game ends.	Der Launcher minimiert sich und kommt zurück, wenn das Spiel endet.
+The launcher speaks English, Spanish, Brazilian Portuguese, French and German.	Der Launcher spricht Englisch, Spanisch, brasilianisches Portugiesisch, Französisch und Deutsch.
+The light bar's colour.	Die Farbe der Lichtleiste.
+The lightest light and shadows, DLSS at Ultra performance.	Das leichteste Licht und die leichtesten Schatten, DLSS auf Ultra-Leistung.
+The log could not be opened.	Das Protokoll konnte nicht geöffnet werden.
+The log is logs\compile.log.	Das Protokoll ist logs\compile.log.
+The log is logs\play.log, written anew at each start.	Das Protokoll ist logs\play.log, bei jedem Start neu.
+The log names the card's last work when it is lost.	Das Protokoll nennt die letzte Arbeit der Karte, wenn sie ausfällt.
+The logs folder beside the launcher: play.log of the last start.	Der Ordner logs neben dem Launcher: play.log vom letzten Start.
+The logs folder could not be opened.	Der Protokollordner konnte nicht geöffnet werden.
+The logs, the crashes and your settings files in one zip in the logs folder.	Die Protokolle, die Abstürze und deine Einstellungsdateien in einem Zip im Ordner logs.
+The map, swipes and clicks.	Die Karte, Wischen und Klicks.
+The menu of the Z-ROX trainer can be used with a pad, and the game does not hear what is pressed for it: off or on.	Das Menü des Z-ROX-Trainers lässt sich mit einem Controller bedienen, und das Spiel hört nicht, was dafür gedrückt wird: aus oder ein.
+The mod is unpacked	Die Mod wird entpackt
+The mods folder	Der Mods-Ordner
+The mods, their settings and their logs.	Die Mods, ihre Einstellungen und ihre Protokolle.
+The most memory Windows can give out: the PC's memory and the page file together.	Der meiste Speicher, den Windows vergeben kann: Arbeitsspeicher und Auslagerungsdatei zusammen.
+The most memory of the card for textures that nothing shows any more, kept in case they are wanted again, in MB: default (256 on a card of less than 10 GB, else what is free), or a number;	Der meiste Kartenspeicher für Texturen, die nichts mehr zeigt, aufbewahrt, falls sie wiederkommen, in MB: Standard (256 auf einer Karte unter 10 GB, sonst was frei ist) oder eine Zahl;
+The most of the card's memory the game is to use, in MB: default (no limit), or a number.	Der meiste Kartenspeicher, den das Spiel nutzen soll, in MB: Standard (kein Limit) oder eine Zahl.
+The most real frames a second; frame generation comes on top.	Die meisten echten Bilder je Sekunde; die Frame-Generierung kommt obendrauf.
+The most the unpacked textures may take on the disk, in GB: default (15), or a number;	Wie viel die entpackten Texturen auf der Platte höchstens belegen, in GB: Standard (15) oder eine Zahl;
+The mouse flies aircraft	Maus steuert Luftfahrzeuge
+The mouse steers planes and helicopters.	Die Maus lenkt Flugzeuge und Hubschrauber.
+The mouse turns the camera itself, or as a stick would.	Die Maus dreht die Kamera selbst oder so, wie es ein Stick täte.
+The new preset's name:	Name des neuen Presets:
+The newest release from its maker's page on GitHub, compared with the sum GitHub has for it.	Die neueste Version von der Seite des Autors auf GitHub, verglichen mit der Summe, die GitHub dafür hat.
+The next start can join others:	Der nächste Start kann anderen beitreten:
+The next start has a question about it.	Der nächste Start stellt eine Frage dazu.
+The old folder stays; you can delete it.	Der alte Ordner bleibt; du kannst ihn löschen.
+The old one is kept in launcher-data\removed-mods.	Das alte bleibt in launcher-data\removed-mods.
+The options are back to their defaults; settings.ini not written:	Die Optionen stehen auf Standard; settings.ini nicht geschrieben:
+The other files	Die anderen Dateien
+The page is {0}	Die Seite ist {0}
+The phone and the police radio, on the controller.	Das Telefon und der Polizeifunk, auf dem Controller.
+The phone, the police radio and other pad sounds on the DualSense's speaker, with the haptics on, unless you wear headphones.	Telefon, Polizeifunk und andere Töne aus dem Lautsprecher des DualSense, bei eingeschalteter Haptik, außer du trägst Kopfhörer.
+The picture's gamma, 2.4 at the title's default of 15 (gamma x 0.0533 + 1.6).	Bildgamma, 2,4 beim Titelstandard 15 (gamma x 0,0533 + 1,6).
+The picture's gamma. 15 is the console's.	Das Gamma des Bildes. 15 ist das der Konsole.
+The presets' folder	Der Ordner der Presets
+The priority Windows gives the game's process: normal, above or high.	Die Priorität, die Windows dem Prozess des Spiels gibt: normal, höher oder hoch.
+The priority Windows gives the game.	Die Priorität, die Windows dem Spiel gibt.
+The processor does not have what this version was made for: take the one for AVX2.	Der Prozessor hat nicht, wofür diese Version gemacht ist: Nimm die für AVX2.
+The processor, tests, any other LARP_ switch, and what the log says.	Der Prozessor, Tests, jeder andere LARP_-Schalter und was das Protokoll sagt.
+The profiles folder beside the launcher: one .ini a preset.	Der Ordner profiles neben dem Launcher: je Preset eine .ini.
+The radar's size on an ultrawide screen.	Die Größe des Radars auf einem Ultrawide-Bildschirm.
+The run's log could not be opened.	Das Protokoll des Laufs konnte nicht geöffnet werden.
+The same while aiming, as a part of it.	Dasselbe beim Zielen, als Anteil davon.
+The saves' copies	Die Kopien der Spielstände
+The shimmer over hot ground.	Das Flimmern über heißem Boden.
+The size of the performance panel.	Die Größe der Leistungsanzeige.
+The size of this menu’s text and button prompts.	Die Größe von Text und Tastensymbolen dieses Menüs.
+The size the game renders at before upscaling.	Die Größe, in der das Spiel vor dem Hochskalieren zeichnet.
+The size the game's picture is made at.	Die Größe, in der das Bild des Spiels entsteht.
+The size the model works at.	Die Größe, in der das Modell arbeitet.
+The size the performance panel shows at from the start.	Die Größe, in der die Leistungsanzeige von Anfang an erscheint.
+The size the performance panel shows at from the start. F9 goes through small, medium, large and off while playing.	Die Größe der Leistungsanzeige ab dem Start. F9 wechselt im Spiel zwischen klein, mittel, groß und aus.
+The text stays solid.	Die Schrift bleibt deckend.
+The title's motion blur.	Bewegungsunschärfe des Titels.
+The title's temporal anti-aliasing: 0 turns it off, above 0 on (1 is the title's default).	Temporales Anti-Aliasing des Titels: 0 aus, über 0 ein (Standard ist 1).
+The view from the character's eyes, on foot and driving (the title has it, no control of its reaches it). F7 switches it too. Game build 1.0.2.1 only.	Sicht aus den Augen der Figur, zu Fuß und im Fahrzeug (im Spiel vorhanden, aber ohne Taste). F7 schaltet sie ebenfalls um. Nur Spielversion 1.0.2.1.
+The view from the character's eyes.	Die Sicht aus den Augen der Figur.
+The window, HDR, the picture and the HUD.	Das Fenster, HDR, das Bild und das HUD.
+Their Store IDs, with commas between them.	Ihre Store-IDs, durch Kommas getrennt.
+Their servers	Ihre Server
+There	Da
+There is a preset {0} already.	Es gibt schon ein Preset {0}.
+There is no bindings.ini yet: the game's first start makes it.	Noch keine bindings.ini: Der erste Start des Spiels legt sie an.
+There is no cache to clear.	Es gibt keinen Cache zu leeren.
+There is no cache yet: the first start makes it.	Noch kein Cache: Der erste Start legt ihn an.
+There is no {0} in that folder.	In diesem Ordner ist kein {0}.
+There is not enough room:	Es ist nicht genug Platz:
+There is something newer: {0}.	Es gibt etwas Neueres: {0}.
+There was nothing of the game's in it.	Es war nichts vom Spiel darin.
+This PC	Dieser PC
+This PC as the launcher found it at its start.	Dieser PC, wie der Launcher ihn beim Öffnen vorfand.
+This PC read again.	Dieser PC wurde neu gelesen.
+This PC:	Dieser PC:
+This is a mod for VISE.	Das ist eine Mod für VISE.
+Threads for the game's graphics work.	Threads für die Grafikarbeit des Spiels.
+Threads that read and unpack textures and the rest of the world.	Threads, die Texturen und den Rest der Welt lesen und entpacken.
+Threads that read the game's files and unpack what is in them: default (by the processor and the memory), or a number.	Threads, die die Dateien des Spiels lesen und entpacken: Standard (nach Prozessor und Arbeitsspeicher) oder eine Zahl.
+Threads that record the frame for the card: default (as many as the processor is good for), 5 (as the game has them), 6, 7 or 8.	Threads, die das Bild für die Karte aufzeichnen: Standard (so viele, wie der Prozessor verträgt), 5 (die des Spiels), 6, 7 oder 8.
+Three steps, once.	Drei Schritte, einmalig.
+Time-of-day quality	Tageszeit-Qualität
+Tinted see-through shadows	Gefärbte Alpha-Schatten
+Tinted shadows of see-through surfaces.	Gefärbte Schatten durchsichtiger Oberflächen.
+To go back to one, press Restore beside it.	Um zu einer zurückzugehen, drücke daneben Wiederherstellen.
+Too much	Zu viel
+Top left	Oben links
+Top right	Oben rechts
+Touchpad	Touchpad
+Traffic	Verkehr
+Trainer with a pad	Trainer mit Controller
+Tree tessellation	Baum-Tessellation
+Trees	Bäume
+Trigger resistance	Trigger-Widerstand
+Try again.	Versuche es noch einmal.
+Try all 9 distinct recreation and side activity types.	Probiere alle 9 Arten von Freizeit und Aktivitäten aus.
+Turn it on if you bought it.	Schalte sie ein, wenn du sie gekauft hast.
+Turned down again, they go back.	Wieder gesenkt, gehen sie zurück.
+Typed as LARP_NAME=value.	Eingegeben als LARP_NAME=Wert.
+Type…	Eingeben…
+Ultra quality	Ultra-Qualität
+Ultra ray tracing, high resolutions and frame generation all take more: with all three, a 16 GB card can fill up.	Ultra-Raytracing, hohe Auflösungen und Frame-Generierung brauchen alle mehr: Mit allen dreien kann eine 16-GB-Karte voll werden.
+Ultra's room for ray structures	Ultras Platz für Strahlenstrukturen
+Ultra+ is above the game's own Ultra.	Ultra+ liegt über dem eigenen Ultra des Spiels.
+Uncapped	Unbegrenzt
+Uncover a hidden Leonida urban myth encounter.	Finde eine versteckte Begegnung aus Leonidas Großstadtlegenden.
+Under 16 GB:	Unter 16 GB:
+Under 16 GB: the game may not start.	Unter 16 GB: Das Spiel startet vielleicht nicht.
+Under 8 GB:	Unter 8 GB:
+Under DLSS the game loads textures only as fine as the smaller picture it draws, so signs, pictures and lettering go soft a few steps away. on: as fine as the screen shows, as without DLSS.	Unter DLSS lädt das Spiel Texturen nur so fein wie das kleinere Bild, das es zeichnet; Schilder, Bilder und Schrift werden nach ein paar Schritten weich. on: so fein, wie der Bildschirm sie zeigt, wie ohne DLSS.
+Undo	Rückgängig
+Undo puts them back.	Rückgängig stellt sie wieder her.
+Uneven normals make a surface rougher: on or off.	Ungleichmäßige Normalen machen eine Fläche rauer: ein oder aus.
+Unknown.	Unbekannt.
+Unlock all 54 others.	Schalte alle 54 anderen frei.
+Unlocked	Freigeschaltet
+Unpack it and choose the .asi or .dll file you want	Entpacke sie und wähle die gewünschte .asi- oder .dll-Datei
+Unpacked textures on the disk	Entpackte Texturen auf der Platte
+Update	Aktualisieren
+Update the preset in use	Benutztes Preset aktualisieren
+Upscaler	Hochskalierer
+Upscaler mode	Upscaler-Modus
+Upscaler quality	Qualität des Hochskalierers
+Use the 6 GB preset (Settings, Presets).	Nimm das 6-GB-Preset (Einstellungen, Presets).
+Uses NVIDIA Streamline; needs Upscaler set to DLSS and Reflex on.	Nutzt NVIDIA Streamline; braucht den Hochskalierer DLSS und eingeschaltetes Reflex.
+VISE and mods for it	VISE und Mods dafür
+VISE comes with it if it is not there.	VISE kommt mit, wenn es noch fehlt.
+VISE goes on with it.	VISE geht mit ihr an.
+VISE is off, and so is this.	VISE ist aus, und das hier auch.
+Variable-rate shading	Variable-Rate Shading
+Variable-rate shading.	Variable-Rate Shading (VRS).
+Vehicle camera centres	Fahrzeugkamera zentriert sich
+Vehicle detail bias	Fahrzeug-LOD-Bias
+Vehicle texture limit	Fahrzeug-Texturen
+Vehicles	Fahrzeuge
+Vehicles in high detail at once.	Gleichzeitige Fahrzeuge in hoher Detailstufe.
+Version {0}.{1}.{2}	Version {0}.{1}.{2}
+Vignette	Vignette
+Vignette while aiming	Vignette beim Zielen
+Violet	Violett
+Visit a club and take in a full late-night set.	Besuche einen Club und hör dir ein ganzes Nachtset an.
+Visual C++ runtime	Visual-C++-Laufzeit
+Volumetric full resolution	Volumen volle Auflös.
+Wait a moment, then try again.	Warte einen Moment und versuche es dann noch einmal.
+Warnings only	Nur Warnungen
+Water	Wasser
+Water lighting	Wasserbeleuchtung
+Water movement	Wasserbewegung
+Water reflection height	Wasserreflexion Höhe
+Water reflection width	Wasserreflexion Breite
+Water surface detail	Detail der Wasseroberfläche
+Water wave simulation	Wasserwellen-Sim.
+We have one PC to test on. Please send us your log, also when it runs well.	Wir haben nur einen PC zum Testen. Schick uns bitte dein Protokoll, auch wenn alles gut läuft.
+Weak	Schwach
+Weapon texture limit	Waffen-Texturen
+Weather by the seasons	Wetter nach Jahreszeit
+What can be made again: the programs compiled for the card, and unpacked textures (GAME, Folders, says where it is).	Was sich neu erstellen lässt: die für die Karte kompilierten Programme und entpackte Texturen (SPIEL, Ordner, sagt, wo er liegt).
+What can be made again: the programs compiled for the card, unpacked textures (up to 15 GB).	Was sich neu erstellen lässt: die für die Karte kompilierten Programme und entpackte Texturen (bis 15 GB).
+What generates them:	Was sie erzeugt:
+What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (Download gets them from CoinToss's release of Hustler on GitHub, 644 MB, and compares its checksum).	Was in bin liegen muss: hustler_game.dll und hustler_builder.exe (von dieser Version), render.pack, render.pipelines, D3D12, dlss und streamline (Herunterladen holt sie aus CoinToss' Veröffentlichung von Hustler auf GitHub, 644 MB, und prüft die Summe).
+What is compiled stays.	Was kompiliert ist, bleibt.
+What is installed with it	Was mit installiert ist
+What lies in the mods folders is loaded with the game: on or off.	Was in den Mods-Ordnern liegt, wird mit dem Spiel geladen: ein oder aus.
+What logs\play.log says.	Was logs\play.log sagt.
+What makes the full picture from a smaller one.	Was aus einem kleineren Bild das volle macht.
+What the game needs	Was das Spiel braucht
+What the game needs, what this PC has, and what is compiled for the card.	Was das Spiel braucht, was dieser PC hat und was für die Karte kompiliert ist.
+What the log says (logs\play.log): full (for bug reports) or warnings.	Was das Protokoll sagt (logs\play.log): voll (für Fehlerberichte) oder Warnungen.
+What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1) or DittoSR (its folder dittosr beside larp.exe, or LARP_DITTOSR_PATH), in place of the title's own, which renders at two thirds of the output size (off).	Bild-Upscaling: NVIDIA DLSS oder AMD FSR (FSR 4 wo verfügbar, sonst FSR 3.1) statt des eigenen Upscalers (aus).
+What was in the old folder is copied there.	Was im alten Ordner war, wird dorthin kopiert.
+What you buy is kept in the mod's own folder, not in your save.	Was du kaufst, liegt im Ordner der Mod, nicht in deinem Spielstand.
+What you had is the newest copy.	Was du hattest, ist die neueste Kopie.
+What you have done so far.	Was du bisher geschafft hast.
+What you have in Fidelity	Was du in Fidelity hast
+What you have now is copied first, so you can come back to it.	Was du jetzt hast, wird vorher kopiert, damit du dahin zurückkannst.
+What you have now is copied first.	Was du jetzt hast, wird vorher kopiert.
+Wheel only	Nur Rad
+Wheel up scrolls down.	Rad hoch blättert nach unten.
+When something goes wrong	Wenn etwas schiefgeht
+Where the performance panel sits.	Wo die Leistungsanzeige sitzt.
+Where the radar sits on an ultrawide screen.	Wo das Radar auf einem Ultrawide-Bildschirm sitzt.
+Which console's picture	Das Bild welcher Konsole
+Which input devices the layer uses: Auto (both gamepad and keyboard/mouse work together), Keyboard & Mouse only, or Gamepad only. Takes effect at the next start.	Welche Eingabegeräte verwendet werden: Auto (Controller sowie Tastatur/Maus gleichzeitig), nur Tastatur & Maus oder nur Controller. Wirkt beim nächsten Start.
+Which of the game's movies are skipped.	Welche Filme des Spiels übersprungen werden.
+White	Weiß
+Who holds the frame limit	Wer die Bildrate begrenzt
+Who presents and paces DLSS's generated frames: larp's own pacer, or NVIDIA Streamline (steadier frame times). Streamline needs its DLLs (sl.interposer.dll and its plugins) in a streamline folder beside larp.exe or where LARP_STREAMLINE_DIR says. Takes effect at the next start.	Wer die von DLSS erzeugten Bilder ausgibt und taktet: larps eigener Taktgeber oder NVIDIA Streamline (gleichmäßigere Bildzeiten). Streamline braucht seine DLLs (sl.interposer.dll und seine Plugins) in einem Ordner streamline neben larp.exe oder dort, wohin LARP_STREAMLINE_DIR zeigt. Gilt ab dem nächsten Start.
+Who sees what	Wer was sieht
+Width of the water reflection.	Breite der Wasserreflexion.
+Win a big payout at a local wagering venue.	Gewinne in einem Wettlokal eine hohe Summe.
+Win all 14 drone race courses.	Gewinne alle 14 Drohnenrennen.
+Windowed	Fenster
+Windowed: standard movable window with a frame.	Fenster: normales, verschiebbares Fenster mit Rahmen.
+Windows 11 24H2 (build 26100) or newer, and Resizable BAR on in the PC's firmware.	Windows 11 24H2 (Build 26100) oder neuer, und Resizable BAR in der Firmware des PCs eingeschaltet.
+Windows Settings, System, Display, Graphics.	Windows-Einstellungen, System, Anzeige, Grafik.
+Windows could not load a file of the program: is Microsoft's Visual C++ runtime there (System)?	Windows konnte eine Datei des Programms nicht laden: Ist Microsofts Visual-C++-Laufzeit da (System)?
+Windows had no memory left to give: let it manage the page file (System, Memory and page file).	Windows hatte keinen Speicher mehr zu vergeben: Lass es die Auslagerungsdatei verwalten (System, Arbeitsspeicher und Auslagerungsdatei).
+Windows' curl.exe could not be started:	Windows' curl.exe konnte nicht gestartet werden:
+Windows' language	Windows' Sprache
+Windows' tar.exe could not be started:	Windows' tar.exe konnte nicht gestartet werden:
+Wine	Weinrot
+With HDR on: the HUD's brightness.	Mit HDR: die Helligkeit des HUDs.
+With HDR on: the screen's brightest.	Mit HDR: das Hellste des Bildschirms.
+With async compute on they are 5.	Mit eingeschaltetem Async Compute sind es 5.
+With under 2 GB free no compiled shaders are kept, and the game stutters.	Unter 2 GB frei werden keine kompilierten Shader behalten, und das Spiel ruckelt.
+Without the file that is missing the game ends a few seconds after its title: take it from a whole copy.	Ohne die fehlende Datei endet das Spiel wenige Sekunden nach dem Titel: Nimm sie aus einer vollständigen Kopie.
+Writes what the preset holds: options.ini, the game's settings, env.ini, and bindings.ini when the keys are included.	Schreibt, was das Preset enthält: options.ini, die Einstellungen des Spiels, env.ini, und bindings.ini, wenn die Tasten dabei sind.
+XeSS and the interface	XeSS und die Oberfläche
+XeSS frame generation	XeSS-Frame-Generierung
+YOUR GAME	DEIN SPIEL
+You can leave this window open and do something else.	Du kannst dieses Fenster offen lassen und etwas anderes tun.
+You have {0}.	Du hast {0}.
+Your ViceHook stayed as it is.	Dein ViceHook blieb, wie es ist.
+Your add-ons are saved, for the next start.	Deine Erweiterungen sind gespeichert, ab dem nächsten Start.
+Your card is not known	Deine Karte ist nicht bekannt
+Your copy is another build of the game: this is for 1.0.2.1 of the Xbox Series.	Deine Kopie ist ein anderer Build des Spiels: Das hier ist für 1.0.2.1 der Xbox Series.
+Your copy of the game	Deine Kopie des Spiels
+Your last run, at most	Dein letzter Lauf, höchstens
+Your mix	Deine Mischung
+Your mods	Deine Mods
+Your own copy of the game, build 1.0.2.1 of the Xbox Series:	Deine eigene Kopie des Spiels, Build 1.0.2.1 der Xbox Series:
+Your own mix.	Deine eigene Mischung.
+Your own mixes, saved under a name, and more built-in ones.	Deine eigenen Mischungen, unter einem Namen gespeichert, und weitere mitgelieferte.
+Your preset in use overwritten with everything as it stands now.	Dein benutztes Preset wird mit allem überschrieben, wie es jetzt ist.
+Your presets	Deine Presets
+Your presets keep and set the keys and the mouse's options, too (bindings.ini).	Deine Presets speichern und setzen auch die Tasten und die Mausoptionen (bindings.ini).
+Your presets' folder	Der Ordner deiner Presets
+Your saves and settings.	Deine Spielstände und Einstellungen.
+Your saves are copied before each start with it (Saves).	Deine Spielstände werden vor jedem Start damit kopiert (Spielstände).
+Your saves are copied before each start with multiplayer on (Saves).	Deine Spielstände werden vor jedem Start mit Mehrspieler kopiert (Spielstände).
+Your saves are those of {0} now.	Deine Spielstände sind jetzt die vom {0}.
+Your saves, settings and keys are looked for; a window may ask about them	Deine Spielstände, Einstellungen und Tasten werden gesucht; vielleicht fragt ein Fenster danach
+Your settings, and whether it is on, stay.	Deine Einstellungen, und ob es an ist, bleiben.
+Your story	Deine Geschichte
+Zoom still works.	Zoomen geht weiterhin.
+Zoom {0}% (Ctrl+Plus, Ctrl+Minus, Ctrl+0)	Zoom {0} % (Strg+Plus, Strg+Minus, Strg+0)
+a mod	eine Mod
+and the keys	und die Tasten
+auto	auto
+balanced	ausgewogen
+bin\hustler.exe could not be made.	bin\hustler.exe konnte nicht erstellt werden.
+bin\hustler_builder.exe could not be started:	bin\hustler_builder.exe konnte nicht gestartet werden:
+bin\hustler_builder.exe is missing, which makes the game's PC program:	bin\hustler_builder.exe fehlt, das das PC-Programm des Spiels erstellt:
+bin\hustler_game.dll is missing:	bin\hustler_game.dll fehlt:
+bin\hustler_game.dll is not this version's:	bin\hustler_game.dll gehört nicht zu dieser Version:
+bindings.ini could not be opened.	bindings.ini konnte nicht geöffnet werden.
+bindings.ini not written:	bindings.ini nicht geschrieben:
+bindings.ini, in the text editor.	bindings.ini, im Texteditor.
+bindings.ini: every key and mouse button, one action a line.	bindings.ini: jede Taste und Maustaste, eine Aktion je Zeile.
+choose a .zip, .7z, .rar, .asi or .dll file	wähle eine .zip-, .7z-, .rar-, .asi- oder .dll-Datei
+console	Konsole
+crsN's lit windows and street lamps at night, near and far.	crsNs beleuchtete Fenster und Laternen bei Nacht, nah und fern.
+crsN’s fix for the city at night. Rooms that are lit up close stay lit from afar, other rooms are lit each night, and globe street lamps light the street up to 850 m away without going on and off. The first start with it makes six shaders while you play.	crsNs Korrektur für die Stadt bei Nacht. Zimmer, die aus der Nähe beleuchtet sind, bleiben es auch aus der Ferne, jede Nacht leuchten andere, und Kugellaternen beleuchten die Straße bis in 850 m Entfernung, ohne an- und auszugehen. Beim ersten Start damit entstehen sechs Shader, während du spielst.
+default	Standard
+env.ini beside the launcher:	env.ini neben dem Launcher:
+env.ini could not be opened.	env.ini konnte nicht geöffnet werden.
+env.ini not written:	env.ini nicht geschrieben:
+frame generation	Frame-Gen
+full	voll
+game	Spiel
+game-dir.txt could not be written:	game-dir.txt konnte nicht geschrieben werden:
+game-dir.txt not written:	game-dir.txt nicht geschrieben:
+high	hoch
+hustler.exe is made from your copy of the game.	hustler.exe wird aus deiner Kopie des Spiels erstellt.
+installed {0}	installiert {0}
+is not the build of the game	ist nicht der richtige Build des Spiels
+it has only scripts, which need a script loader's own folder	sie hat nur Skripte, die den Ordner eines Skriptladers brauchen
+it holds several versions ({0}).	sie enthält mehrere Versionen ({0}).
+it is in the mods folder already	sie ist schon im Mods-Ordner
+it would be inside the old one	er läge im alten
+launcher-data could not be written:	launcher-data konnte nicht geschrieben werden:
+launcher-data\save-backups: one folder a copy, named by the time it was made.	launcher-data\save-backups: je Kopie ein Ordner, benannt nach ihrer Uhrzeit.
+logs\play.log in the launcher's folder: what the game's program says as it runs, written anew at each start.	logs\play.log im Ordner des Launchers: was das Programm des Spiels im Lauf sagt, bei jedem Start neu.
+looking for what is missing	suche, was fehlt
+low	niedrig
+medium	mittel
+native	nativ
+newest {0}	neuestes {0}
+no data folder	kein Datenordner
+no game chosen (GAME page)	kein Spiel gewählt (Seite SPIEL)
+no saves folder yet	noch kein Ordner mit Spielständen
+none: every quality setting at its default	keine: jede Qualitätseinstellung auf Standard
+of {0} GB	von {0} GB
+off	aus
+off, until you switch it on	aus, bis du es einschaltest
+on	ein
+options.ini not written:	options.ini nicht geschrieben:
+performance	Leistung
+preset {0}	Preset {0}
+settings.ini not written:	settings.ini nicht geschrieben:
+shaders made ahead of play	vor dem Spielen erstellte Shader
+sharpening	Schärfung
+the archive could not be unpacked: is the download whole, or does it have a password?	das Archiv ließ sich nicht entpacken: Ist der Download vollständig, oder hat es ein Passwort?
+the console	die Konsole
+the download begins	der Download beginnt
+the game's folder is not there: choose it again (GAME)	der Ordner des Spiels fehlt: Wähle ihn neu (SPIEL)
+the game's programs are being compiled{0}	die Programme des Spiels werden kompiliert{0}
+the processor does not have AVX2, which the game's code is made of	der Prozessor hat kein AVX2, das der Code des Spiels braucht
+there are no saves in that copy	in dieser Kopie sind keine Spielstände
+there is no .asi or .dll file in it.	darin ist keine .asi- oder .dll-Datei.
+there is no {0} in the game's folder: choose it again (GAME)	{0} fehlt im Ordner des Spiels: Wähle ihn neu (SPIEL)
+this is VISE: the button on this page brings it	das ist VISE: Der Knopf auf dieser Seite holt es
+this version is for processors with AVX-512: take the one for AVX2	diese Version ist für Prozessoren mit AVX-512: Nimm die für AVX2
+ultra	Ultra
+ultra performance	Ultra-Leistung
+ultra quality	Ultra Qualität
+unpack the download again	entpacke den Download noch einmal
+vcruntime140.dll and vcruntime140_1.dll in Windows' own folder.	vcruntime140.dll und vcruntime140_1.dll in Windows' eigenem Ordner.
+your own settings	deine eigenen Einstellungen
+{0} (Ray Reconstruction) was copied from {1}	{0} (Ray Reconstruction) wurde von {1} kopiert
+{0} (build {1})	{0} (Build {1})
+{0} ({1}, a line of env.ini.)	{0} ({1}, eine Zeile in env.ini.)
+{0} = {1} in env.ini, for the next start.	{0} = {1} in env.ini, ab dem nächsten Start.
+{0} Apr 20{1}	{0} Apr. 20{1}
+{0} Aug 20{1}	{0} Aug. 20{1}
+{0} Dec 20{1}	{0} Dez. 20{1}
+{0} Feb 20{1}	{0} Feb. 20{1}
+{0} GB	{0} GB
+{0} IDs	{0} IDs
+{0} Jan 20{1}	{0} Jan. 20{1}
+{0} Jul 20{1}	{0} Juli 20{1}
+{0} Jun 20{1}	{0} Juni 20{1}
+{0} MB	{0} MB
+{0} Mar 20{1}	{0} März 20{1}
+{0} May 20{1}	{0} Mai 20{1}
+{0} Nov 20{1}	{0} Nov. 20{1}
+{0} Oct 20{1}	{0} Okt. 20{1}
+{0} Sep 20{1}	{0} Sept. 20{1}
+{0} Sets the quality settings below, and puts the others back to their defaults:	{0} Setzt die Qualitätseinstellungen unten und stellt die anderen auf Standard zurück:
+{0} achievements	{0} Erfolge
+{0} added, for the next start.	{0} hinzugefügt, ab dem nächsten Start.
+{0} added.	{0} hinzugefügt.
+{0} and {1} more	{0} und {1} weitere
+{0} applied: the options, {1} game settings, {2} switches	{0} angewendet: die Optionen, {1} Spieleinstellungen, {2} Schalter
+{0} could not be copied to bin\dlss:	{0} konnte nicht nach bin\dlss kopiert werden:
+{0} could not be copied:	{0} konnte nicht kopiert werden:
+{0} could not be made:	{0} konnte nicht angelegt werden:
+{0} could not be opened.	{0} konnte nicht geöffnet werden.
+{0} could not be put into bin:	{0} konnte nicht nach bin gelegt werden:
+{0} degrees	{0} Grad
+{0} deleted.	{0} gelöscht.
+{0} fits your {1}	{0} passt auf deine {1}
+{0} fps on average, {1} in its slowest five seconds, at most {2} MB on the card.	{0} fps im Schnitt, {1} in den langsamsten fünf Sekunden, höchstens {2} MB auf der Karte.
+{0} has {1} files; your Windows name is not in them.	{0} hat {1} Dateien; dein Windows-Name steht nicht darin.
+{0} in env.ini counts over this.	{0} in env.ini zählt mehr als das hier.
+{0} in the mods folder.	{0} im Mods-Ordner.
+{0} is downloaded from its maker's page.	{0} wird von der Seite der Autoren geladen.
+{0} is empty or cannot be read.	{0} ist leer oder nicht lesbar.
+{0} is here, and off until you switch it on.	{0} ist da, und aus, bis du es einschaltest.
+{0} is here, and on.	{0} ist da und an.
+{0} is missing.	{0} fehlt.
+{0} is missing: no {1} without it.	{0} fehlt: ohne gibt es kein {1}.
+{0} is not in it.	{0} ist nicht darin.
+{0} is not there (yet).	{0} ist (noch) nicht da.
+{0} is now {1}.	{0} heißt jetzt {1}.
+{0} is on its page.	{0} ist auf seiner Seite.
+{0} is out of env.ini.	{0} ist aus env.ini entfernt.
+{0} is out.	{0} ist entfernt.
+{0} is set.	{0} ist eingestellt.
+{0} is there already	{0} ist schon da
+{0} is there.	{0} ist da.
+{0} just fits your {1}	{0} passt knapp auf deine {1}
+{0} needs more memory than your {1} has	{0} braucht mehr Speicher, als deine {1} hat
+{0} not changed:	{0} nicht geändert:
+{0} not taken out:	{0} nicht entfernt:
+{0} not written:	{0} nicht geschrieben:
+{0} of {1}	{0} von {1}
+{0} options back to their defaults.	{0} Optionen auf Standard zurückgesetzt.
+{0} saves	{0} Spielstände
+{0} settings found	{0} Einstellungen gefunden
+{0} settings lowered so that it fits.	{0} Einstellungen gesenkt, damit es passt.
+{0} stayed:	{0} blieb:
+{0} to {1}	{0} auf {1}
+{0}'s page	Seite von {0}
+{0}, and {1}, for the next start.	{0}, und {1}, ab dem nächsten Start.
+{0}, for the next start.	{0}, ab dem nächsten Start.
+{0}, in your browser.	{0}, in deinem Browser.
+{0}, {1} MB.	{0}, {1} MB.
+{0}: asks for a second click.	{0}: fragt nach einem zweiten Klick.
+{0}: asks for its new name.	{0}: fragt nach dem neuen Namen.
+{0}: click again to confirm.	{0}: zum Bestätigen nochmals klicken.
+{0}: options.ini not written:	{0}: options.ini nicht geschrieben:
+{0}: the game does not know {1}.	{0}: Das Spiel kennt {1} nicht.
+{0}: the options are set; the game's settings are not ({1}).	{0}: Die Optionen sind gesetzt, die Einstellungen des Spiels nicht ({1}).

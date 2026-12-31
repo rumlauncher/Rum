@@ -33,6 +33,14 @@ const NEURAL_RENDERING: i32 = 18;
 /// Ray Reconstruction's model "F".
 const PRESET_F: u32 = 6;
 
+/// Ray Reconstruction's model by `LARP_RR_MODEL`: a letter from A to F, else F.
+fn reconstruction_model(word: &str) -> u32 {
+    match word.trim().to_ascii_lowercase().as_bytes() {
+        [letter @ b'a'..=b'f'] => u32::from(letter - b'a') + 1,
+        _ => PRESET_F,
+    }
+}
+
 const IS_HDR: i32 = 1 << 0;
 const MOTION_LOW_RES: i32 = 1 << 1;
 const MOTION_JITTERED: i32 = 1 << 2;
@@ -364,7 +372,7 @@ impl Ngx {
             c"RayReconstruction.Hint.Render.Preset.UltraPerformance",
             c"RayReconstruction.Hint.Render.Preset.UltraQuality",
         ];
-        self.a_feature(list, [render, output], RAY_RECONSTRUCTION, (PRESET_F, PRESETS), |map| {
+        self.a_feature(list, [render, output], RAY_RECONSTRUCTION, (reconstruction_model(&std::env::var("LARP_RR_MODEL").unwrap_or_default()), PRESETS), |map| {
             // (It never finds the exposure itself.)
             map.set_i32(c"DLSS.Feature.Create.Flags", flags(of, false));
             // One model for all noise; the roughness beside the normals; the depth as the card has it.
@@ -723,6 +731,12 @@ mod tests {
 
     use super::*;
     use crate::render::testgpu::{Gpu, committed};
+
+    #[test]
+    fn a_letter_names_reconstructions_model() {
+        use super::{PRESET_F, reconstruction_model};
+        assert_eq!(["", "d", " E ", "F", "g", "de", "0"].map(reconstruction_model), [PRESET_F, 4, 5, 6, PRESET_F, PRESET_F, PRESET_F]);
+    }
 
     #[test]
     fn sizes_have_their_quality() {

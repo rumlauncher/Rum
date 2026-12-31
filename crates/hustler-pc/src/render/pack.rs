@@ -174,6 +174,8 @@ pub struct Pack {
     probe_words: bool,
     /// See [`Self::with_view_limit`].
     view_limit: bool,
+    /// The places of the mesh programs written anew ([`Self::twin`]).
+    meshes: OnceLock<Vec<usize>>,
 }
 
 impl Pack {
@@ -194,7 +196,7 @@ impl Pack {
     pub fn open(path: &Path) -> Result<Self, String> {
         let map = Map::of(path)?;
         let programs = index(map.bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(Self { map: Arc::new(map), programs, others: None, fidelity: None, steady: false, probe_words: false, view_limit: false })
+        Ok(Self { map: Arc::new(map), programs, others: None, fidelity: None, steady: false, probe_words: false, view_limit: false, meshes: OnceLock::new() })
     }
 
     /// Programs of a folder run in the place of the pack's, for tests: the code of `<hash>.<stage>.dxil`, with the bindings of the one it
@@ -300,7 +302,7 @@ impl Pack {
             if read.stage == of { Ok(Arc::new(read)) } else { Err(format!("its binding data is that of a {} program", name(read.stage))) }
         });
         let bindings = bindings.clone().map_err(|e| format!("{} program {hash:016x}: {e}", name(stage)))?;
-        let native = || super::native::program(hash, stage, self.binding_data(entry)).map(|code| Code(In::Native(code)));
+        let native = || super::native::program(hash, stage, self.binding_data(entry)).or_else(|| self.twin(entry)).map(|code| Code(In::Native(code)));
         let code = self.other(hash, stage).or_else(native).unwrap_or_else(|| self.code(entry));
         Ok(Program { code, bindings, fidelity: false })
     }
@@ -309,6 +311,21 @@ impl Pack {
     /// What it reads stands with the usual form.
     pub fn joined(&self, key: u64, stage: Stage) -> Option<Code> {
         self.entry((key, stage, JOINED)).map(|e| self.code(e))
+    }
+
+    /// The program written anew for another mesh program that is the same. The title has most of its mesh programs many times, each under a hash of its
+    /// own; what stands in for one does for every other with the same code and the same bindings, but for the signature at their end. (After Tequila's, `pack.rs`.)
+    fn twin(&self, entry: &Entry) -> Option<&'static [u8]> {
+        if entry.stage != Stage::Mesh || super::native::is_left_out(entry.hash) {
+            return None;
+        }
+        let meshes = self.meshes.get_or_init(|| super::native::meshes().filter_map(|h| self.programs.binary_search_by_key(&(h, Stage::Mesh, USUAL), Entry::key).ok()).collect());
+        let code = |e: &Entry| &self.map.bytes()[e.at + e.bindings..e.at + e.bindings + e.code];
+        let same = |e: &Entry| {
+            (e.bindings, e.code) == (entry.bindings, entry.code) && code(e) == code(entry) && super::native::unsigned(self.binding_data(e)) == super::native::unsigned(self.binding_data(entry))
+        };
+        let of = meshes.iter().map(|&i| &self.programs[i]).find(|e| same(e))?;
+        super::native::program(of.hash, Stage::Mesh, self.binding_data(of))
     }
 
     fn binding_data(&self, entry: &Entry) -> &[u8] {

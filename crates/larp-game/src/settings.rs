@@ -798,6 +798,12 @@ pub const RENAMED_KEYS: &[(&str, &str)] = &[
     ("weapon_max_texture_quality", "weapon_texture_limit"),
 ];
 
+/// An NVIDIA card that NVIDIA's own frame generation does not run on (it wants an RTX 40 or newer). Intel's runs there.
+pub fn needs_intels_frames(card: &str) -> bool {
+    let card = card.to_uppercase();
+    card.contains("NVIDIA") && !card.contains("ADA GEN") && (!card.contains("RTX") || ["RTX 20", "RTX 30", "RTX A"].iter().any(|old| card.contains(old)))
+}
+
 /// The current key of a renamed option's old key; none for any other key.
 pub fn renamed_key(key: &str) -> Option<&'static str> {
     RENAMED_KEYS.iter().find(|(old, _)| *old == key).map(|&(_, new)| new)
@@ -1643,6 +1649,17 @@ pub const SETTINGS: &[Setting] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn older_cards_need_intels_frames() {
+        for old in ["NVIDIA GeForce RTX 3070", "NVIDIA GeForce RTX 2060", "NVIDIA GeForce GTX 1080 Ti", "NVIDIA RTX A4000"] {
+            assert!(needs_intels_frames(old), "{old}");
+        }
+        // (AMD's and Intel's cards have no DLSS, which frame generation here needs.)
+        for other in ["NVIDIA GeForce RTX 4060 Laptop GPU", "NVIDIA GeForce RTX 5060", "NVIDIA RTX 2000 Ada Generation", "AMD Radeon RX 9060 XT", "Intel(R) Arc(TM) A770"] {
+            assert!(!needs_intels_frames(other), "{other}");
+        }
+    }
 
     fn lines(text: &str, width: usize) -> usize {
         let mut lines = 1;

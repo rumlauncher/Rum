@@ -19,6 +19,7 @@
 //! * A **rectangle** list is three corners a rectangle, which D3D12 has no topology for ([`Rectangles`]).
 //! * **Joined pairs** of a mesh and a pixel program ([`super::joined`]), and formats the card does not have ([`super::formats`]).
 //! * **Blending into whole numbers** ([`blend`]).
+//! * **Depth that is drawn before the colours** lies a hair farther away ([`depth_ahead`]).
 //! * On an NVIDIA card the programs read their constants in another way ([`rows`]).
 //! * The programs that write or read the light probes' rays know more than 65,536 probes ([`probe_words`]).
 //!
@@ -724,14 +725,21 @@ impl Shared {
     /// What a pipeline reads, and what it is made of.
     fn recipe(&self, of: &Pipeline, quad: bool) -> Result<(Arc<Plan>, Recipe), String> {
         let programs = Programs::of(&self.pack, of, quad)?;
-        let graphics = of.graphics.as_ref().map(|g| self.state_of(g, quad));
+        let steps = behind(of);
+        let graphics = of.graphics.as_ref().map(|g| {
+            let mut g = self.state_of(g, quad);
+            g.rasterizer.DepthBias += steps;
+            g
+        });
+        // (Another pipeline than the one that was kept without it. All others keep their names.)
+        let called = if steps == 0 { name_of(of, quad) } else { compiled::name(name_of(of, quad), &steps.to_le_bytes()) };
         let rectangles = if of.graphics.as_ref().is_some_and(|g| g.topology == TOPOLOGY_RECTANGLES) { Rectangles::GeometryStage } else { Rectangles::No };
         let finished = programs.finished(&self.pack);
-        let made = self.recipe_with(programs, graphics.clone(), rectangles, name_of(of, quad));
+        let made = self.recipe_with(programs, graphics.clone(), rectangles, called);
         match (made, finished) {
             (Err(why), Some(finished)) => {
                 stay_the_packs(&finished, &why);
-                self.recipe_with(finished, graphics, rectangles, name_of(of, quad))
+                self.recipe_with(finished, graphics, rectangles, called)
             }
             (made, _) => made,
         }
@@ -1163,6 +1171,25 @@ fn named(switch: &str) -> Vec<u64> {
         number
     };
     switch.split(',').filter_map(one).collect()
+}
+
+/// How many of the smallest steps of depth the pass before the colours is drawn farther away: far less than a millimetre. (One is enough for all that was seen.)
+const BEHIND: i32 = -4;
+
+/// If it is the depth alone of something that is drawn again with its colours, which are kept where they are at least as near. Both programs work out
+/// the same places by the same steps, but NVIDIA's compiler rounds them in one another way than in the other. Where the depth came out nearer, the colours
+/// were left out, in black patches that changed with every frame (vehicles, most of all). `LARP_DEPTH_BEHIND=0` leaves it as the engine has it.
+fn depth_ahead(p: &Pipeline) -> bool {
+    let ahead = |g: &Graphics| {
+        g.depth.DepthFunc == D3D12_COMPARISON_FUNC_GREATER_EQUAL && g.depth.DepthWriteMask == D3D12_DEPTH_WRITE_MASK_ALL && g.targets.NumRenderTargets == 0
+    };
+    p.mesh.is_some() && p.graphics.as_ref().is_some_and(ahead)
+}
+
+/// The steps for this one: [`BEHIND`] or none.
+fn behind(p: &Pipeline) -> i32 {
+    static WANTED: LazyLock<bool> = LazyLock::new(|| std::env::var("LARP_DEPTH_BEHIND").map_or(true, |v| v.trim() != "0"));
+    if *WANTED && depth_ahead(p) { BEHIND } else { 0 }
 }
 
 /// The one of `these` that is in it.
@@ -2861,6 +2888,25 @@ pub(crate) mod tests {
     }
 
     /// The pairs that do not fit as they are, given to D3D12 all the same: it takes none of them. So our own look at the values refuses
+    /// Only the depth of what is drawn again with its colours lies farther away: not the colours, not shadows, not what covers the whole picture.
+    #[test]
+    fn only_depth_before_the_colours_lies_farther_away() {
+        let of = |mesh: Option<u64>, rule, write, colours| {
+            let mut g = created::plain();
+            g.depth.DepthFunc = rule;
+            g.depth.DepthWriteMask = write;
+            g.targets.NumRenderTargets = colours;
+            Pipeline { compute: None, mesh, vertex: if mesh.is_none() { Some(1) } else { None }, pixel: None, graphics: Some(g) }
+        };
+        let (near, all) = (D3D12_COMPARISON_FUNC_GREATER_EQUAL, D3D12_DEPTH_WRITE_MASK_ALL);
+        assert_eq!(behind(&of(Some(1), near, all, 0)), BEHIND);
+        assert_eq!(behind(&of(Some(1), near, all, 6)), 0);
+        assert_eq!(behind(&of(Some(1), near, D3D12_DEPTH_WRITE_MASK_ZERO, 0)), 0);
+        assert_eq!(behind(&of(Some(1), D3D12_COMPARISON_FUNC_LESS, all, 0)), 0);
+        assert_eq!(behind(&of(None, near, all, 0)), 0);
+        assert_eq!(behind(&Pipeline { compute: Some(1), mesh: None, vertex: None, pixel: None, graphics: None }), 0);
+    }
+
     /// nothing that would have worked, and the software device does tell a wrong pipeline from a right one.
     #[test]
     #[ignore = "needs the pack and the list of the game's pipelines"]

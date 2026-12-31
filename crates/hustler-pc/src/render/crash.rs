@@ -90,8 +90,9 @@ const STARTS: u32 = 5;
 
 /// What the player is asked at the start after one in which the card stopped.
 const QUESTION: &str = "The game ended last time because the graphics card stopped answering.\n\n\
+     Is the card overclocked or undervolted? Set it back to normal first: that alone can cause this.\n\n\
      Write more into the log this time and the next four, to help find the cause?\n\n\
-     Yes: the game may run much slower this time, and a little slower the next four. If it happens again, send logs\\play.log before you play again.\n\
+     Yes: the game may run much slower this time, and a little slower the next four. If it happens again, press Logs in RUM's launcher, then Zip, before you play again, and send us the zip.\n\
      No: the game starts normally.\n\n\
      Without an answer it starts normally in 30 seconds.";
 /// So long it waits for an answer: whoever plays with a controller from the sofa may have none to give.
