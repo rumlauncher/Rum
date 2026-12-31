@@ -7,6 +7,10 @@ Whose work it is: [CREDITS.md](CREDITS.md).
 
 A new launcher with search, a PS5 Pro preset and an estimate of the card's memory, and right distances for reflections.
 
+Played for an hour and 40 minutes on an RTX 5060 with 8 GB at 1080p with a limit of 30: 29.5 real frames a second on
+average, 22.4 in the worst five seconds, no crash. That is one PC. The build played there is made for one kind of
+processor; the download is made from the same source for every one with AVX2.
+
 The launcher:
 
 * **Search** over every setting, by its name, its description, its choices and its key: at the top of every page, or
