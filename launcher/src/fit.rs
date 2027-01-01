@@ -50,6 +50,9 @@ struct Chosen<'a> {
     frames: &'a str,
     neural: Option<f64>,
     textures: &'a str,
+    rays: &'a str,
+    /// How far is drawn, as a part of the whole.
+    draw: f64,
     /// Set by hand, in MB: for textures and shapes; the most of the card.
     stream: Option<i64>,
     most: Option<i64>,
@@ -80,6 +83,14 @@ fn work_out(c: &Chosen) -> Fit {
         "2 levels down" => by(50.0, 560.0) as i64,
         _ => 0,
     };
+    // (Flown on December 29: the rays' shapes on High take 200 MB more than on Low, all of the draw distance 50 more than 80 %. What lies between is
+    // taken to be half of it; Ultra's was not measured.)
+    base += match c.rays {
+        "low" => -100,
+        "high" | "ultra" | "ultra+" => 100,
+        _ => 0,
+    };
+    base += ((c.draw - 1.0) * 250.0).clamp(-100.0, 100.0) as i64;
     // (With 8 GB it changes nothing that could be measured.)
     if let Some(stream) = c.stream.filter(|_| !small) {
         let usual = if c.series_s { 3977 } else { 6236 };
@@ -150,6 +161,8 @@ fn fit_as(l: &Launcher, preset: Option<&presets::Preset>) -> Option<Fit> {
         frames: is("frame_generation"),
         neural: (is("neural_rendering") == "on").then(|| is("neural_rendering_scale").trim_end_matches('%').parse::<f64>().map_or(1.0, |n| n / 100.0)),
         textures: is("texture_detail"),
+        rays: is("bvh_quality"),
+        draw: is("draw_scale").trim_end_matches('%').parse::<f64>().map_or(1.0, |n| n / 100.0),
         stream: set("stream_budget"),
         most: set("card_budget"),
     }))
@@ -203,17 +216,42 @@ pub fn is_for_card(l: &Launcher, stream: bool) -> bool {
     card(l).is_some_and(|c| c.1 == l.series_s) && l.preset_in_use(FOR[usize::from(stream)])
 }
 
+/// What streaming holds the game to on a card under 16 GB: more real frames leave OBS none of the card (RTX 5060: 30 held for five hours).
+const RATE: &str = "30";
+
+/// The limit that wakes `engine::pressure`, which makes far textures coarser before the card is full: what is left for OBS and Windows, in MB.
+const BESIDE: u64 = 1150;
+
 /// The console and preset for this card, lowered until it fits; what was done, in words. None: it could not be written.
+/// For streaming also the frame rate, and the card's limit if the player has set none; for playing alone those two go again.
 pub fn for_card(l: &mut Launcher, stream: bool) -> Option<String> {
     let (card, series_s) = card(l)?;
+    let limit = (l.pc.as_ref()?.vram_mb.saturating_sub(BESIDE) / 100 * 100).to_string();
     let i = FOR[usize::from(stream)];
     l.apply_preset(i);
     if !l.preset_in_use(i) || !l.set_console(series_s) {
         return None;
     }
+    let none = ini::default_of("card_budget");
+    let limited = l.ini.get("card_budget");
+    if stream {
+        if limited.eq_ignore_ascii_case(none) {
+            l.ini.set("card_budget", &limit).ok()?;
+        }
+        if series_s {
+            put(l, "frame_rate", RATE);
+        }
+    } else {
+        if limited == limit {
+            l.ini.set("card_budget", none).ok()?;
+        }
+        if l.game_value("frame_rate") == RATE {
+            put(l, "frame_rate", "default");
+        }
+    }
     let n = make_it_fit(l).len();
     let lowered = if n > 0 { format!(", {n} settings lowered so that it fits") } else { String::new() };
-    let rate = if stream { " A frame rate of 30 (Display) goes best with it." } else { "" };
+    let rate = if stream && series_s { " 30 real frames a second; frame generation (Display) makes them 60." } else { "" };
     Some(format!("Set up for your {card}: Series {}, {}{lowered}.{rate}", if series_s { 'S' } else { 'X' }, presets::PRESETS[i].name))
 }
 
@@ -225,10 +263,15 @@ pub fn undo(l: &mut Launcher, were: &[(String, String)]) {
 }
 
 /// Sets one; whether it holds that value then.
-fn put(l: &mut Launcher, key: &str, value: &str) -> bool {
+pub(crate) fn put(l: &mut Launcher, key: &str, value: &str) -> bool {
     if key == "console" {
         // (Not by its row: that one sets the PS5 Pro's settings, or takes them away.)
         return l.set_console(value == "s");
+    }
+    if key == "frame_rate" && value != "default" {
+        // (Typed: its list has the default and no cap alone.)
+        l.type_rate(value);
+        return l.game_value(key) == value;
     }
     let Some(item) = l.game_rows.iter().position(|r| r.key == key).map(|i| Item::GameSet(i as u16)) else { return false };
     match l.choices(item).and_then(|(_, all)| all.iter().position(|v| v.0.eq_ignore_ascii_case(value))) {
@@ -290,7 +333,7 @@ mod tests {
     use super::*;
 
     fn chosen(vram: i64) -> Chosen<'static> {
-        Chosen { vram, series_s: true, pro: false, pixels: 2.0736, dlss: true, mode: "balanced", ray_reconstruction: false, frames: "off", neural: None, textures: "full", stream: None, most: None }
+        Chosen { vram, series_s: true, pro: false, pixels: 2.0736, dlss: true, mode: "balanced", ray_reconstruction: false, frames: "off", neural: None, textures: "full", rays: "default", draw: 1.0, stream: None, most: None }
     }
 
     #[test]
@@ -312,6 +355,8 @@ mod tests {
     fn eight_gb_cards_have_what_was_measured() {
         let played = Chosen { ray_reconstruction: true, frames: "2x", textures: "1 level down", stream: Some(1200), ..chosen(8151) };
         let fit = work_out(&played);
+        // (December's builds had the rays' shapes on Low and 80 % of the distance then. v0.0.9 takes less: five hours of it on January 1 with the
+        // defaults and 2x had 5900 MB in the middle and 6400 at their fullest.)
         assert!((6000..=6250).contains(&fit.sum) && fit.ours, "{}", fit.sum);
         assert!(!work_out(&Chosen { series_s: false, ..played }).ours);
     }

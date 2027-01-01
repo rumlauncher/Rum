@@ -1570,6 +1570,10 @@ impl App {
         for (n, (name, url, about)) in LINKS.iter().enumerate().rev() {
             let w = theme::measure(p, name, T_SM, true) + 26.0;
             let r = Rect::from_min_size(pos2(links_left - 8.0 - w, bar.center().y - 16.0), vec2(w, 32.0));
+            // They never reach the text at the left, nor the room of the pill that says what is missing.
+            if r.left() < said + 110.0 {
+                break;
+            }
             let id = Id::unique("bar-link").with(n);
             if let Some(resp) = self.hit(ui, None, r, bar, id, Sense::click()) {
                 let resp = resp.on_hover_cursor(CursorIcon::PointingHand);

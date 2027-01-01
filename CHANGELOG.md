@@ -3,6 +3,20 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.9 hotfix - January 1, 2027
+
+Only the launcher changed. The game side is the same file as in v0.0.9.
+
+* **Discord, YouTube, TikTok and X** have a button beside Play, with Fluxer, RecompLauncher and Ko-fi. In a narrow window only those that fit are shown.
+  [Our Discord server](https://discord.gg/k7pGVJbyj7) is new: help, test reports and new versions.
+* **"Playing and streaming" takes less graphics memory than Balanced and Quality, by the launcher's estimate**, and GRAPHICS says so now. It had Ray Reconstruction on and DLSS at
+  Quality, and the estimate left out what it lowers: ray-tracing detail and draw distance. DLSS is at Balanced there now.
+* **It also sets what the long streams were played with**: 30 real frames a second on cards under 16 GB, and a graphics memory limit that
+  makes far textures coarser before OBS runs out of room (7000 MB on an 8 GB card; a limit of your own stays). "Only playing" takes both away again.
+  Not played in a stream yet. In a short test in two heavy places (720p, both held to the same memory limit, no OBS recording) the old and the
+  new one ran alike: 29.9 fps of the limit's 30, 26 to 27 in the worst moment, and about the same memory. What the limit does at 1080p
+  beside a running stream is what we would like to hear from you.
+
 ## RUM v0.0.9 - January 1, 2027
 
 **Played and streamed for 5 hours and 25 minutes** before this release, in three sessions, with OBS running on the same RTX 5060 8 GB: 30 real fps

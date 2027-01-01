@@ -478,8 +478,13 @@ pub struct Row {
 
 /// The lines below the build's name in the panel's foot: whose work this stands on. (The second is Fidelity's launcher's own.)
 /// The buttons in the foot, each with its page and what it is for: opened in the browser, only by a click.
-pub const LINKS: [(&str, &str, &str); 3] = [
-    ("Fluxer", "https://fluxer.gg/8gVyE6ZW", "Our server: help, test reports and new versions."),
+/// (In a narrow window the first ones make room.)
+pub const LINKS: [(&str, &str, &str); 7] = [
+    ("X", "https://x.com/RumLauncher", "RUM on X: news and new versions."),
+    ("TikTok", "https://www.tiktok.com/@rumlauncher", "RUM on TikTok: short clips."),
+    ("YouTube", "https://www.youtube.com/@RumLauncher", "RUM on YouTube: how to set it up, and every page explained."),
+    ("Fluxer", "https://fluxer.gg/8gVyE6ZW", "Our server on Fluxer: help, test reports and new versions."),
+    ("Discord", "https://discord.gg/k7pGVJbyj7", "Our server on Discord: help, test reports and new versions."),
     ("RecompLauncher", "https://recomplauncher.com/game/rum", "RUM's page there: rate it, or report how it runs on your PC."),
     ("Ko-fi", "https://ko-fi.com/rumlauncher", "RUM is free and stays free. If you like it, you can leave a tip."),
 ];

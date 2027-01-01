@@ -31,7 +31,7 @@
 809 MB.	809 MB.
 A DualSense's adaptive triggers.	Los gatillos adaptativos de un DualSense.
 A Fidelity near this folder, or where its installer puts it, was looked for at the first start already.	En el primer inicio ya se buscó un Fidelity cerca de esta carpeta o donde lo pone su instalador.
-A frame rate of 30 (Display) goes best with it.	Va mejor con 30 fotogramas por segundo (Pantalla).
+30 real frames a second; frame generation (Display) makes them 60.	30 fotogramas reales por segundo; la generación de fotogramas (Pantalla) los convierte en 60.
 A free mod by pictoe, for VISE.	Un mod gratuito de pictoe, para VISE.
 A free overhaul of how the game looks, by Kziox, for VISE: light, nights, rain, water, roads, grass, a chest camera.	Una renovación gratuita del aspecto del juego, de Kziox, para VISE: luz, noches, lluvia, agua, carreteras, hierba y una cámara en el pecho.
 A free, open-source host for mods, by letilav0 (MIT), with a menu of its own (Insert in the game).	Una base para mods, gratuita y de código abierto, de letilav0 (MIT), con menú propio (Insert en el juego).
@@ -402,7 +402,7 @@ Global illumination	Iluminación global
 Go back to a copy	Volver a una copia
 Go back to one with a click.	Vuelve a una con un clic.
 Go back to the saves of {0}	Volver a las partidas del {0}
-Goes best with a frame rate of 30 (Display).	Va mejor con 30 fotogramas por segundo (Pantalla).
+Takes the least memory.	Es el que menos memoria usa.
 Goes on with a copy of the saves, the settings and the keys of a Fidelity on this PC:	Sigue con una copia de las partidas, los ajustes y las teclas de un Fidelity de este PC:
 Gone	Ya no está
 Good to know	Conviene saber
@@ -819,7 +819,11 @@ Or drop its .zip anywhere on this window, several at once.	O suelta su .zip en c
 Ordinary	Normal
 Other built-in presets	Otros perfiles incluidos
 Others changed in F10	Otros cambiados en F10
-Our server: help, test reports and new versions.	Nuestro servidor: ayuda, informes de pruebas y versiones nuevas.
+Our server on Fluxer: help, test reports and new versions.	Nuestro servidor en Fluxer: ayuda, informes de pruebas y versiones nuevas.
+Our server on Discord: help, test reports and new versions.	Nuestro servidor en Discord: ayuda, informes de pruebas y versiones nuevas.
+RUM on X: news and new versions.	RUM en X: noticias y versiones nuevas.
+RUM on TikTok: short clips.	RUM en TikTok: clips cortos.
+RUM on YouTube: how to set it up, and every page explained.	RUM en YouTube: cómo instalarlo y cada página explicada.
 Output	Salida
 Output size the title renders at: its window, its back buffers and the targets sized from the output (the render size is a part of it).	Tamaño de salida del juego: su ventana, sus búferes y los objetivos que dependen de la salida (el tamaño de render es una parte).
 Output size the title renders at: its window, its back buffers and the targets sized from the output.	Tamaño de salida del juego: su ventana, sus búferes y todo lo que depende de la salida.

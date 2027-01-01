@@ -69,11 +69,12 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         name: "Stream",
-        about: "Room for OBS on the same card. Goes best with a frame rate of 30 (Display).",
+        about: "Takes the least memory. Room for OBS on the same card.",
         series_s: None,
         options: &[("stream_budget", "1200")],
         game: &[
             ("ray_reconstruction", "on"),
+            ("upscaler_mode", "balanced"),
             ("texture_detail", "1 level down"),
             ("draw_scale", "80%"),
             ("bvh_quality", "low"),

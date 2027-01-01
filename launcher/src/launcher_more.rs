@@ -2136,7 +2136,21 @@ mod tests {
                 assert_eq!(l.series_s, series_s, "{vram}");
                 // (6 GB: lowered as far as it goes.)
                 assert!(vram < 8_000 || crate::fit::fit(&l).unwrap().verdict != crate::fit::Verdict::Over, "{vram} {stream}");
+                // Streaming: 30 and the limit that leaves OBS its room; both go again with it.
+                let (rate, limit) = (l.game_value("frame_rate") == "30", l.ini.get("card_budget"));
+                assert_eq!(rate, stream && series_s, "{vram}");
+                let wanted = match vram { 6_144 => "4900", 8_151 => "7000", _ => "15100" };
+                assert_eq!(limit, if stream { wanted } else { "default" }, "{vram}");
             }
+            // It takes less than every other tile but the two that are softer; the player's own limit and frame rate stay.
+            let sum = |name: &str| crate::fit::fit_of(&l, PRESETS.iter().position(|p| p.name == name).unwrap()).unwrap().sum;
+            assert!(sum("Stream") < sum("Balanced") && sum("Balanced") < sum("Quality"), "{vram}");
+            crate::fit::put(&mut l, "frame_rate", "60");
+            l.ini.set("card_budget", "5500").unwrap();
+            crate::fit::for_card(&mut l, false).unwrap();
+            assert_eq!((l.game_value("frame_rate"), l.ini.get("card_budget").as_str()), ("60", "5500"));
+            crate::fit::put(&mut l, "frame_rate", "default");
+            l.ini.set("card_budget", "default").unwrap();
         }
         let _ = std::fs::remove_dir_all(&root);
     }
