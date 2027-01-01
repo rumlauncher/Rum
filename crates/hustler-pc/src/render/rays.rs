@@ -24,6 +24,7 @@ use windows::core::{Interface, w};
 
 use super::fast::Sum;
 use super::field::{ALIGN, Field};
+use super::handed::{self, Handed};
 use super::mapper::Mapper;
 use super::numbers::{self, Numbers};
 use super::tops::{Later, THROUGH};
@@ -353,7 +354,11 @@ pub(crate) struct Rays {
     frame: AtomicU64,
     /// [`Rays::left`], and one (0: there was none).
     left: AtomicU64,
-    old: Mutex<Vec<(u64, ID3D12Resource)>>,
+    old: Mutex<Vec<(u64, ID3D12Resource, Vec<Handed>)>>,
+    /// What all builds on the graphics queue work in.
+    bench: Mutex<Option<Bench>>,
+    /// The lists that were given it and are still open.
+    at_bench: Mutex<Vec<(u64, Handed)>>,
     /// What became of each structure, if somebody looks at them ([`super::listing::follows_rays`]): when, what, its address, and a number.
     past: Mutex<Vec<(u64, &'static str, u64, u64)>>,
     pub(super) counts: Counts,
@@ -460,6 +465,17 @@ pub(super) fn own_buffer(device: &ID3D12Device, bytes: u64) -> Result<ID3D12Reso
     Ok(made)
 }
 
+/// Room for builds to work in, at first: long sessions get there. A build that needs more gets it.
+const BENCH: u64 = 64 << 20;
+
+/// A buffer builds work in, of at least [`BENCH`] bytes.
+#[derive(Clone)]
+pub(super) struct Bench {
+    pub(super) buffer: ID3D12Resource,
+    pub(super) va: u64,
+    pub(super) bytes: u64,
+}
+
 impl Rays {
     /// `mapper`: who puts memory behind the structures' addresses.
     pub(crate) fn new(device: &ID3D12Device, mapper: &Arc<Mapper>) -> Result<Rays, String> {
@@ -519,6 +535,8 @@ impl Rays {
             frame: AtomicU64::new(0),
             left: AtomicU64::new(0),
             old: Mutex::default(),
+            bench: Mutex::default(),
+            at_bench: Mutex::default(),
             past: Mutex::default(),
             counts: Counts::default(),
         })
@@ -852,9 +870,37 @@ impl Rays {
         self.taken().get(&address.wrapping_sub(self.structures.va))?.beside.map(|(place, _)| place)
     }
 
-    /// A buffer the lists recorded so far still use.
-    pub(super) fn no_longer(&self, buffer: ID3D12Resource) {
-        self.old.lock().unwrap_or_else(|e| e.into_inner()).push((self.frame.load(Relaxed), buffer));
+    /// The buffer builds on the graphics queue work in, with room for one that needs `bytes`, for the open list `list`. It is that list's until it
+    /// ends. The next one asks again: there may be a larger one. (After Darner 4cc5eefa and ec2e9cd3, GPL-3.0-or-later.)
+    pub(super) fn bench(&self, bytes: u64, list: u64) -> Result<Bench, String> {
+        let mut shared = self.bench.lock().unwrap_or_else(|e| e.into_inner());
+        let mut lists = self.at_bench.lock().unwrap_or_else(|e| e.into_inner());
+        let given = match shared.as_ref().filter(|b| bytes <= b.bytes) {
+            Some(there) => there.clone(),
+            None => {
+                let made = self.larger_bench(shared.clone(), bytes, lists.iter().map(|(_, l)| l.clone()).collect())?;
+                lists.clear();
+                *shared = Some(made.clone());
+                made
+            }
+        };
+        lists.retain(|(_, l)| l.is_open());
+        if !lists.iter().any(|&(n, _)| n == list) {
+            lists.push((list, handed::of(list)));
+        }
+        Ok(given)
+    }
+
+    /// One in the place of `old`, which goes when no list uses it any more. (`lists`: those that were given it and may still be open.)
+    pub(super) fn larger_bench(&self, old: Option<Bench>, bytes: u64, lists: Vec<Handed>) -> Result<Bench, String> {
+        let bytes = bytes.next_power_of_two().max(BENCH);
+        // SAFETY: a plain query.
+        let made = own_buffer(&self.device, bytes).map(|buffer| Bench { va: unsafe { buffer.GetGPUVirtualAddress() }, buffer, bytes })?;
+        tracing::info!("PC renderer: builds of structures for rays work in {} MiB{}", bytes >> 20, old.as_ref().map_or(String::new(), |old| format!(", {} before", old.bytes >> 20)));
+        if let Some(old) = old {
+            self.old.lock().unwrap_or_else(|e| e.into_inner()).push((self.frame.load(Relaxed), old.buffer, lists));
+        }
+        Ok(made)
     }
 
     pub(super) fn frame(&self) {
@@ -869,8 +915,13 @@ impl Rays {
         taken.values_mut().filter(|t| t.top.is_some_and(past)).for_each(|t| t.past = true);
         drop(taken);
         self.settle(now);
-        let old: Vec<_> = self.old.lock().unwrap_or_else(|e| e.into_inner()).extract_if(.., |(since, _)| *since + super::field::FRAMES <= now).collect();
-        super::away::goes(old.into_iter().map(|(_, buffer)| buffer));
+        let old: Vec<_> = {
+            let mut old = self.old.lock().unwrap_or_else(|e| e.into_inner());
+            // (The frames count from when the last list that has it was sent.)
+            old.iter_mut().filter(|(.., lists)| lists.iter().any(Handed::is_open)).for_each(|(since, ..)| *since = now);
+            old.extract_if(.., |(since, ..)| *since + super::field::FRAMES <= now).collect()
+        };
+        super::away::goes(old.into_iter().map(|(_, buffer, _)| buffer));
     }
 
     /// The buffers programs look a hit's triangle up in, for files: what their names end in, and the bytes that are used.

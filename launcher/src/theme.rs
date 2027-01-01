@@ -15,6 +15,7 @@ use eframe::egui::{
     Rect, Shape, Stroke, StrokeKind, Vec2, pos2, text::LayoutJob, vec2,
 };
 
+use crate::lang;
 use crate::launcher::Icon;
 
 // ---- colours ----------------------------------------------------------------------------------------------------
@@ -232,6 +233,12 @@ fn place(g: &Galley, x: f32, mid: f32, align: Align, cap: f32) -> Pos2 {
 /// `s` with its capitals' middle at `mid` and its left, middle or right at `x`. Its box.
 #[allow(clippy::too_many_arguments)]
 pub fn text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32, semibold: bool, c: Color32) -> Rect {
+    typed_text(p, x, mid, align, &lang::of(s), size, semibold, c)
+}
+
+/// The same for what the player typed: as it is.
+#[allow(clippy::too_many_arguments)]
+pub fn typed_text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32, semibold: bool, c: Color32) -> Rect {
     let g = p.layout_no_wrap(s.to_owned(), font(size, semibold), c);
     let at = place(&g, x, mid, align, cap(size, semibold));
     let r = Rect::from_min_size(at, g.size());
@@ -249,7 +256,7 @@ pub fn measure_tab(p: &Painter, s: &str, size: f32) -> f32 {
 }
 
 pub fn measure(p: &Painter, s: &str, size: f32, semibold: bool) -> f32 {
-    p.layout_no_wrap(s.to_owned(), font(size, semibold), Color32::WHITE).size().x
+    p.layout_no_wrap(lang::of(s).to_string(), font(size, semibold), Color32::WHITE).size().x
 }
 
 /// `s` at `x`, cut at `room` with its last 16 px fading out instead of an ellipsis. Its width.
@@ -259,7 +266,7 @@ pub fn fade_text(p: &Painter, x: f32, mid: f32, s: &str, size: f32, semibold: bo
         return 0.0;
     }
     let f = font(size, semibold);
-    let g = p.layout_no_wrap(s.to_owned(), f.clone(), c);
+    let g = p.layout_no_wrap(lang::of(s).to_string(), f.clone(), c);
     if g.size().x <= room {
         let at = place(&g, x, mid, Align::Min, cap(size, semibold));
         let w = g.size().x;
@@ -292,6 +299,7 @@ pub fn fit(p: &Painter, s: &str, size: f32, semibold: bool, room: f32) -> String
     if room <= 0.0 {
         return String::new();
     }
+    let s = &*lang::of(s);
     if measure(p, s, size, semibold) <= room {
         return s.to_owned();
     }
@@ -316,7 +324,7 @@ pub fn wrapped(p: &Painter, s: &str, size: f32, c: Color32, width: f32, line_hei
 /// ... of so many lines: the last one ends with an ellipsis if there is more.
 pub fn wrapped_to(p: &Painter, s: &str, size: f32, c: Color32, width: f32, line_height: f32, rows: usize) -> Arc<Galley> {
     let mut job = LayoutJob::single_section(
-        s.to_owned(),
+        lang::of(s).to_string(),
         egui::TextFormat { font_id: font(size, false), color: c, line_height: Some(line_height), ..Default::default() },
     );
     job.wrap = egui::text::TextWrapping { max_width: width, max_rows: rows, break_anywhere: false, overflow_character: Some('\u{2026}') };
@@ -325,7 +333,7 @@ pub fn wrapped_to(p: &Painter, s: &str, size: f32, c: Color32, width: f32, line_
 
 /// `s` in the mono face (figures), placed as `text`. Its box.
 pub fn mono_text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32, c: Color32) -> Rect {
-    let g = p.layout_no_wrap(s.to_owned(), mono(size), c);
+    let g = p.layout_no_wrap(lang::of(s).to_string(), mono(size), c);
     let at = place(&g, x, mid, align, size * TEXT_CAP);
     let r = Rect::from_min_size(at, g.size());
     p.galley(at, g, c);
@@ -333,7 +341,7 @@ pub fn mono_text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32
 }
 
 pub fn measure_mono(p: &Painter, s: &str, size: f32) -> f32 {
-    p.layout_no_wrap(s.to_owned(), mono(size), Color32::WHITE).size().x
+    p.layout_no_wrap(lang::of(s).to_string(), mono(size), Color32::WHITE).size().x
 }
 
 /// A drop, its left at `x` and its middle at `mid`.
@@ -450,6 +458,56 @@ pub fn chamfer(p: &Painter, r: Rect, cut: f32, fill: Color32, edge: Color32) {
 /// A card: `r` in `fill`, its corners rounded by `cut`, its edge the ink at `ring`.
 pub fn panel(p: &Painter, r: Rect, cut: f32, fill: Color32, ring: f32) {
     chamfer(p, r, cut, fill, white(ring));
+    // Light in the pane: from its upper edge, gone at a third of a tall one.
+    let lit = r.height().min(90.0) * 0.6;
+    fill_mesh(p, &outline(r, cut), |q| white(0.075 * (1.0 - (q.y - r.top()) / lit).clamp(0.0, 1.0)));
+    pointer_light(p, r, cut);
+}
+
+/// How far the pointer's light reaches.
+const LIGHT: f32 = 320.0;
+
+/// The pointer's light at a point `d` from it: 1 there, nothing from [`LIGHT`] on.
+fn lit_at(d: f32) -> f32 {
+    let left = (1.0 - d / LIGHT).clamp(0.0, 1.0);
+    left * left
+}
+
+/// Light around the pointer in a pane's body and, stronger, along its edge (after Tequila's launcher).
+fn pointer_light(p: &Painter, r: Rect, cut: f32) {
+    let Some(at) = p.ctx().input(|i| i.pointer.hover_pos()).filter(|q| r.distance_to_pos(*q) < LIGHT) else { return };
+    let cut = cut.min(r.width() * 0.5).min(r.height() * 0.5);
+    let light = |q: Pos2, a: f32| col(ACCENT_INK, a * lit_at(q.distance(at)));
+    // The body: columns that end on the outline, so that the round corners are lit to their edge.
+    let steps = |from: f32, to: f32, each: f32| {
+        let n = ((to - from) / each).ceil().max(1.0) as usize;
+        (0..n).map(move |k| from + (to - from) * k as f32 / n as f32)
+    };
+    let xs: Vec<f32> = steps(r.left(), r.left() + cut, 1.5).chain(steps(r.left() + cut, r.right() - cut, 24.0)).chain(steps(r.right() - cut, r.right(), 1.5)).chain([r.right()]).collect();
+    let rows = (r.height() / 24.0).ceil().max(1.0) as u32;
+    let mut m = Mesh::default();
+    for (k, &x) in xs.iter().enumerate() {
+        let into = (cut - (x - r.left()).min(r.right() - x)).max(0.0);
+        let inset = cut - (cut * cut - into * into).max(0.0).sqrt();
+        for j in 0..=rows {
+            let q = pos2(x, r.top() + inset + (r.height() - 2.0 * inset) * j as f32 / rows as f32);
+            m.colored_vertex(q, light(q, 0.09));
+            if k > 0 && j > 0 {
+                let v = k as u32 * (rows + 1) + j;
+                m.add_triangle(v, v - 1, v - rows - 1);
+                m.add_triangle(v - 1, v - rows - 2, v - rows - 1);
+            }
+        }
+    }
+    p.add(Shape::mesh(m));
+    // The edge, in pieces short enough for the light to fade along it.
+    let pts = outline(r.shrink(0.5), cut);
+    let edge = pts.iter().enumerate().flat_map(|(k, &a)| {
+        let b = pts[(k + 1) % pts.len()];
+        steps(0.0, 1.0, 12.0 / (b - a).length().max(1.0)).map(move |t| a + (b - a) * t)
+    });
+    let ring = egui::epaint::PathStroke::new_uv(1.0, move |_, q| col(ACCENT_INK, 0.60 * lit_at(q.distance(at))));
+    p.add(egui::epaint::PathShape::closed_line(edge.collect(), ring));
 }
 
 /// The accent's fill over `r` (135 degrees: the lighter mint at the top-left, the teal at the bottom-right), its
@@ -507,7 +565,7 @@ fn fill_mesh(p: &Painter, pts: &[Pos2], at: impl Fn(Pos2) -> Color32) {
 /// Kelvaroq's sky over `r`: its glows, here of the sea (top) and of rum (bottom right), each fading
 /// from its middle to nothing at its edge.
 pub fn sky(p: &Painter, r: Rect) {
-    for (c, a, at, size) in [(DEEP, 0.55, (0.12, 0.0), (0.55, 0.75)), (VIOLET, 0.40, (1.0, 1.0), (0.48, 0.62)), (DEEP, 0.30, (0.80, 0.25), (0.40, 0.55))] {
+    for (c, a, at, size) in [(DEEP, 0.62, (0.12, 0.0), (0.60, 0.80)), (DEEP, 0.34, (0.80, 0.25), (0.40, 0.55)), (VIOLET, 0.72, (0.95, 1.05), (0.72, 0.80)), (ACCENT, 0.20, (0.88, 1.10), (0.50, 0.50))] {
         let centre = pos2(r.left() + r.width() * at.0, r.top() + r.height() * at.1);
         glow_ellipse(p, centre, vec2(r.width() * size.0, r.height() * size.1), col(c, a));
     }
@@ -652,6 +710,7 @@ impl Glyph {
                 Icon::Chip => '\u{E950}',
                 Icon::Picture => '\u{E8B9}',
                 Icon::Sliders => '\u{E9E9}',
+                Icon::People => '\u{E716}',
             },
             Glyph::ChevronDown => '\u{E70D}',
             Glyph::Check => '\u{E73E}',
@@ -776,6 +835,13 @@ fn drawn_icon(p: &Painter, which: Icon, cx: f32, cy: f32, s: f32, c: Color32) {
                     p.line_segment([at(a, x), at(b, x)], st);
                 }
             }
+        }
+        Icon::People => {
+            for (x, y, r) in [(-0.35, -0.4, 0.36), (0.55, -0.25, 0.27)] {
+                p.circle_stroke(at(x, y), r * h, st);
+            }
+            p.add(Shape::line(vec![at(-1.0, 0.8), at(-0.85, 0.3), at(0.15, 0.3), at(0.3, 0.8)], st));
+            p.add(Shape::line(vec![at(0.4, 0.3), at(0.9, 0.3), at(1.0, 0.8)], st));
         }
         Icon::Bolt => {
             p.add(Shape::closed_line(vec![at(0.25, -1.0), at(-0.65, 0.15), at(-0.05, 0.15), at(-0.25, 1.0), at(0.65, -0.2), at(0.05, -0.2)], st));
@@ -918,5 +984,16 @@ pub fn window_icon() -> egui::IconData {
 pub fn focus_ring(p: &Painter, r: Rect, a: f32) {
     if a > 0.0 {
         p.rect_stroke(r.expand(4.0), LEAF, Stroke::new(2.0, col(ACCENT, a)), StrokeKind::Inside);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pointers_light_fades_to_nothing() {
+        assert_eq!((lit_at(0.0), lit_at(LIGHT), lit_at(LIGHT * 2.0)), (1.0, 0.0, 0.0));
+        assert!(lit_at(40.0) > lit_at(80.0));
     }
 }

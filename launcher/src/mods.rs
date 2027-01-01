@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::more;
 
 /// The plugin host that many `.asi` mods are made for.
-const HOST: &str = "ViceHook.dll";
+pub(crate) const HOST: &str = "ViceHook.dll";
 const OFF: &str = ".off";
 /// Archives that Windows' tar reads.
 const ARCHIVES: [&str; 3] = ["zip", "7z", "rar"];
@@ -24,16 +24,18 @@ pub struct Mod {
     /// Its file's name, without `.off`.
     pub file: String,
     pub on: bool,
-    /// It names ViceHook, and that is not on.
+    /// What it runs on (ViceHook, VISE) is not on.
     pub without_host: bool,
+    /// VISE or a mod of its ([`crate::vise`]): the file that is there while it is on.
+    pub at: Option<PathBuf>,
 }
 
 impl Mod {
     pub fn name(&self) -> &str {
-        self.file.rsplit_once('.').map_or(&self.file, |n| n.0)
+        self.file.rsplit_once('.').filter(|_| self.at.is_none()).map_or(&self.file, |n| n.0)
     }
 
-    fn on_disk(&self) -> String {
+    pub fn on_disk(&self) -> String {
         if self.on { self.file.clone() } else { format!("{}{OFF}", self.file) }
     }
 }
@@ -66,7 +68,7 @@ pub fn list(dir: &Path) -> Vec<Mod> {
         .filter_map(|name| {
             let off = name.to_ascii_lowercase().ends_with(OFF);
             let file = if off { name[..name.len() - OFF.len()].to_owned() } else { name };
-            is_plugin(&file).then_some(Mod { file, on: !off, without_host: false })
+            is_plugin(&file).then_some(Mod { file, on: !off, without_host: false, at: None })
         })
         .collect();
     all.sort_by_key(|m| (m.file.to_ascii_lowercase(), !m.on));
@@ -75,6 +77,26 @@ pub fn list(dir: &Path) -> Vec<Mod> {
         m.without_host = more::says(&dir.join(m.on_disk()), HOST.as_bytes());
     }
     all
+}
+
+/// The version a program's file says it has, zeros without one. (Windows reads no more of the file than that: some are hundreds of MB.)
+pub fn version_of(path: &Path) -> [u16; 4] {
+    use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW};
+    use windows::core::{HSTRING, w};
+    let name = HSTRING::from(path);
+    // SAFETY: a block as large as Windows says, and what it points to lies in it for as long as it is read.
+    unsafe {
+        let mut block = vec![0u32; (GetFileVersionInfoSizeW(&name, None) as usize).div_ceil(4)];
+        if block.is_empty() || GetFileVersionInfoW(&name, None, 4 * block.len() as u32, block.as_mut_ptr().cast()).is_err() {
+            return [0; 4];
+        }
+        let (mut at, mut size) = (std::ptr::null_mut(), 0);
+        if !VerQueryValueW(block.as_ptr().cast(), w!("\\"), &mut at, &mut size).as_bool() || (size as usize) < size_of::<VS_FIXEDFILEINFO>() {
+            return [0; 4];
+        }
+        let info = at.cast::<VS_FIXEDFILEINFO>().read_unaligned();
+        [info.dwFileVersionMS >> 16, info.dwFileVersionMS, info.dwFileVersionLS >> 16, info.dwFileVersionLS].map(|n| n as u16)
+    }
 }
 
 /// Turns `m` on or off.
@@ -89,7 +111,7 @@ pub fn turn(dir: &Path, m: &Mod) -> Result<(), String> {
 }
 
 /// A new folder in `aside`, named by the time.
-fn new_aside(aside: &Path) -> Result<PathBuf, String> {
+pub(crate) fn new_aside(aside: &Path) -> Result<PathBuf, String> {
     let now = more::now_secs();
     let to = (0..).map(|n| aside.join(if n == 0 { now.to_string() } else { format!("{now}-{n}") })).find(|p| !p.exists()).unwrap_or_default();
     std::fs::create_dir_all(&to).map_err(|e| format!("{}: {e}", to.display()))?;
@@ -114,7 +136,7 @@ pub fn remove(dir: &Path, m: &Mod, aside: &Path) -> Result<PathBuf, String> {
 }
 
 /// Every file under `dir`, by its path from there.
-fn files_under(dir: &Path, from: &Path, all: &mut Vec<PathBuf>) -> std::io::Result<()> {
+pub(crate) fn files_under(dir: &Path, from: &Path, all: &mut Vec<PathBuf>) -> std::io::Result<()> {
     for e in std::fs::read_dir(dir)? {
         let path = e?.path();
         if path.is_dir() {
@@ -139,7 +161,7 @@ fn wanted(rel: &Path) -> bool {
 fn mods_folder(files: &[PathBuf]) -> Result<PathBuf, String> {
     let plugins: Vec<&PathBuf> = files.iter().filter(|f| is_plugin(&name_of(f)) && f.iter().next().is_none_or(|first| !first.eq_ignore_ascii_case("__MACOSX"))).collect();
     if plugins.iter().any(|f| name_of(f).eq_ignore_ascii_case("vise_core.dll")) {
-        return Err("this is VISE, a loader of its own: it does not go into the mods folder".into());
+        return Err("this is VISE: the button on this page brings it".into());
     }
     let Some(depth) = plugins.iter().map(|f| f.iter().count()).min() else {
         let scripts = files.iter().any(|f| ["lua", "luau"].contains(&ending(&name_of(f)).as_str()));
@@ -163,7 +185,7 @@ fn mods_folder(files: &[PathBuf]) -> Result<PathBuf, String> {
 
 /// Takes the mod in `from` (a `.asi` or `.dll` file, or an archive with one) into `dir`. `work`: a folder to unpack in,
 /// made and taken away here. What is replaced goes to `aside`; the player's `.ini` files stay as they are, and so does a
-/// ViceHook that is there. All of it or nothing.
+/// ViceHook that is there, unless the archive's is newer. All of it or nothing.
 pub fn install(from: &Path, dir: &Path, work: &Path, aside: &Path) -> Result<Installed, String> {
     let name = name_of(from);
     if is_plugin(&name) {
@@ -189,11 +211,17 @@ pub fn install(from: &Path, dir: &Path, work: &Path, aside: &Path) -> Result<Ins
     done
 }
 
-// shortcut: the window waits for this, fine for mods of a few hundred MB; for larger ones it has to become a `Job`.
-fn unpack(archive: &Path, to: &Path) -> Result<(), String> {
+// shortcut: for a mod of the mods folder the window waits for this, fine for a few hundred MB; for larger ones it has to become a `Job`.
+pub(crate) fn unpack(archive: &Path, to: &Path) -> Result<(), String> {
     // (`m`: without the files' times, as in prepare.rs. tar itself refuses paths that lead out of the folder.)
     let out = crate::prepare::windows("tar.exe").arg("-xmf").arg(archive).arg("-C").arg(to).output().map_err(|e| format!("Windows' tar.exe could not be started: {e}"))?;
     if out.status.success() { Ok(()) } else { Err("the archive could not be unpacked: is the download whole, or does it have a password?".into()) }
+}
+
+/// The names of an archive's files, a line each.
+pub(crate) fn names_in(archive: &Path) -> String {
+    let out = crate::prepare::windows("tar.exe").arg("-tf").arg(archive).output();
+    out.map_or(String::new(), |out| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 /// Copies `files` (paths from `folder`) into `dir`; undone if one of them fails.
@@ -211,7 +239,9 @@ fn take_in(folder: &Path, files: &[PathBuf], dir: &Path, aside: &Path, archive: 
             let to = dir.join(rel);
             let plugin = rel.iter().count() == 1 && is_plugin(&name_of(rel));
             let off = dir.join(format!("{}{OFF}", rel.display()));
-            if archive && plugin && name_of(rel).eq_ignore_ascii_case(HOST) && (to.exists() || off.exists()) {
+            // (A mod is made for the ViceHook it comes with, or a newer one.)
+            let newer_host = version_of(&folder.join(rel)) > version_of(&to).max(version_of(&off));
+            if archive && plugin && name_of(rel).eq_ignore_ascii_case(HOST) && (to.exists() || off.exists()) && !newer_host {
                 did.kept_host = true;
                 continue;
             }
@@ -314,6 +344,13 @@ mod tests {
             let _ = files_under(&aside, &aside, &mut all);
             all.iter().filter(|f| name_of(f) == name).map(|f| std::fs::read_to_string(aside.join(f)).unwrap()).collect()
         }
+    }
+
+    #[test]
+    fn a_programs_version_is_read_and_a_file_without_one_has_none() {
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        assert!(version_of(&windows.join("kernel32.dll"))[0] >= 6);
+        assert_eq!((version_of(&windows.join("drivers/etc/hosts")), version_of(Path::new("Z:/nowhere.dll"))), ([0; 4], [0; 4]));
     }
 
     #[test]

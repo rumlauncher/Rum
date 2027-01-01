@@ -262,6 +262,12 @@ fn cards() -> Result<Vec<(IDXGIAdapter1, DXGI_ADAPTER_DESC1)>, String> {
     }
 }
 
+/// The name of the card the game will draw with, before there is a device.
+pub(crate) fn first_name() -> Option<String> {
+    let (_, said) = cards().ok()?.into_iter().next()?;
+    Some(String::from_utf16_lossy(&said.Description).trim_end_matches('\0').trim().to_owned())
+}
+
 /// Whether Direct3D's debug layer is asked (`LARP_D3D12_DEBUG=1`).
 fn debugged() -> bool {
     std::env::var("LARP_D3D12_DEBUG").is_ok_and(|text| !["", "0", "off"].contains(&text.trim()))

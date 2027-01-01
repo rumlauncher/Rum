@@ -3,6 +3,91 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.0.9 - January 1, 2027
+
+**Played and streamed for 5 hours and 25 minutes** before this release, in three sessions, with OBS running on the same RTX 5060 8 GB: 30 real fps
+held (the limit was 30; 1080p, DLSS Balanced, frame generation 2x), no crash, and four frames in all that took longer than a tenth of a second.
+
+If something is wrong, v0.0.8 is still there.
+
+The picture:
+
+* **No more black flicker on bikes** and other vehicles on NVIDIA cards. (Seen gone in tests.)
+* **Reflections stay steady at their edge**, after Tequila (Marc Mas, dd-drs).
+
+* **Lights and shadows of lamps no longer flicker from one of the shaders written anew.** v0.0.8 had it too. Tequila's players
+  found which one it was, and it is out.
+
+* **To try, off by default**: "No trails where something just was" for Ray Reconstruction (`LARP_RR_UNCOVERED`), another of NVIDIA's models for it
+  (`LARP_RR_MODEL`), and finer dots in leaves, hair and shadows, from LarpSandwich Native by way of Tequila (`LARP_LONG_NOISE`). The
+  first and the last made no difference we could see; the other model has not been compared yet.
+* **At speed**: filmed at 30, 90 and 120 mph, car, shadow and road markings stay clean. A road that smears then is one whose textures come too late,
+  on a card with too little memory left: Texture detail one level down should help.
+
+Frame generation:
+
+* **It works on RTX 20 and 30 cards.** NVIDIA's own wants an RTX 40 or newer, and RUM went on without it and said so in the log
+  alone. It now takes Intel's XeSS there by itself.
+* **Intel's XeSS works when you choose it.** It needs two files of Intel's that RUM never had, although the launcher said so. The
+  launcher now fetches them from Intel's page, and says so when they are missing. Both found by [Bench-ティ](https://www.youtube.com/channel/UC2Gq3-_mOYOTpMDQ4ZXfipA) on an RTX 3070.
+
+When the graphics card stops answering:
+
+* **RUM says what to try first**: a card that is overclocked or undervolted back to normal. Then the Logs page's zip. (Bench-ティ's RTX
+  3070 stopped once with v0.0.6; the cause is not known, and it did not happen here.)
+
+The card's memory and even frames:
+
+* **177 shaders written anew for NVIDIA cards, where there were 71**: fog, plants, water, car paint, clothes, skin, hair, roads
+  and shadows. They are Tequila's (recompdev and its contributors), up to its version 1.1.0. Only those are in that read
+  exactly what this game's own shaders read here. 45 of them draw what 357 of the game's did. The first start after the
+  update compiles again, which takes a few minutes. In a short test in one street, by day and by night, nothing looked wrong and the
+  card was neither faster nor slower by more than its own ups and downs. `LARP_PC_NATIVE = 0` switches all of them off.
+* **The light of lamps takes less of the card's time on NVIDIA**, for nights in the city, after Tequila (recompdev) and Mandy.
+  Mandy measured 41 to 45 % less for this one step, off the game. In RUM it has not been measured yet.
+* **Ray tracing's work buffer is one of 64 MiB for all recording threads**, not 32 MiB or more for each, after Darner
+  (Avngr001, TrustNo1). What that saves in RUM has not been measured in play yet.
+* **The log says more of a long frame**: how long the engine's update and its drawing took, what the processors did for
+  the game and for other programs, and how often memory was not at hand.
+
+The launcher:
+
+* **It opens on your settings**, laid out after the launcher of VODKA (skuza), in glass after Tequila's (recompdev).
+* **Multiplayer**, a page of its own: free roam with others by FasterMP. The launcher fetches it from its makers when you
+  ask, checks it, and keeps it off until you switch it on. Your saves are copied before each start with it. Experimental.
+* **VISE**, the free host that bigger mods are made for, by letilav0, on the Mods page: download, on or off, and updates
+  (never, tell me, or by itself). Drop a VISE mod's .zip on the window and it gets a switch of its own, there and in F10.
+* **Vice Living** (a life and business sim, by pictoe), **Vice Fixes** (lying prone, first person and more, by ttolerantss) and
+  **leaveret's QoL** (map markers, zoom, a clock, by leaveret) have a row each: Download, on or off, updates. All off by default.
+* **KZIOX REAL**, an overhaul of light, nights, rain, water and roads by Kziox, has a row there, too. Its page gives the file to
+  people only, so you download it in your browser; the launcher says when there is a newer one. It cost 5 to 12 % of the fps in
+  our tests, by place, and so did all four mods together (RTX 5060; short tests, which vary by a few percent).
+* All of these are off until you switch them on, and none of them is part of RUM's download.
+* **Saves** lists your copies, and one click goes back to one. What you had is copied first.
+* **Achievements**: what you have, how far you are with the rest. The story's stay hidden until you have them.
+* **It speaks Spanish, Brazilian Portuguese, French and German** besides English, by the same setting as the F10 menu.
+  A part of the texts is from Fidelity's own languages (808squigg). The rest is machine translated: corrections are
+  welcome. The expert switches and the notes in the settings files stay in English.
+* **Fluxer, RecompLauncher and Ko-fi** each have a button beside Play. The Fluxer server is new: help, test reports and new versions.
+* **Logs** asks for yours, also when all runs well: we have one PC to test on. The zip it makes leaves your Windows user name out.
+* **Logs shows how your last sessions ran**: average fps, the slowest five seconds, and the most memory the card had in use.
+* **System** says which of NVIDIA's and Microsoft's libraries are there, and their versions.
+
+Known:
+
+* **Memory can climb after you rest at the apartment.** In that play, pictures no longer used kept about 1 GB more than before and did not give
+  it back. Starting the game again clears it. It is first on the list for the next version.
+* **A little ghosting and a few picture errors are still there.** How much depends on the settings. We are working on it.
+* **AMD cards are experimental.** RUM is made and tested on NVIDIA. A player's RX 9060 XT stopped answering as the world came
+  up, with v0.0.8; a player's RX 6600M ran v0.0.6. The new shaders above are for NVIDIA alone and change nothing on AMD.
+
+In the game:
+
+* **F10 has a page for your mods**, each on or off from the next start on, and **Close game**.
+* **F10 has Save game**: the game saves into its autosave at once, and the menu says "Saved" when the file is on the disk. It may say no,
+  as in a mission. (`LARP_F10_SAVE=0` takes it out.)
+* **An achievement drops in as a trophy and opens**, moving after Tequila's (recompdev).
+
 ## RUM v0.0.8 - December 30, 2026
 
 A new launcher with search, a PS5 Pro preset and an estimate of the card's memory, and right distances for reflections.

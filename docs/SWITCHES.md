@@ -87,9 +87,12 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_PC_RENDER_HEAPS_KEPT` | `0` | a full card keeps a few empty blocks for what comes next. `0`: every empty one goes back at once |
 | `LARP_PC_RENDER_HEAPS_LATER` | `0` | who needs a new block of the card's memory does not wait for Windows. `0`: it waits |
 | `LARP_PC_JOB_ORDER` | `0` | the engine's jobs go in the order that lets a frame end soonest. `0`: as the engine has it |
+| `LARP_KEY_THREADS_UP` | `1` | the threads that draw, record and turn the world stand one step above normal, against short waits when another program is busy (to compare) |
 | `LARP_LOADERS_FIRST` | `1` | the threads that ask for textures and the world go before the engine's workers (to compare) |
 | `LARP_ANISO_ALL` | `1` | the filter for slanting surfaces is used also where the game does not ask for it (experimental) |
 | `LARP_WIDE_CAMERA` | `ours`, `own` | in a picture wider than 16:9: the camera's shape is RUM's from the start, or always the game's |
+| `LARP_RR_MODEL` | `d`, `e` | which of NVIDIA's models Ray Reconstruction takes. Without it F, the newest. D may leave less of a trail behind cars and lamps |
+| `LARP_RR_UNCOVERED` | `1` | tells Ray Reconstruction where something moving has just uncovered what is behind it, so that nothing of it stays in the picture there |
 | `LARP_RR_SKIN` | `1` | Ray Reconstruction is told where light goes under the skin. Off by default: it smoothed skin's detail away |
 | `LARP_RR_GLINTS` | `on`, `strong` | single glaring points are held to the light around them with Ray Reconstruction |
 | `LARP_RR_HIT` | `0` | Ray Reconstruction is told how far the reflections' rays went. `0`: it is not |
@@ -101,6 +104,9 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_CARD_FITS` | `0` | Windows' figure for the card's memory is believed. Without it RUM learns from what Windows puts away how much really fits while other programs (OBS) have some of the card, and keeps to that; only with `LARP_CARD_BUDGET_MB` |
 | `LARP_STREAM_BUDGET_MB` | a number | memory for textures and shapes that come from the disk |
 | `LARP_FAST_MULTIPLY` | `1` | on NVIDIA cards the programs that are translated here ([FIDELITY.md](FIDELITY.md)) are shorter: a multiplication is a plain one also where it is not proven that the picture stays the same (experimental; not tried in the game). Those of `render.pack` stay as they are |
+| `LARP_DEPTH_BEHIND` | `0` | the depth that is drawn before the colours lies a hair farther away, so that no paint is left out where the driver rounds the two in different ways: those were black, flickering patches on vehicles. `0`: as the engine has it. A change compiles about 400 shaders once more |
+| `LARP_RT_STEADY_OBJECTS` | `0` | cars, people and things at the edge of the ray-traced reflections stay in them. `0`: as the engine has it, they come and go |
+| `LARP_LONG_NOISE` | `1` | the dots the engine thins leaves, hair and shadows out by go on for 64 pictures and not eight, so that DLSS should leave fewer of them. No difference was seen with it yet |
 | `LARP_STEADY_CONSTANTS` | `0`, `1` | on NVIDIA cards the shaders of what is drawn read their constants in a way that the driver cannot answer with old values; those make textures, leaves, windows and lamps flicker. `0`: they stay as they are. `1`: the same with every card. A change compiles the shaders once more at the next start |
 | `LARP_WINDOW_FENCE` | `0` | lit windows of buildings far away are drawn when the graphics card has picked them. Without that every window of a tower can be white, or flicker, most of all on AMD cards. `0`: the game's own way, without the wait (to compare) |
 | `LARP_PROBE_WORDS` | `0` | GI Ultra has the light of every probe, also where there are more than 65,536 of them: with DLAA at 3440x1440 and above, and at 3840x2160. `0`: as Hustler's finished shaders have it, with a dark band at the lower edge there (to compare). A change compiles 348 shaders once more at the next start |
@@ -117,6 +123,7 @@ Who says where Fidelity is, by the switch below, gets what is missing in any cas
 | `LARP_BESIDE_OTHERS` | `0` | what other programs (OBS) hold of the card's memory past 1280 MiB when the game starts comes off before its aim for textures is chosen, on cards below 10 GiB and without `LARP_STREAM_BUDGET_MB`. `0`: only what Windows says at that moment counts |
 | `LARP_CAR_PLACES_FIX` | `0` | a car's list of places is cut to what its reader has room for; past that the game crashed. `0`: it stays as long as it is |
 | `LARP_STEADY_AREAS` | `0` | a far place the scripts name now and then stays named in between, so cars there are not loaded and given up again and again. `0`: as the engine has it |
+| `LARP_F10_SAVE` | `0` | without "Save game" in F10, and without the hook in the game's scripts that it needs |
 | `LARP_FADE_IN` | `1` | houses, walls and props that finish loading in sight come softly, in 15 frames, not at once. Without it as the game |
 | `LARP_SCRIPT_RATE` | `0` | without a frame limit scripts are told 60 frames a second, not 1,000. `0`: the game's own answer |
 | `LARP_SPARE_JOBS` | `0` | where the engine's pool of jobs is empty, one of ours stands in. `0`: it is waited for, as the engine has it |

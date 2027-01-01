@@ -47,6 +47,7 @@ mod flag {
     pub(super) const PREV_DEPTH: u32 = 2048;
     pub(super) const SPECULAR_MOTION: u32 = 4096;
     pub(super) const HIT_MIRROR: u32 = 8192;
+    pub(super) const UNCOVERED: u32 = 16384;
 }
 /// The bits of word 48.
 mod layer {
@@ -176,7 +177,7 @@ fn words(call: &Call, tries: &Tries, p: &Present, more: &More) -> [u32; WORDS] {
     let on = |on: bool, bit: u32| if on { bit } else { 0 };
     flags |= on(p.depth, flag::DEPTH) | on(p.depth && call.inverted, flag::DEPTH_INVERTED) | on(p.decode, flag::ALBEDO_DECODE);
     flags |= on(p.history, flag::HISTORY) | on(p.specular_motion, flag::SPECULAR_MOTION);
-    flags |= on(tries.responsivity && call.camera.is_some(), flag::RESPONSIVITY);
+    flags |= on(tries.responsivity && call.camera.is_some(), flag::RESPONSIVITY) | on(tries.uncovered && call.camera.is_some(), flag::RESPONSIVITY | flag::UNCOVERED);
     w[..2].copy_from_slice(&call.render);
     if let Some(h) = &more.hit {
         flags |= flag::HIT | on(h.mirror, flag::HIT_MIRROR);

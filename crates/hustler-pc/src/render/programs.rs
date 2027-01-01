@@ -104,6 +104,12 @@ impl Program {
         names.join(" ")
     }
 
+    /// What a pixel's depth has to be for it to be drawn, for the list of a frame: the comparison (3 is equal, 7 greater or equal), and whether it is written.
+    pub(crate) fn depth_rule(&self) -> Option<String> {
+        let d = &self.of.graphics.as_ref()?.depth;
+        d.DepthEnable.as_bool().then(|| format!(" DEPTH {}{}", d.DepthFunc.0, if d.DepthWriteMask.0 == 0 { "" } else { " written" }))
+    }
+
     /// Whether it is the compute program `hash`.
     pub(crate) fn computes(&self, hash: u64) -> bool {
         self.of.compute == Some(hash)

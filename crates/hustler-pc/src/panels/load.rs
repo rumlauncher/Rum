@@ -10,16 +10,16 @@ use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes, 
 use super::figures::{Advice, Figures};
 use crate::render;
 
-/// Time on all processors together: with this program, with nothing, and all there was.
+/// Time on all processors together, in tenths of microseconds: with this program, with nothing, and all there was.
 #[derive(Clone, Copy, PartialEq, Debug)]
-struct Spent {
-    game: u64,
-    idle: u64,
-    all: u64,
+pub(crate) struct Spent {
+    pub(crate) game: u64,
+    pub(crate) idle: u64,
+    pub(crate) all: u64,
 }
 
 impl Spent {
-    fn now() -> Option<Spent> {
+    pub(crate) fn now() -> Option<Spent> {
         let time = |t: FILETIME| u64::from(t.dwHighDateTime) << 32 | u64::from(t.dwLowDateTime);
         let mut t = [FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 }; 7];
         let [born, gone, kernel, user, idle, all_kernel, all_user] = &mut t;

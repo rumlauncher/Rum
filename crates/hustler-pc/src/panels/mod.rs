@@ -6,7 +6,9 @@ pub(crate) mod building;
 mod controls;
 mod figures;
 mod load;
+pub(crate) use load::Spent;
 mod menu;
+mod mods;
 mod notice;
 mod page;
 mod paint;
@@ -268,7 +270,17 @@ fn leaves() -> Vec<Leaf> {
     if let Some(first) = leaves.first_mut() {
         first.items.push(does(EXPORT, words::say("look.share.export.label", "Export settings"), words::say("look.share.export.about", export).replace("{0}", share::NAME)));
         first.items.push(does(IMPORT, words::say("look.share.import.label", "Import settings"), words::say("look.share.import.about", import).into()));
+        first.items.push(does(SAVE, "Save game", "Has the game save now, into its autosave, as it does between missions. During a mission it may refuse.".into()));
         first.items.push(restart);
+        first.items.push(Item {
+            key: CLOSE,
+            label: "Close game",
+            about: "Ends the game and goes back to Windows. Progress not saved is lost.".into(),
+            when: None,
+            usual: false,
+            asks: Some("Press again to close the game (unsaved progress is lost)."),
+            is: Is::Does,
+        });
     }
     // (Beside what it changes.)
     if let Some(leaf) = leaves.iter_mut().find(|leaf| leaf.items.iter().any(|item| item.key == "upscaler_mode")) {
@@ -278,12 +290,17 @@ fn leaves() -> Vec<Leaf> {
         leaf.items.push(does(PERFORMANCE, words::say(label.0, label.1), words::say("look.start.graphics_preset.about", about).into()));
     }
     leaves.push(controls::leaf());
+    leaves.push(mods::leaf());
     leaves.push(notice::leaf());
     leaves
 }
 
+/// The row that has the game save.
+const SAVE: &str = "save";
 /// The row that ends the game and begins it anew.
 const RESTART: &str = "restart";
+/// The row that ends it.
+const CLOSE: &str = "close";
 /// The rows that write the settings into a file for others, and take those of such a file.
 const EXPORT: &str = "export";
 const IMPORT: &str = "import";
@@ -335,6 +352,8 @@ struct Panels {
     /// What the player is to be told, one after the other; and until when the first of it is there.
     notices: VecDeque<[&'static str; 2]>,
     until: Option<Instant>,
+    /// When the notice is painted anew: while it moves.
+    moves: Option<Instant>,
     /// The panels as they were painted last: the menu, the figures, a notice.
     painted: [Option<Arc<Pane>>; 3],
     /// The size of the picture they were painted for.
@@ -350,13 +369,15 @@ impl Panels {
     /// ... in the menu.
     const MENU: Duration = Duration::from_millis(500);
     /// How long a notice is there.
-    const NOTICE: Duration = Duration::from_secs(6);
+    const NOTICE: Duration = Duration::from_secs(notice::LASTS as u64);
+    /// How often a notice is painted while it moves.
+    const MOVES: Duration = Duration::from_millis(16);
 
     fn run(mut self, heard: &Receiver<Event>) {
         loop {
             let event = if self.menu.is_some() {
                 heard.recv_timeout(Self::PADS)
-            } else if let Some(next) = self.next.into_iter().chain(self.until).min() {
+            } else if let Some(next) = self.next.into_iter().chain(self.until).chain(self.moves).min() {
                 heard.recv_timeout(next.saturating_duration_since(Instant::now()))
             } else {
                 heard.recv().map_err(|_| RecvTimeoutError::Disconnected)
@@ -441,7 +462,7 @@ impl Panels {
         }
         let figures_due = figures > 0 && (another || figures != self.figures || self.next.is_none_or(|next| now >= next));
         let notice_over = self.until.is_some_and(|until| now >= until);
-        let notice_due = notice_over || self.until.map_or(!self.notices.is_empty(), |_| another);
+        let notice_due = notice_over || self.until.map_or(!self.notices.is_empty(), |_| another || self.moves.is_some_and(|next| now >= next));
         let menu_due = self.menu.is_some() && self.menu_next.is_none_or(|next| now >= next);
         if !menu_changed && !menu_due && !figures_due && !notice_due && figures == self.figures {
             return;
@@ -485,14 +506,26 @@ impl Panels {
                 self.until = None;
             }
             self.painted[2] = self.notices.front().copied().and_then(|what| {
-                self.until.get_or_insert(now + Self::NOTICE);
-                self.paint(notice::page(what), settings::menu_look(), [None, Some(false)])
+                let until = *self.until.get_or_insert(now + Self::NOTICE);
+                let t = notice::LASTS - until.saturating_duration_since(now).as_secs_f32();
+                // (While it stands still nothing is painted, until it goes.)
+                self.moves = (!notice::Pose::still(t)).then(|| now + Self::MOVES).or_else(|| until.checked_sub(notice::GOES)).filter(|&next| next < until);
+                self.told(what, notice::Pose::at(t))
             });
+            if self.painted[2].is_none() && self.until.is_none() {
+                self.moves = None;
+            }
         }
         let panes: Vec<_> = self.painted.iter().rev().flatten().cloned().collect();
         let any = !panes.is_empty();
         *lock(&PANES) = panes;
         ANY.store(any, Release);
+    }
+
+    /// A notice as it stands at one moment, above in the middle.
+    fn told(&mut self, what: [&str; 2], pose: notice::Pose) -> Option<Arc<Pane>> {
+        let card = Arc::into_inner(self.paint(notice::page(what, pose), settings::menu_look(), [None, Some(false)])?)?;
+        Some(Arc::new(notice::placed(card, self.picture[0], pose)))
     }
 
     /// How the game runs by now.
@@ -539,6 +572,7 @@ fn done(menu: &mut Menu, act: Act) {
         Act::Close => return,
         Act::Listen(on) => return mnk::set_capturing_rebind(on),
         Act::Set { key, to } if controls::has(key) => (key, controls::set(key, to)),
+        Act::Set { key, to } if mods::has(key) => (key, mods::set(key, to)),
         Act::Set { key, to } => (key, settings::choose(key, to.checked_sub(1)).map(|with| also = with)),
         Act::Bind { key, to } => (key, controls::bind(key, to)),
         Act::Usual(keys) => {
@@ -546,9 +580,11 @@ fn done(menu: &mut Menu, act: Act) {
             (keys.first().copied().unwrap_or_default(), went)
         }
         Act::Told(RESTART) => return system::again(),
-        Act::Told(which @ (EXPORT | IMPORT | PERFORMANCE)) => {
+        Act::Told(CLOSE) => return system::close(),
+        Act::Told(which @ (EXPORT | IMPORT | PERFORMANCE | SAVE)) => {
             let went = match which {
                 EXPORT => exported(),
+                SAVE => crate::scene::save::ask(Box::new(|went| tell(Event::Said(went)))).map(|()| "Saving…".into()),
                 IMPORT => share::ask(|went| tell(Event::Said(imported(went)))).map(|()| words::say("share.choose", "Choose the exported .ini in the Windows dialog (it may need the mouse).").into()),
                 _ => faster(),
             };
@@ -661,9 +697,11 @@ mod tests {
         let there = |p: &Panels| (p.notices.front().map(|n| n[0]), p.painted[2].is_some(), p.until);
         assert_eq!(there(&panels), (Some("one"), true, Some(at(6))));
         // (Above in the middle.)
+        panels.turn(None, at(2));
+        assert_eq!(panels.moves, Some(at(6) - notice::GOES), "it stands still until it goes");
         let pane = panels.painted[2].clone().unwrap();
         assert_eq!(pane.at[0], (1920 - pane.size[0]) / 2);
-        assert!((1..100).contains(&pane.at[1]), "{:?}", pane.at);
+        assert_eq!(pane.at[1], 0);
         panels.turn(None, at(6));
         assert_eq!(there(&panels), (Some("two"), true, Some(at(12))));
         panels.turn(None, at(12));

@@ -77,6 +77,7 @@ pub(super) enum Native {
     IsIdleCam,
     EndIdleCam,
     IsSaveInProgress,
+    RequestScriptSave,
     SetCamCoord,
     SetCamRot,
     SetCamFov,
@@ -86,7 +87,7 @@ pub(super) enum Native {
 /// Each native: its slot, its name, the id its handler registers (`mov rcx,
 /// id`), and the handler's offset in the image. The last four of the engine's
 /// own teleport were read in their handlers, which have the usual shape.
-const NATIVES: [(Native, &str, u64, usize); 34] = [
+const NATIVES: [(Native, &str, u64, usize); 35] = [
     (Native::PlayerPedId, "PLAYER_PED_ID", 0x6471_F11F_F69D_8A77, 0x450_4480),
     (Native::GetEntityCoords, "GET_ENTITY_COORDS", 0x6C66_0BB2_5792_A0F9, 0x3c0_9d00),
     (Native::RequestCollisionAtCoord, "REQUEST_COLLISION_AT_COORD", 0x9D5F_CC36_F5C8_DF0E, 0x446_9e80),
@@ -132,6 +133,9 @@ const NATIVES: [(Native, &str, u64, usize); 34] = [
     (Native::IsIdleCam, "IS_CINEMATIC_IDLE_CAM_RENDERING", 0x7A1B_32DF_74B5_2D9A, 0x3CD_3DC0),
     (Native::EndIdleCam, "_TRIGGER_CINEMATIC_CAM_EXIT", 0x2C3F_3E76_6539_A5C9, 0x3CD_9730),
     (Native::IsSaveInProgress, "_IS_SAVE_IN_PROGRESS", 0xF5B0_5E48_C919_637E, 0x446_00C0),
+    // (Read in its handler: no arguments, takes the title's own lock, one result: whether it will.
+    // `_REQUEST_AUTO_SAVE` beside it writes only what the characters share, not the save itself.)
+    (Native::RequestScriptSave, "_REQUEST_SCRIPT_SAVE", 0xC558_FB94_2845_F764, 0x446_1180),
     (Native::SetCamCoord, "SET_CAM_COORD", 0x611B_6219_0611_82BE, 0x3CD_6540),
     (Native::SetCamRot, "SET_CAM_ROT", 0xF528_78E6_9C20_597E, 0x3CD_67E0),
     (Native::SetCamFov, "SET_CAM_FOV", 0x7726_2BD6_D899_91A6, 0x3CD_6640),
@@ -392,6 +396,11 @@ extern "C" fn script_call_hook() {
         ticking = sym script_ticking,
         original = sym SCRIPT_CALL_ORIGINAL,
     )
+}
+
+/// Whether the natives can be called.
+pub(super) fn placed() -> bool {
+    SCRIPT_CALL_ORIGINAL.load(Ordering::Relaxed) != 0 && !STOPPED.load(Ordering::Relaxed)
 }
 
 /// Places the script hook in the title image at `base` and binds the natives,

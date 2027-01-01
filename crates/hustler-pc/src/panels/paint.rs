@@ -4,7 +4,7 @@ use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Graphics::Gdi::*;
 
-use super::page::{ACCENT, Colour, EDGE, GOOD, How, LOGO, Mark, Page, Side, VALUE};
+use super::page::{ACCENT, Colour, EDGE, GOOD, How, Mark, Page, Side, VALUE};
 
 /// How round its corners are, in the height of its text.
 const ROUND: f32 = 0.75;
@@ -12,6 +12,9 @@ const ROUND: f32 = 0.75;
 /// The bottle and the name (red, green, blue, alpha), made of the launcher's.
 static LOGO_TEXELS: &[u8] = include_bytes!("../../assets/logo.rgba");
 const LOGO_SIZE: [usize; 2] = [336, 96];
+/// The cup of a notice, the same way (`tools/trophy.py` draws it).
+static TROPHY_TEXELS: &[u8] = include_bytes!("../../assets/trophy.rgba");
+const TROPHY_SIZE: [usize; 2] = [96, 96];
 
 /// Texels with room for words of Windows'.
 pub(super) struct Canvas {
@@ -124,13 +127,13 @@ impl Canvas {
         }
     }
 
-    /// The logo with its upper left corner here, as high as this.
-    fn logo(&mut self, from: [f32; 2], high: f32) {
+    /// A drawing with its upper left corner here, as high as this.
+    fn drawing(&mut self, (of, drawn): (&[u8], [usize; 2]), from: [f32; 2], high: f32) {
         let [width, height] = self.size;
-        let step = LOGO_SIZE[1] as f32 / high;
+        let step = drawn[1] as f32 / high;
         let texels = self.texels();
         for y in 0..high as usize {
-            for x in 0..(high * LOGO) as usize {
+            for x in 0..(drawn[0] as f32 / step) as usize {
                 let at = [from[0] as usize + x, from[1] as usize + y];
                 if at[0] >= width || at[1] >= height {
                     continue;
@@ -141,9 +144,9 @@ impl Canvas {
                     first..(((n + 1) as f32 * step).ceil() as usize).clamp(first + 1, most)
                 };
                 let (mut sum, mut covers, mut n) = ([0.0; 3], 0.0, 0.0);
-                for sy in span(y, LOGO_SIZE[1]) {
-                    for sx in span(x, LOGO_SIZE[0]) {
-                        let from = &LOGO_TEXELS[4 * (sy * LOGO_SIZE[0] + sx)..][..4];
+                for sy in span(y, drawn[1]) {
+                    for sx in span(x, drawn[0]) {
+                        let from = &of[4 * (sy * drawn[0] + sx)..][..4];
                         let alpha = f32::from(from[3]) / 255.0;
                         (0..3).for_each(|i| sum[i] += f32::from(from[i]) * alpha);
                         (covers, n) = (covers + alpha, n + 1.0);
@@ -250,7 +253,8 @@ pub(super) fn paint(page: &Page, em: f32) -> Result<([u32; 2], Vec<u32>), String
                 }
                 canvas.graph([left, up], [right, down], numbers, top, filled);
             }
-            Mark::Logo { at, high } => canvas.logo(px(at), (high * em).round()),
+            Mark::Logo { at, high } => canvas.drawing((LOGO_TEXELS, LOGO_SIZE), px(at), (high * em).round()),
+            Mark::Trophy { at, high } => canvas.drawing((TROPHY_TEXELS, TROPHY_SIZE), px(at), (high * em).round()),
             Mark::Words { .. } => {}
         }
     }
@@ -379,7 +383,7 @@ mod tests {
         // The logo is there: more colours than the box has.
         let colours: std::collections::HashSet<_> = (22..50).flat_map(|y| (22..120).map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
         assert!(colours.len() > 300, "{}", colours.len());
-        assert_eq!(LOGO_TEXELS.len(), LOGO_SIZE[0] * LOGO_SIZE[1] * 4);
+        assert_eq!([LOGO_TEXELS.len(), TROPHY_TEXELS.len()], [LOGO_SIZE, TROPHY_SIZE].map(|[w, h]| w * h * 4));
     }
 
     /// The menu has such texts. Windows read at address 2 for them, and the game was over.

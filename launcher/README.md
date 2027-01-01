@@ -52,14 +52,16 @@ If the folder chosen for the cache has other things in it, the cache gets a fold
 
 | Page | |
 |---|---|
-| Play | the start as Series X or Series S, what the game needs of the PC, the logs, and one file of them all to send |
+| Setup | only while something is missing: the steps before the first start |
 | Graphics | the console, the presets, F10's picture settings by what they do, and the memory they may take of the card |
 | Display, Controls | the window, HDR and the HUD; the mouse's options, driving and flying, and what a DualSense has |
 | Game | the program's files, what one has in Fidelity, films, add-ons, the folders |
-| Launcher | the player's own presets, more built-in ones, the saves' copies, compiling everything, and the cache |
+| Presets | your own presets and more built-in ones |
 | Mods | adds a mod from its `.zip`, `.asi` or `.dll`, turns each on and off, takes it out (kept in `launcher-data\removed-mods`) |
-| Advanced | other switches, the saves' copies, what the log says |
-| This PC | the card, memory, processor, disk, Windows |
+| Advanced | other switches, what the log says |
+| Saves | copies of the saves |
+| System | what the game needs, this PC, what is compiled for the card |
+| Logs | the logs, one file of them all to send, and the last starts |
 
 It is made for the mouse. With the keyboard: arrows, Enter and Space, Tab, Esc, Backspace or Delete for a row's default, Ctrl+Tab between the pages, Ctrl with plus,
 minus and 0 for the size.

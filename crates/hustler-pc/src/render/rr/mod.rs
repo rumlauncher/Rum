@@ -146,6 +146,8 @@ pub(crate) struct Tries {
     pub(crate) toksvig: f32,
     /// `LARP_RR_RESPONSIVITY`: where reflections changed is told.
     pub(crate) responsivity: bool,
+    /// `LARP_RR_UNCOVERED`: what something moving has just uncovered is told, so that nothing of it stays behind there.
+    pub(crate) uncovered: bool,
     /// `LARP_RR_RAW_REFLECTIONS`: reflections come as they were traced.
     pub(crate) raw: bool,
     pub(crate) jitter: Jitter,
@@ -159,7 +161,7 @@ pub(crate) struct Tries {
 
 impl Default for Tries {
     fn default() -> Tries {
-        Tries { hit: true, specular: Specular::Nvidia, toksvig: 1.0, responsivity: false, raw: true, jitter: Jitter::Native, prev_depth: true, skin: false, glints: 0 }
+        Tries { hit: true, specular: Specular::Nvidia, toksvig: 1.0, responsivity: false, uncovered: false, raw: true, jitter: Jitter::Native, prev_depth: true, skin: false, glints: 0 }
     }
 }
 
@@ -190,6 +192,7 @@ impl Tries {
             specular: one("LARP_RR_SPECULAR", word("LARP_RR_SPECULAR"), usual.specular, &[("nvidia", Specular::Nvidia), ("envbrdf", Specular::EnvBrdf), ("f0", Specular::F0)]),
             toksvig,
             responsivity: switch("LARP_RR_RESPONSIVITY", usual.responsivity),
+            uncovered: switch("LARP_RR_UNCOVERED", usual.uncovered),
             raw: switch("LARP_RR_RAW_REFLECTIONS", usual.raw),
             jitter: one("LARP_RR_GUIDE_JITTER", word("LARP_RR_GUIDE_JITTER"), usual.jitter, &[("native", Jitter::Native), ("auto", Jitter::Native), ("off", Jitter::Off), ("flip", Jitter::Flip)]),
             prev_depth: switch("LARP_RR_PREV_DEPTH", usual.prev_depth),
@@ -470,7 +473,7 @@ impl Plan {
             normals: o.normals.clone(),
             hit: more.hit.is_some().then(|| o.hit.clone()),
             specular_motion: made.specular_motion.then(|| o.specular_motion.clone()),
-            responsivity: (tries.responsivity && self.call.camera.is_some()).then(|| o.responsivity.clone()),
+            responsivity: ((tries.responsivity || tries.uncovered) && self.call.camera.is_some()).then(|| o.responsivity.clone()),
             skin: self.skin.as_ref().map(|guide| guide.of.0.clone()),
             calm: o.calm.get().filter(|_| made.calm).cloned(),
             camera: self.call.camera,

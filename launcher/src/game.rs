@@ -9,7 +9,7 @@ use real::{Controller, Page, SETTINGS, Setting, Target};
 #[allow(dead_code)]
 pub mod real;
 
-pub use real::{WITH_FULL, renamed_key};
+pub use real::{WITH_FULL, needs_intels_frames, renamed_key};
 
 /// A setting with a row of its own.
 pub struct Named {
@@ -115,7 +115,7 @@ pub const ROWS: &[Named] = &[
     // GAME
     n("first_person", "First person", "The view from the character's eyes. F7 switches it."),
     n("first_person_fov", "First-person field of view", "Degrees from side to side at 16:9."),
-    n("language", "Language of the F10 menu", "The language of the F10 menu and the performance panel."),
+    n("language", "Language", "The language of this launcher, the F10 menu and the performance panel. The launcher speaks English, Spanish, Brazilian Portuguese, French and German."),
 ];
 
 /// Settings that are never shown: what they do here is nothing, or not what they are called.

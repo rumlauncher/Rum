@@ -77,6 +77,10 @@ pub(super) trait World {
     fn saving(&self) -> bool {
         false
     }
+    /// Asks the title to save by itself, as it does between missions: whether it will.
+    fn save(&self) -> bool {
+        false
+    }
     /// Takes the picture from there, whatever the title's cameras do. Asked
     /// on every tick; `title_cameras` hands it back to them.
     fn show_from(&self, _pose: &Pose) -> Result<(), String> {
@@ -130,6 +134,9 @@ impl World for Natives<'_> {
         let v = vector(at);
         let args = [0, v[0], v[1], u64::from(radians.to_bits()), 0, 0, 0, 0, 0];
         self.call(Native::StartPlayerTeleport, &mut cells(&args), 9, 0);
+    }
+    fn save(&self) -> bool {
+        self.call(Native::RequestScriptSave, &mut cells(&[]), 0, 1).0[0] & 0xFF != 0
     }
     fn teleport_active(&self) -> bool {
         self.call(Native::IsPlayerTeleportActive, &mut cells(&[]), 0, 1).0[0] & 0xFF != 0

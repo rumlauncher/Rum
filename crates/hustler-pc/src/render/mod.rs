@@ -51,6 +51,7 @@ mod fidelity;
 mod field;
 mod finished;
 mod given_back;
+mod handed;
 pub(crate) mod files;
 mod files_card;
 mod files_tiles;
@@ -77,6 +78,7 @@ pub(crate) mod characters;
 pub mod pictures;
 mod present;
 mod listing;
+mod long_noise;
 mod looks;
 mod screen;
 mod sheet;
@@ -116,6 +118,7 @@ pub(crate) mod testgpu;
 #[cfg(test)]
 mod barriers_cost;
 
+pub(crate) use card::first_name as first_card;
 pub(crate) use fidelity::night;
 pub(crate) use fidelity::words::haze;
 pub(crate) use files::Landing;

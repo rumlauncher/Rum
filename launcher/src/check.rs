@@ -285,9 +285,10 @@ impl App {
         let said = self.l.row(Item::Program).effect;
         rec.holds(&format!("... and a whole one: {said}"), said.ends_with("another copy"));
 
-        act(self, Act::Support);
-        let asked = format!("open {SUPPORT}");
-        rec.holds("the page for gifts is what Support opens", self.l.spawned.last() == Some(&asked));
+        for (n, (name, url, _)) in LINKS.iter().enumerate() {
+            act(self, Act::Link(n));
+            rec.holds(&format!("{name} opens its page"), self.l.spawned.last() == Some(&format!("open {url}")));
+        }
 
         // The mods: one from its file, turned off and on, taken out at the second click.
         act(self, Act::Page(page("MODS")));

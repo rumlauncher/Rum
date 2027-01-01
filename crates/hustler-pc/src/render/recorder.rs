@@ -864,6 +864,8 @@ impl Recorder {
     /// Our list ends here, if one is open: it runs in front of the engine's list it was begun for.
     pub(crate) fn end(&mut self) {
         let Some(mut open) = self.open.take() else { return };
+        // (Another recorder may put a larger one in its place.)
+        self.bench = self.bench.take().filter(|_| self.compute_queue);
         let r = self.shared();
         self.end_queries(&open.list);
         let read = self.tracker.leave();
@@ -1498,6 +1500,9 @@ impl Recorder {
         if pipe == Pipe::Graphics {
             let to: Vec<String> = self.bound.iter().map(|b| b.says()).collect();
             what.push_str(&format!(" TO [{}]", to.join(" ")));
+            if let Some(depth) = self.program.as_ref().and_then(|(_, p)| p.depth_rule()) {
+                what.push_str(&depth);
+            }
         }
         // SAFETY: the caller's.
         unsafe {

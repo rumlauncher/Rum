@@ -11,7 +11,7 @@
 //!
 //! After skodar's work in LMB 0.8.1 (`larp-gpu`'s `slfg.rs`, `reflex.rs` and `dlssfg.rs`, GPL-3.0-or-later; larp-more-better and those it credits).
 //! Other than there, the library takes its copies of depth and motion in the list DLSS is in, and none are made of ours.
-mod abi;
+pub(crate) mod abi;
 mod apart;
 pub(crate) mod camera;
 mod copies;
@@ -338,9 +338,20 @@ pub(crate) fn generates() -> bool {
 
 /// Loads the library if the player wants something of it. Before there is a device.
 pub(crate) fn start(program: &Path) {
-    let wish = Wish::now();
+    let mut wish = Wish::now();
     if wish == Wish::default() {
         return;
+    }
+    // (`winmm.dll` beside the program is a player's own way to have NVIDIA's there all the same.)
+    if wish.between > 0 && wish.maker != Maker::Intel && !program.join("winmm.dll").is_file() {
+        if let Some(card) = crate::render::first_card().filter(|card| larp_game::settings::needs_intels_frames(card)) {
+            if xefg::files(program) {
+                tracing::info!("frame generation: {card} cannot do NVIDIA's; Intel's XeSS does it");
+                wish.maker = Maker::Intel;
+            } else {
+                tracing::warn!("frame generation: {card} cannot do NVIDIA's, and Intel's files are not there. RUM's launcher gets them: Settings, Launcher, The other files, Download");
+            }
+        }
     }
     begin(program, wish);
 }
@@ -575,6 +586,7 @@ fn token(n: u64) -> Option<*mut abi::FrameToken> {
 
 /// Frame `n` is at this place of its way.
 fn mark(n: u64, place: u32) {
+    crate::render::slow::at(place);
     match maker() {
         Maker::Skodar => return skodar::reflex_marker(n, place),
         Maker::Intel => return xefg::mark(n, place),

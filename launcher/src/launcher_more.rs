@@ -5,9 +5,11 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
+use crate::achievements_list::{ALL as ACHIEVEMENTS, MANY, read as read_achievements};
+use crate::extras::{self, Extra};
 use crate::game;
 use crate::ini::{self, Place};
-use crate::mods;
+use crate::{mods, vise};
 use crate::launcher::{Ask, Control, FOLDER_KEYS, Item, Job, Launcher, PAGES, Row, Tone, capital, page, short, style_of};
 use crate::more::{self, KEY_OPTIONS};
 use crate::presets;
@@ -25,7 +27,13 @@ const NAMES: &[(&str, &str)] = &[
     ("LARP_HAIR_TILE_SHADOWS", "Hair shadowed in the sun"),
     ("LARP_RT_ROOM", "Ultra's room for ray structures"),
     ("LARP_FAST_MULTIPLY", "Plain multiplications (experimental)"),
+    ("LARP_DEPTH_BEHIND", "No black patches on paint"),
+    ("LARP_RT_STEADY_OBJECTS", "Steady objects in reflections"),
     ("LARP_STEADY_CONSTANTS", "Steady constants (NVIDIA)"),
+    ("LARP_F10_SAVE", "Save game in F10"),
+    ("LARP_LONG_NOISE", "Fewer dots in leaves, hair and shadows"),
+    ("LARP_RR_MODEL", "Ray Reconstruction model"),
+    ("LARP_RR_UNCOVERED", "No trails where something just was"),
     ("LARP_WINDOW_FENCE", "Steady windows far away"),
     ("LARP_PROBE_WORDS", "Light for every probe (GI Ultra)"),
     ("LARP_VIEW_LIMIT", "No texture behind the end of the list"),
@@ -46,6 +54,7 @@ const NAMES: &[(&str, &str)] = &[
     ("LARP_PC_RENDER_HEAPS_LATER", "No waiting for new card memory"),
     ("LARP_PC_RENDER_HAIR", "Fine hair with Ray Reconstruction"),
     ("LARP_PC_JOB_ORDER", "Jobs in the quickest order"),
+    ("LARP_KEY_THREADS_UP", "Key threads first"),
     ("LARP_LOADERS_FIRST", "Loading threads first"),
     ("LARP_ANISO_ALL", "Texture filtering everywhere (experimental)"),
     ("LARP_WIDE_CAMERA", "Camera on a wide screen"),
@@ -89,6 +98,12 @@ const OFFERED: &[(&str, &[(&str, &str)])] = &[
     ("LARP_CARD_LEAVES_MB", &[("", "Default"), ("256", "256 MB"), ("512", "512 MB"), ("1024", "1024 MB"), ("2048", "2048 MB")]),
     ("LARP_DS_BT_BUFFER", &[("", "64"), ("16", "16"), ("32", "32"), ("128", "128"), ("255", "255")]),
     ("LARP_WIDE_MAP", &[("", "Ordinary"), ("interface", "By the interface")]),
+    ("LARP_DEPTH_BEHIND", &[("", "On"), ("0", "Off")]),
+    ("LARP_RT_STEADY_OBJECTS", &[("", "On"), ("0", "Off")]),
+    ("LARP_F10_SAVE", &[("", "On"), ("0", "Off")]),
+    ("LARP_LONG_NOISE", &[("", "Off"), ("1", "On")]),
+    ("LARP_RR_MODEL", &[("", "F (newest)"), ("d", "D"), ("e", "E")]),
+    ("LARP_RR_UNCOVERED", &[("", "Off"), ("1", "On")]),
     ("LARP_STEADY_CONSTANTS", &[("", "On NVIDIA cards"), ("1", "On every card"), ("0", "Off")]),
     ("LARP_RT_ROOM", &[("", "From 10 GB on"), ("1", "On every card"), ("0", "Off")]),
     ("LARP_DARK_TITLE", &[("", "As Windows"), ("1", "On"), ("0", "Off")]),
@@ -133,6 +148,20 @@ fn listed(names: &[&str]) -> String {
     }
 }
 
+/// What the game loads of others' in bin: the file, what it is for.
+const LIBRARIES: [(&str, &str, &str); 7] = [
+    (r"dlss\nvngx_dlss.dll", "DLSS upscaling", "NVIDIA's, for RTX cards."),
+    (r"dlss\nvngx_dlssd.dll", "Ray Reconstruction", "NVIDIA's, for RTX cards: cleaner ray tracing."),
+    (r"streamline\nvngx_dlssg.dll", "Frame generation", "NVIDIA's, for RTX 40 cards and newer."),
+    (r"dlss\nvngx_dlssnr.dll", "Neural rendering", "NVIDIA's. Only for that switch: the game runs without it."),
+    (r"streamline\sl.interposer.dll", "Streamline", "NVIDIA's: it joins those above with the game."),
+    (r"streamline\sl.reflex.dll", "Reflex", "NVIDIA's: less delay between you and the picture."),
+    (r"D3D12\D3D12Core.dll", "Direct3D 12", "Microsoft's. The game needs it."),
+];
+/// How many copies of the saves are kept.
+const COPIES: usize = 10;
+/// What is done about a newer VISE or mod of its.
+const UPDATES: [(&str, &str); 3] = [("off", "Never"), ("ask", "Tell me"), ("auto", "By itself")];
 /// Microsoft's own address for its Visual C++ runtime.
 const RUNTIME: &str = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
 
@@ -169,6 +198,7 @@ impl Launcher {
             match key.as_str() {
                 "include_keys" => self.include_keys = value == "on",
                 "auto_backup" => self.auto_backup = value != "off",
+                "vise_updates" if UPDATES.iter().any(|u| u.0 == value) => self.updates = value,
                 "skip_intro" => self.skip_intro = value != "off",
                 "profile" if !value.is_empty() => self.profile = Some(value),
                 "console" => self.series_s = value == "s",
@@ -179,6 +209,7 @@ impl Launcher {
         self.look_at_library();
         self.more_reload();
         self.look_at_pc();
+        self.libraries = LIBRARIES.iter().map(|(file, ..)| Some(self.paths.bin.join(file)).filter(|file| file.is_file()).map(|file| mods::version_of(&file))).collect();
     }
 
     fn look_at_pc(&mut self) {
@@ -212,13 +243,172 @@ impl Launcher {
         rows[set..].sort_by_key(|r| NAMES.iter().position(|n| n.0 == r.name).unwrap_or(NAMES.len()));
         self.switch_rows = rows;
         self.profiles = more::profile_names(&self.profiles_dir());
+        self.copies = more::save_copies(&self.data_dir().join("save-backups"));
         self.runs = more::runs(&self.data_dir().join("runs.txt"));
         // What the last run had on the card (its log's end is read once).
         if let Some(log) = self.runs.first().map(|r| r.log.clone()).filter(|log| !log.is_empty() && self.last_card.as_ref().is_none_or(|c| c.0 != *log)) {
             let most = crate::fit::on_the_card(&more::end_of(&self.data_dir().join("logs").join(&log), 4 << 20));
             self.last_card = Some((log, most));
         }
+        // (The newest eight: a long evening's log has megabytes.)
+        for log in self.runs.iter().take(8).map(|r| r.log.clone()).filter(|log| !log.is_empty()).collect::<Vec<_>>() {
+            let at = self.data_dir().join("logs").join(&log);
+            self.ran.entry(log).or_insert_with(|| crate::fit::how_it_ran(&more::end_of(&at, 8 << 20)));
+        }
         self.mods = mods::list(&self.mods_dir());
+        self.mods.extend(vise::list(&self.vise_dir()));
+        let achieved = self.title_dir().and_then(|dir| std::fs::read_to_string(dir.join("achievements.txt")).ok());
+        self.achieved = read_achievements(&achieved.unwrap_or_default());
+    }
+
+    // ---- VISE, KZIOX REAL and FasterMP (`crate::extras`, `crate::vise`) ----------------------------------------
+
+    /// Whether FasterMP is on; none if it is not there.
+    pub(crate) fn online(&self) -> Option<bool> {
+        let its: Vec<bool> = self.mods.iter().filter(|m| Extra::FasterMp.has(&m.file)).map(|m| m.on).collect();
+        (its.len() >= 2).then(|| its.iter().all(|&on| on))
+    }
+
+    fn vise_dir(&self) -> PathBuf {
+        self.paths.root.join("vise")
+    }
+
+    /// VISE or KZIOX REAL among the mods.
+    fn there(&self, what: Extra) -> Option<&mods::Mod> {
+        self.mods.iter().find(|m| m.at.is_some() && m.file == what.name())
+    }
+
+    fn version_there(&self, what: Extra) -> Option<String> {
+        vise::version(self.there(what)?.at.as_deref()?)
+    }
+
+    /// The newer one that its page has, if it was asked.
+    fn newer(&self, what: Extra) -> Option<&str> {
+        let newest = self.newest[Extra::OF_VISE.iter().position(|w| *w == what)?].as_deref()?;
+        self.there(what)?;
+        Some(newest).filter(|newest| extras::is_newer(newest, &self.version_there(what).unwrap_or_default()))
+    }
+
+    pub(crate) fn turn_online(&mut self) {
+        let Some(on) = self.online() else { return };
+        if !self.mods_free() {
+            return;
+        }
+        match extras::turn(Extra::FasterMp, &self.mods_dir(), !on) {
+            Ok(()) if on => self.set_note("Multiplayer is off: the next start is your own story.", Tone::Later),
+            Ok(()) => self.set_note("Multiplayer is on for the next start. In the game, F8 opens the servers.", Tone::Later),
+            Err(why) => self.set_note(format!("Not changed: {why}."), Tone::Fixed),
+        }
+        self.more_reload();
+    }
+
+    fn take_online_out(&mut self) {
+        if !self.mods_free() || !self.confirmed(Item::OnlineOut, "Take FasterMP out") {
+            return;
+        }
+        let its: Vec<mods::Mod> = self.mods.iter().filter(|m| Extra::FasterMp.has(&m.file)).cloned().collect();
+        let done = its.iter().try_for_each(|m| mods::remove(&self.mods_dir(), m, &self.data_dir().join("removed-mods")).map(drop));
+        match done {
+            Ok(()) => self.set_note("FasterMP is out. Its files are kept in launcher-data\\removed-mods.", Tone::Now),
+            Err(why) => self.set_note(format!("FasterMP not taken out: {why}."), Tone::Fixed),
+        }
+        self.more_reload();
+    }
+
+    /// Asks the makers' pages for newer ones: when the player does (`asked`), and as the launcher opens, if they want that and VISE is on.
+    pub(crate) fn look_for_newer(&mut self, asked: bool) {
+        let on = self.there(Extra::Vise).is_some_and(|m| m.on);
+        if asked || on && self.updates != "off" && self.job.is_none() {
+            self.begin_extra("look", None, Job::Look);
+        }
+    }
+
+    fn get_extra(&mut self, what: Extra) {
+        if what == Extra::Kziox && (self.there(what).is_none() || self.newer(what).is_some()) {
+            self.open_page(what);
+        } else if what != Extra::FasterMp && self.there(what).is_some() && self.newer(what).is_none() {
+            self.look_for_newer(true);
+        } else if self.mods_free() {
+            self.begin_extra(what.name(), None, Job::Extra(what));
+        }
+    }
+
+    fn open_page(&mut self, what: Extra) {
+        if !self.open(std::path::Path::new(what.page())) {
+            self.set_note(format!("The browser did not open. The page is {}", what.page()), Tone::Fixed);
+        } else if what == Extra::Kziox {
+            self.set_note("Download it there, then drop the .zip on this window.", Tone::Now);
+        }
+    }
+
+    /// Puts the next newer one in, if the player wants that done by itself. (Each is taken once: what stays newer after its update is only told.)
+    fn update_next(&mut self) -> bool {
+        let next = Extra::OF_VISE.into_iter().find(|&what| what != Extra::Kziox && self.newer(what).is_some());
+        let Some(what) = next.filter(|_| self.updates == "auto" && !self.somebody_plays()) else { return false };
+        self.begin_extra(what.name(), None, Job::Extra(what));
+        if let Some(at) = Extra::OF_VISE.iter().position(|w| *w == what) {
+            self.newest[at] = None;
+        }
+        true
+    }
+
+    fn begin_extra(&mut self, what: &str, file: Option<&std::path::Path>, job: Job) {
+        if !self.writable() {
+            return;
+        }
+        if self.job.is_some() {
+            self.set_note("One moment: something is being done already.", Tone::Fixed);
+            return;
+        }
+        let program = std::env::current_exe().unwrap_or_else(|_| self.paths.root.join("Rum.exe"));
+        let mut args = vec!["--extra".into(), what.into(), "--root".into(), self.paths.root.display().to_string()];
+        args.extend(file.into_iter().flat_map(|file| ["--file".into(), file.display().to_string()]));
+        match self.spawn(&crate::sys::Start { program, args, env: Vec::new(), log: self.data_dir().join("extra.log") }, crate::launcher::Ended::Job(job)) {
+            Ok(process) => {
+                self.job = Some((job, process));
+                self.progress = None;
+                if let Job::Extra(what) = job {
+                    self.set_note(format!("{} is downloaded from its maker's page.", what.name()), Tone::Now);
+                }
+            }
+            Err(_) if self.no_spawn => {}
+            Err(e) => self.set_note(format!("The download could not be started: {e}"), Tone::Fixed),
+        }
+    }
+
+    pub(crate) fn extra_ended(&mut self, job: Job, code: u32) {
+        self.progress = None;
+        let log = more::end_of(&self.data_dir().join("extra.log"), 4 << 10);
+        let last = log.lines().rev().map(str::trim).find(|line| !line.is_empty() && !line.starts_with("progress ")).unwrap_or("It ended too early. Try again.").to_owned();
+        self.more_reload();
+        match (job, last.split_once(' ')) {
+            (Job::Look, Some(("newest", versions))) if code == 0 => {
+                let mut all = versions.split(' ').map(|v| Some(v.to_owned()).filter(|v| v != "-"));
+                self.newest = std::array::from_fn(|_| all.next().flatten());
+                if !self.update_next() {
+                    let newer: Vec<String> = Extra::OF_VISE.iter().filter_map(|&what| Some(format!("{} {}", what.name(), self.newer(what)?))).collect();
+                    match newer.is_empty() {
+                        true => self.set_note("Everything is up to date.", Tone::Now),
+                        false => self.set_note(format!("There is something newer: {}. Mods, Update.", newer.join(", ")), Tone::Later),
+                    }
+                }
+            }
+            (Job::Extra(what), _) if code == 0 && what != Extra::FasterMp => {
+                let on = self.there(what).is_some_and(|m| m.on);
+                let menu = if what == Extra::Vise { " In the game, Insert opens its menu." } else { "" };
+                if !self.update_next() {
+                    self.set_note(format!("{} is here, and {}.{menu}", what.name(), if on { "on" } else { "off until you switch it on" }), Tone::Now);
+                }
+            }
+            (Job::Add, Some(("added", what))) if code == 0 => {
+                let on = self.mods.iter().any(|m| m.at.is_some() && m.on && m.file != "VISE" && what.starts_with(&m.file));
+                self.set_note(format!("{what} is here, and {}.", if on { "on" } else { "off until you switch it on" }), Tone::Now);
+            }
+            (Job::Extra(Extra::FasterMp), _) if code == 0 => self.set_note("FasterMP is here, and off until you switch it on.", Tone::Now),
+            _ => self.set_note(last, Tone::Fixed),
+        }
+        // (Play may have been pressed meanwhile.)
+        self.go_on();
     }
 
     // ---- mods ------------------------------------------------------------------------------------------------
@@ -270,7 +460,31 @@ impl Launcher {
     }
 
     fn take_in_mod(&mut self, file: &std::path::Path) {
-        let done = mods::install(file, &self.mods_dir(), &self.data_dir().join("mod-unpacked"), &self.data_dir().join("removed-mods"));
+        let dir = self.mods_dir();
+        if vise::is_for_it(&mods::names_in(file)) {
+            if self.there(Extra::Vise).is_none() {
+                self.set_note("This is a mod for VISE. Download VISE first (Mods), then drop it again.", Tone::Fixed);
+            } else {
+                self.begin_extra("add", Some(file), Job::Add);
+            }
+            return;
+        }
+        let was = Extra::ALL.map(|what| (what, extras::is_on(what, &dir)));
+        let done = mods::install(file, &dir, &self.data_dir().join("mod-unpacked"), &self.data_dir().join("removed-mods"));
+        // (It is off until they are switched on, however they come.)
+        for (what, was) in was.into_iter().filter(|(what, _)| done.as_ref().is_ok_and(|did| did.files.iter().any(|f| what.has(f)))) {
+            let quiet = if what == Extra::FasterMp && was.is_none() { extras::no_reports() } else { Ok(()) };
+            if let Err(why) = extras::turn(what, &dir, was == Some(true)).and(quiet) {
+                self.set_note(format!("{}: {why}", what.name()), Tone::Fixed);
+                self.more_reload();
+                return;
+            }
+            if was != Some(true) {
+                self.more_reload();
+                self.set_note(format!("{} added. It is off until you switch it on.", what.name()), Tone::Later);
+                return;
+            }
+        }
         self.more_reload();
         match done {
             Ok(did) if did.files.is_empty() => self.set_note("Nothing added: it has only ViceHook, and you have that already.", Tone::Dim),
@@ -292,7 +506,11 @@ impl Launcher {
             return;
         }
         let Some(m) = self.mods.get(i).cloned() else { return };
-        match mods::turn(&self.mods_dir(), &m) {
+        let done = match &m.at {
+            Some(at) => vise::turn(&self.vise_dir(), at, !m.on),
+            None => mods::turn(&self.mods_dir(), &m),
+        };
+        match done {
             Ok(()) => self.set_note(format!("{}: {}, for the next start.", m.name(), if m.on { "off" } else { "on" }), Tone::Later),
             Err(why) => self.set_note(format!("{} not changed: {why}.", m.name()), Tone::Fixed),
         }
@@ -307,8 +525,13 @@ impl Launcher {
         if !self.confirmed(Item::Mod(i as u16), &format!("Take {} out", m.name())) {
             return;
         }
-        match mods::remove(&self.mods_dir(), &m, &self.data_dir().join("removed-mods")) {
-            Ok(_) => self.set_note(format!("{} is out. Its files are kept in launcher-data\\removed-mods.", m.name()), Tone::Now),
+        let aside = self.data_dir().join("removed-mods");
+        let done = match &m.at {
+            Some(at) => vise::remove(&self.vise_dir(), at, &aside),
+            None => mods::remove(&self.mods_dir(), &m, &aside).map(drop),
+        };
+        match done {
+            Ok(()) => self.set_note(format!("{} is out. Its files are kept in launcher-data\\removed-mods.", m.name()), Tone::Now),
             Err(why) => self.set_note(format!("{} not taken out: {why}.", m.name()), Tone::Fixed),
         }
         self.more_reload();
@@ -505,11 +728,12 @@ impl Launcher {
         let on = |is: bool| if is { "on" } else { "off" };
         let _ = std::fs::create_dir_all(self.data_dir());
         let text = format!(
-            "console = {}\r\nskip_intro = {}\r\ninclude_keys = {}\r\nauto_backup = {}\r\nprofile = {}\r\nmade_from = {}\r\n",
+            "console = {}\r\nskip_intro = {}\r\ninclude_keys = {}\r\nauto_backup = {}\r\nvise_updates = {}\r\nprofile = {}\r\nmade_from = {}\r\n",
             if self.series_s { 's' } else { 'x' },
             on(self.skip_intro),
             on(self.include_keys),
             on(self.auto_backup),
+            self.updates,
             self.profile.as_deref().unwrap_or_default(),
             self.made_from.as_deref().unwrap_or_default(),
         );
@@ -523,7 +747,7 @@ impl Launcher {
         let n16 = |n: usize| n.min(u16::MAX as usize) as u16;
         let own = || PAGES[page(name)].groups.iter().map(|(title, items)| (*title, items.to_vec()));
         let mut g: Vec<(&'static str, Vec<Item>)> = match name {
-            "LAUNCHER" => {
+            "PRESETS" => {
                 let mut mine: Vec<Item> = (0..self.profiles.len()).map(|i| Item::Profile(n16(i))).collect();
                 mine.push(Item::ProfileNew);
                 if self.profile.is_some() {
@@ -547,10 +771,38 @@ impl Launcher {
                 [("Switches in env.ini", rows(0..set))].into_iter().chain(own()).chain(engine).chain([("More switches", rows(set..self.switch_rows.len()))]).collect()
             }
             // (Until Play works: the two things it takes, first.)
-            "PLAY" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
-            "THIS PC" => vec![("This PC", (0..9).map(Item::Pc).collect())],
-            "MODS" => own().chain([("Your mods", (0..self.mods.len()).map(|i| Item::Mod(n16(i))).collect())]).collect(),
-            "RUNS" => vec![("Last runs", (0..self.runs.len()).map(|i| Item::Run(n16(i))).collect())],
+            "SETUP" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
+            "SYSTEM" => {
+                let mut g: Vec<_> = own().collect();
+                g.insert(1, ("This PC", (0..9).map(Item::Pc).collect()));
+                g.insert(2, ("What is installed with it", (0..LIBRARIES.len() as u8).map(Item::Library).collect()));
+                g
+            }
+            "MODS" => {
+                let known = |file: &str| Extra::ALL.iter().any(|what| what.has(file));
+                let rows = |its: bool| (0..self.mods.len()).filter(move |&i| self.mods[i].at.is_some() == its && !known(&self.mods[i].file)).map(|i| Item::Mod(n16(i))).collect::<Vec<_>>();
+                let its = rows(true);
+                let row = |what: Extra| its.iter().copied().find(|it| matches!(it, Item::Mod(i) if self.mods[usize::from(*i)].file == what.name()));
+                let known: Vec<Item> = Extra::OF_VISE.iter().map(|&what| row(what).unwrap_or(Item::Get(what))).collect();
+                let others = its.iter().copied().filter(|it| !known.contains(it));
+                let host = known.iter().copied().chain(others).collect();
+                let mut newer: Vec<Item> = Vec::new();
+                if self.there(Extra::Vise).is_some() {
+                    newer.extend([Item::Updates, Item::Get(Extra::Vise)]);
+                    newer.extend(Extra::OF_VISE[1..].iter().filter(|&&what| self.newer(what).is_some()).map(|&what| Item::Get(what)));
+                }
+                own().chain([("VISE and mods for it", host), ("Newer versions", newer), ("Your mods", rows(false))]).filter(|g| !g.1.is_empty()).collect()
+            }
+            "MULTIPLAYER" => {
+                let play = if self.online().is_some() { vec![Item::Online, Item::OnlineOut] } else { vec![Item::Get(Extra::FasterMp)] };
+                std::iter::once(("Play with others", play)).chain(own()).collect()
+            }
+            "ACHIEVEMENTS" => {
+                let of = |is: fn(u8) -> bool| (0..MANY).filter(|&i| is(self.achieved[i])).map(|i| Item::Achieved(i as u8)).collect::<Vec<_>>();
+                vec![("So far", vec![Item::Achieved(MANY as u8)]), ("On the way", of(|p| (1..100).contains(&p))), ("Unlocked", of(|p| p == 100)), ("Still to get", of(|p| p == 0))]
+            }
+            "SAVES" => own().chain([("Go back to a copy", (0..self.copies.len()).map(|i| Item::SaveCopy(n16(i))).collect())]).collect(),
+            "LOGS" => own().chain([("Last runs", (0..self.runs.len()).map(|i| Item::Run(n16(i))).collect())]).collect(),
             _ => own().collect(),
         };
         g.retain(|(_, items)| !items.is_empty());
@@ -583,6 +835,7 @@ impl Launcher {
                 let of = &KEY_OPTIONS[usize::from(i)];
                 (of.name, of.values.iter().map(pair).collect())
             }
+            Item::Updates => ("vise_updates", UPDATES.iter().map(pair).collect()),
             _ => return None,
         })
     }
@@ -601,6 +854,7 @@ impl Launcher {
                 let said = self.bindings().and_then(|file| more::value_in(&file, of.name)).filter(|said| !said.is_empty());
                 said.map_or_else(|| of.usual.to_owned(), |said| more::key_value(of, &said))
             }
+            Item::Updates => self.updates.clone(),
             _ => String::new(),
         }
     }
@@ -632,6 +886,11 @@ impl Launcher {
                     Ok(()) => self.set_note(format!("{}: {shown}.", of.label), Tone::Later),
                     Err(e) => self.set_note(format!("bindings.ini not written: {e}"), Tone::Fixed),
                 }
+            }
+            Item::Updates => {
+                self.updates = value.to_owned();
+                self.save_state();
+                self.set_note(format!("Newer versions: {shown}."), Tone::Now);
             }
             _ => {}
         }
@@ -679,6 +938,7 @@ impl Launcher {
     pub(crate) fn more_reset(&mut self, item: Item) {
         let value = match item {
             Item::GameSet(_) => "default",
+            Item::Updates => "ask",
             Item::KeyOption(i) => KEY_OPTIONS[usize::from(i)].usual,
             _ => "",
         };
@@ -725,6 +985,10 @@ impl Launcher {
             Item::ModAdd => self.add_mod(),
             Item::ModsFolder => self.open_own(self.mods_dir(), "The mods folder"),
             Item::Mod(i) => self.remove_mod(usize::from(i)),
+            Item::Get(what) => self.get_extra(what),
+            Item::Online => self.turn_online(),
+            Item::OnlineOut => self.take_online_out(),
+            Item::Page(what) => self.open_page(what),
             Item::ProfileNew => self.ask = Some(Ask::ProfileNew),
             Item::ProfileSave => match self.profile.clone() {
                 Some(name) => self.save_profile(&name),
@@ -804,8 +1068,10 @@ impl Launcher {
             Item::BackupNow => {
                 if self.writable() {
                     self.backup_saves(true);
+                    self.more_reload();
                 }
             }
+            Item::SaveCopy(i) => self.restore(usize::from(i)),
             Item::BackupsFolder => self.open_own(self.data_dir().join("save-backups"), "The copies' folder"),
             Item::Run(i) => {
                 if let Some(r) = self.runs.get(usize::from(i)) {
@@ -1108,9 +1374,29 @@ impl Launcher {
     // ---- saves -----------------------------------------------------------------------------------------------
 
     /// The saves copied into `launcher-data\save-backups\<time>` (the last 10 kept).
+    fn restore(&mut self, i: usize) {
+        let (Some(copy), Some(data)) = (self.copies.get(i).cloned(), self.title_dir()) else { return };
+        if !self.writable() {
+            return;
+        }
+        if self.somebody_plays() || self.job.is_some() {
+            self.set_note("The game, or what is done for it, is running: close it first.", Tone::Fixed);
+            return;
+        }
+        let when = more::when_text(copy.made);
+        if !self.confirmed(Item::SaveCopy(i as u16), &format!("Go back to the saves of {when}")) {
+            return;
+        }
+        match more::restore_saves(copy.made, &data, &self.data_dir().join("save-backups"), COPIES) {
+            Ok(()) => self.set_note(format!("Your saves are those of {when} now. What you had is the newest copy."), Tone::Now),
+            Err(e) => self.set_note(format!("Not changed: {e}"), Tone::Fixed),
+        }
+        self.more_reload();
+    }
+
     pub fn backup_saves(&mut self, say: bool) {
         let Some(data) = self.title_dir() else { return };
-        match more::back_up_saves(&data, &self.data_dir().join("save-backups"), 10) {
+        match more::back_up_saves(&data, &self.data_dir().join("save-backups"), COPIES) {
             Ok(n) if say => self.set_note(format!("Saves copied ({n} files; the last 10 copies are kept)."), Tone::Now),
             Err(e) if say => self.set_note(format!("Saves not copied: {e}"), Tone::Fixed),
             _ => {}
@@ -1287,7 +1573,7 @@ impl Launcher {
                 let gb = |mb: u64| format!("{:.0} GB", mb as f64 / 1024.0);
                 // (a card or a PC says a little less than its nominal size)
                 let (label, has, series_x, series_s, need, low, short) = match i {
-                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Settings, Launcher has a preset for this card.", "8 GB for Series S. Use the 6 GB preset (Settings, Launcher)."),
+                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Settings, Presets has a preset for this card.", "8 GB for Series S. Use the 6 GB preset (Settings, Presets)."),
                     1 => ("Memory", pc.ram_mb, 30_000, 15_000, "32 GB for Series X, 16 GB for Series S.", "32 GB for Series X. Close other programs while playing.", "16 GB for Series S. The game may not start."),
                     _ => ("Memory and page file", pc.commit_mb, 47_000, 47_000, "48 GB or more together.", "", "48 GB or more together. Let Windows manage the page file."),
                 };
@@ -1314,8 +1600,8 @@ impl Launcher {
                     0 => ("Graphics card", pc.card.clone(), "The card with the most memory of its own.".to_owned(), pc.card.is_empty()),
                     1 => {
                         let what = match pc.vram_mb {
-                            0..7_500 => "Under 8 GB: Settings, Launcher has a preset for this card.",
-                            7_500..15_000 => "Under 16 GB: Settings, Launcher has a preset for this card.",
+                            0..7_500 => "Under 8 GB: Settings, Presets has a preset for this card.",
+                            7_500..15_000 => "Under 16 GB: Settings, Presets has a preset for this card.",
                             _ => "Enough for Series X with ray tracing.",
                         };
                         ("Its memory", format!("{:.1} GB", gb(pc.vram_mb)), what.to_owned(), (1..7_500).contains(&pc.vram_mb))
@@ -1412,19 +1698,101 @@ impl Launcher {
                     return row("Gone".into(), Control::Info, String::new(), String::new(), String::new(), Tone::Dim, false);
                 };
                 let all_off = self.ini.get("mods") == "off";
+                let known = Extra::OF_VISE.into_iter().find(|what| m.at.is_some() && m.file == what.name());
                 let effect = match (m.on, all_off, m.without_host) {
+                    // (The switch beside it shows whether it is on.)
+                    (false, ..) | (_, false, false) if known.is_some() => known.map_or("", Extra::is),
                     (false, ..) => "Off: the game does not load it.",
                     (_, true, _) => "Not loaded: Load mods is off.",
+                    (_, _, true) if m.at.is_some() => "VISE is off, and so is this.",
                     (_, _, true) => "It may need ViceHook, which is not on or not there.",
                     _ => "Loaded at the next start.",
                 };
                 let warn = m.on && !all_off && m.without_host;
-                let about = format!("{} in the mods folder. Off, its file has .off behind its name. Remove takes it out with what has its name (settings, log, folder), into launcher-data\\removed-mods.", m.file);
+                let about = match (known, &m.at) {
+                    (_, None) => String::new(),
+                    (Some(Extra::Vise), _) => format!("{} Off, none of its mods is loaded. Remove takes it out with them, into launcher-data\\removed-mods.", Extra::Vise.about()),
+                    (its, _) => format!("{} VISE goes on with it. Off, nothing of it is in the game. Remove takes it out, into launcher-data\\removed-mods.", its.map_or("A mod for VISE.", Extra::about)),
+                };
+                let about = if m.at.is_some() { about } else { format!("{} in the mods folder. Off, its file has .off behind its name. Remove takes it out with what has its name (settings, log, folder), into launcher-data\\removed-mods.", m.file) };
                 Row { fixed: warn, tone: if warn { Tone::Fixed } else { Tone::Dim }, ..toggle(m.name(), m.on, m.on, &about, effect) }
             }
+            Item::Get(what) => {
+                let doing = self.job.is_some_and(|j| j.0 == Job::Extra(what) || what == Extra::Vise && j.0 == Job::Look);
+                let far = self.progress.as_ref().map_or("One moment.".to_owned(), |(_, far)| format!("{far}."));
+                let newer = self.newer(what);
+                match (what, self.there(what), newer) {
+                    // (VISE's row stands for all of them while it is up to date itself.)
+                    (Extra::Vise, Some(_), None) => {
+                        let have: Vec<String> = Extra::OF_VISE.iter().filter_map(|&what| Some(format!("{} {}", what.name(), self.version_there(what)?))).collect();
+                        action("Check for newer versions", "Check now", String::new(), "Asks the makers' pages whether there are newer ones: GitHub, and libertycity.net for KZIOX REAL.", if doing { far } else { have.join(" · ") }, Tone::Dim, false)
+                    }
+                    (Extra::Kziox, Some(_), Some(version)) => action(&format!("{} {version}", what.name()), "Open page", String::new(), "Its page (libertycity.net) gives the file to people only, so it is downloaded in your browser. Your settings, and whether it is on, stay.", "Download it there, then drop the .zip here.".into(), Tone::Later, false),
+                    (_, Some(_), Some(version)) if what != Extra::FasterMp => action(&format!("{} {version}", what.name()), "Update", String::new(), "The newest release from its maker's page on GitHub, compared with the sum GitHub has for it. Your settings, and whether it is on, stay.", if doing { far } else { "The old one is kept in launcher-data\\removed-mods.".into() }, Tone::Later, false),
+                    (Extra::Kziox, ..) => action(what.name(), "Open page", String::new(), &format!("{} It is not a part of RUM. Its page (libertycity.net) gives the file to people only: download it in your browser, then drop the .zip on this window. 809 MB.", what.about()), format!("{} {}", what.is(), if self.there(Extra::Vise).is_some() { "809 MB." } else { "Needs VISE." }), Tone::Dim, false),
+                    (Extra::FasterMp, ..) => action("FasterMP", "Download", String::new(), "Free roam with others in your own copy of the game, by the FasterMP project (GPL-3.0-or-later). It is not a part of RUM: this fetches it from fastermp.app, compares it with the file RUM knows, and puts it into the mods folder, off. Its crash reports are turned off. It brings itself up to date.", if doing { far } else { "20 MB, from fastermp.app. It stays off until you switch it on.".into() }, Tone::Dim, false),
+                    _ => {
+                        let size = match what { Extra::Vise => "21 MB.", Extra::Living => "340 MB.", Extra::Fixes => "2 MB.", _ => "0.4 MB." };
+                        let about = format!("{} It is not a part of RUM: this fetches the newest release from its page on GitHub, compares it with the sum GitHub has for it, and puts it into the folder vise, off. VISE comes with it if it is not there.", what.about());
+                        action(what.name(), "Download", String::new(), &about, if doing { far } else { format!("{} {size}", what.is()) }, Tone::Dim, false)
+                    }
+                }
+            }
+            Item::Updates => choice("Newer versions", "Looked for as the launcher opens, while VISE is on: Never, Tell me, or put in by itself (KZIOX REAL you download yourself). It asks GitHub, and libertycity.net if you have that mod.".into(), "Looked for as the launcher opens, while VISE is on.".into(), Tone::Dim, Some("ask")),
+            Item::Online => {
+                let on = self.online() == Some(true);
+                let effect = match (on, self.ini.get("mods") == "off") {
+                    (false, _) => "Off: the next start is your own story.",
+                    (_, true) => "Not loaded: Load mods is off (Mods).",
+                    _ => "The next start can join others: F8 in the game.",
+                };
+                toggle("Multiplayer", on, false, "FasterMP is loaded with the game, or not. Your saves are copied before each start with it (Saves).", effect)
+            }
+            Item::OnlineOut => action("Take FasterMP out", "Remove", String::new(), "Its files go to launcher-data\\removed-mods.", "Asks for a second click.".into(), Tone::Dim, false),
+            Item::OnlineTold(i) => {
+                let (label, value, effect) = [
+                    ("Keys in the game", "F8, F9, T", "F8 is the list of servers, F9 its console, T the chat."),
+                    ("Your story", "Copied first", "Your saves are copied before each start with multiplayer on (Saves)."),
+                    ("Who sees what", "Their servers", "A server you look at or join sees your internet address, and can change your game while you are on it."),
+                    ("How far it is", "Experimental", "Free roam, not the story, on servers run by its players. Not tried for long with RUM yet."),
+                ][usize::from(i).min(3)];
+                row(label.into(), Control::Info, value.into(), effect.into(), effect.into(), Tone::Dim, false)
+            }
+            Item::Page(what) => action(&format!("{}'s page", what.name()), "Open", String::new(), what.page(), format!("{}, in your browser.", what.page().trim_start_matches("https://")), Tone::Dim, false),
+            Item::Achieved(i) => match ACHIEVEMENTS.get(usize::from(i)) {
+                Some(one) => {
+                    let done = self.achieved[usize::from(i)];
+                    let value = match done {
+                        100 => "Unlocked".to_owned(),
+                        0 => String::new(),
+                        _ => format!("{done} %"),
+                    };
+                    let (label, about) = if one.hidden && done < 100 { ("Hidden", "A part of the story: shown once you have it.") } else { (one.name, one.about) };
+                    row(label.into(), Control::Info, value, about.into(), about.into(), if done == 100 { Tone::Now } else { Tone::Dim }, false)
+                }
+                None => {
+                    let done = self.achieved.iter().filter(|&&p| p == 100).count();
+                    row("Unlocked".into(), Control::Info, format!("{done} of {MANY}"), "Kept beside your saves, in achievements.txt.".into(), "Kept beside your saves, whichever save you play.".into(), Tone::Dim, false)
+                }
+            },
             Item::BackupNow => action("Copy the saves now", "Copy", String::new(), "Copies the saves now, into launcher-data\\save-backups (the last 10 copies are kept).", "The last 10 copies are kept.".into(), Tone::Dim, false),
             Item::BackupsFolder => {
-                action("The saves' copies", "Open", String::new(), "launcher-data\\save-backups: one folder a copy, named by the time it was made. To go back to one, close the game and copy its saves and storage into the data folder's 7952987A.", "Opens them in Explorer.".into(), Tone::Dim, false)
+                action("The saves' copies", "Open", String::new(), "launcher-data\\save-backups: one folder a copy, named by the time it was made. To go back to one, press Restore beside it.", "Opens them in Explorer.".into(), Tone::Dim, false)
+            }
+            Item::Library(i) => {
+                let Some((file, label, about)) = LIBRARIES.get(usize::from(i)) else { return gone() };
+                let needed = usize::from(i) == LIBRARIES.len() - 1;
+                let (value, fixed) = match self.libraries.get(usize::from(i)).copied().flatten() {
+                    None => ("Not there".to_owned(), needed),
+                    Some([0, 0, 0, 0]) => ("There".to_owned(), false),
+                    Some([a, b, c, _]) => (format!("{a}.{b}.{c}"), false),
+                };
+                row((*label).into(), Control::Info, value, format!("bin\\{file}"), (*about).into(), if fixed { Tone::Fixed } else { Tone::Dim }, fixed)
+            }
+            Item::SaveCopy(i) => {
+                let Some(copy) = self.copies.get(usize::from(i)) else { return gone() };
+                let saves = if copy.saves == 1 { "1 save".to_owned() } else { format!("{} saves", copy.saves) };
+                action(&more::when_text(copy.made), "Restore", String::new(), "Puts these saves in place of yours. What you have now is copied first, so you can come back to it. The game must be closed.", format!("{saves}, {:.0} MB. What you have now is copied first.", copy.bytes as f64 / 1e6), Tone::Dim, false)
             }
             Item::Run(i) => {
                 let Some(r) = self.runs.get(usize::from(i)) else { return gone() };
@@ -1433,7 +1801,10 @@ impl Launcher {
                     "Log",
                     more::duration_text(r.secs),
                     "A start from here: when, how long it ran, how it ended; Log opens its play.log, kept in launcher-data\\logs.",
-                    more::end_said(r.code, "").unwrap_or_else(|| "Ended normally.".into()),
+                    {
+                        let end = more::end_said(r.code, "").unwrap_or_else(|| "Ended normally.".into());
+                        self.ran.get(&r.log).and_then(|ran| ran.as_deref()).map_or(end.clone(), |ran| format!("{end} {ran}"))
+                    },
                     if r.code == 0 { Tone::Dim } else { Tone::Fixed },
                     r.code != 0,
                 )
@@ -1746,6 +2117,30 @@ mod tests {
     }
 
     /// The PS5 Pro on an 8 GB card: too much, lowered until it is not, Ray Reconstruction kept; and all of it back.
+    /// What a tile says before it is chosen is what comes of it, and the card's button ends with settings that fit.
+    #[test]
+    fn a_tile_tells_what_comes_of_it_and_the_card_is_set_up() {
+        let root = package("for-card");
+        let mut l = launcher(&root);
+        for (vram, series_s) in [(6_144, true), (8_151, true), (16_303, false)] {
+            l.pc = Some(more::Pc { card: "NVIDIA GeForce RTX 5060".into(), vram_mb: vram, ..Default::default() });
+            for i in crate::presets::TILES {
+                let told = crate::fit::fit_of(&l, i).unwrap();
+                l.apply_preset(i);
+                let is = crate::fit::fit(&l).unwrap();
+                assert_eq!((told.sum, told.budget, told.verdict), (is.sum, is.budget, is.verdict), "{} on {vram}", PRESETS[i].name);
+            }
+            for stream in [true, false] {
+                let done = crate::fit::for_card(&mut l, stream).unwrap();
+                assert!(done.starts_with("Set up for your RTX 5060: Series "), "{done}");
+                assert_eq!(l.series_s, series_s, "{vram}");
+                // (6 GB: lowered as far as it goes.)
+                assert!(vram < 8_000 || crate::fit::fit(&l).unwrap().verdict != crate::fit::Verdict::Over, "{vram} {stream}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn the_ps5_pro_is_made_to_fit_and_put_back() {
         use crate::fit::{Verdict, fit, make_it_fit, undo};
@@ -1934,7 +2329,7 @@ mod tests {
         l.look_at_library();
         let button = |l: &Launcher| l.next_step().map(|step| (step.button, step.item));
         assert_eq!(button(&l), Some(("Choose", Item::Program)));
-        assert_eq!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
+        assert_eq!(l.page_groups("SETUP")[0].1, [Item::Program, Item::Runtime]);
         l.test_pick = Some(game.join(crate::launcher::PROGRAM));
         l.activate(Item::Program);
         assert_eq!(button(&l), Some(("Download", Item::Runtime)));
@@ -1952,7 +2347,7 @@ mod tests {
         l.job_ended(Job::Get, 0);
         assert!(l.next_step().is_none() && l.ready().is_ok() && l.trouble.is_none(), "{:?}", l.ready());
         assert!(l.spawned.iter().any(|s| s.contains("pc-program")), "{:?}", l.spawned);
-        assert_ne!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
+        assert_ne!(l.page_groups("SETUP")[0].1, [Item::Program, Item::Runtime]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

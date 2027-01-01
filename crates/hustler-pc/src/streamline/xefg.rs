@@ -247,6 +247,11 @@ fn folder(program: &Path) -> std::path::PathBuf {
     std::env::var_os("LARP_XESS_PATH").filter(|v| !v.is_empty()).map_or_else(|| program.join("xess"), Into::into)
 }
 
+/// Whether Intel's files are there.
+pub(super) fn files(program: &Path) -> bool {
+    [GENERATION, LATENCY].iter().all(|file| folder(program).join(file).is_file())
+}
+
 // (Each function's type is its field's.)
 #[allow(clippy::missing_transmute_annotations)]
 fn load(program: &Path) -> Result<Library, String> {

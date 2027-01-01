@@ -24,13 +24,26 @@ Each stands on the one below it.
 
 | In RUM | From | By |
 |---|---|---|
-| 71 programs written anew for the card (`shaders/native`), and how they are let in (`render/native.rs`) | [Tequila](https://github.com/recompdev/tequila) 0.8.0, `shaders/native` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| The light of the lamps on the picture, written anew (`shaders/native/48e74d16cbfa45e3.pixel.hlsl`) | [Tequila](https://github.com/recompdev/tequila) 1.0.0, in the form of [Mandy](https://git.gtahub.pk/Mandy/Mandy) b6400f46 (GPL-3.0) | **recompdev** and Tequila's contributors; **Mandy**'s |
+| The switch for key threads one step up (`system/threads.rs`) | [Darner](https://git.gtahub.pk/TrustNo1/Darner) 701f55a3 (GPL-3.0-or-later) | Baphomet, **TrustNo1** |
+| 176 programs written anew for the card (`shaders/native`), how they are let in (`render/native.rs`), and that one mesh program does for all that are the same (`render/pack.rs`) | [Tequila](https://github.com/recompdev/tequila) 1.1.0, `shaders/native` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
 | How the F9 panels and the F10 menu are laid out and what F9 says (`panels/figures.rs`, `panels/menu.rs`). The code and the look are ours | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued), `larp-overlay` (GPL-3.0-or-later), and [Tequila](https://github.com/recompdev/tequila) 0.8.0 (GPL-3.0-or-later) | **ClemEsBot1** and **recompdev**, and the contributors of both |
 | Textures move out of a heap only when the others have room for them, and a full card keeps one empty heap (`render/files_card.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 738fa445 and `finds_room` (GPL-3.0-or-later) | **TrustNo1** and Darner's contributors |
 | Heaps for textures made without memory and outside the lock (`render/files_card.rs`), memory given back on a thread of its own (`render/away.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 529881de and e2781bed (GPL-3.0-or-later) | **trustno1-coder**; found and measured by **Baphomet**'s agent |
 | A draw that waits for a pipeline has its neighbours made too (`render/ahead.rs`, `render/programs.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 8f43f8d4 (GPL-3.0-or-later) | **trustno1-coder** |
 | What Windows put away unseen comes back (`render/strayed.rs`, `Card::strayed`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) dadeba34 (GPL-3.0-or-later) | **TrustNo1** |
 | More room for script objects (`engine/object_room.rs`), short waits for textures written again and again (`render/views.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) bc59b57d and edfb76ca (GPL-3.0-or-later), by way of [Tequila](https://github.com/recompdev/tequila) 68c3becd and 27b9f87b | **TrustNo1** |
+| The dots that thin leaves, hair and shadows out run on for 64 pictures (`render/long_noise.rs`) | LarpSandwich Native (GPL-3.0-or-later), by way of [Tequila](https://github.com/recompdev/tequila) f3261883 | LarpSandwich Native's contributors and **recompdev** |
+| Cars, people and things at the edge of the ray-traced reflections stay in them (`engine/steady_reflections.rs`) | [Tequila](https://github.com/recompdev/tequila) bb9ef7a5, 8c5f2b34 and 69ede667 (GPL-3.0-or-later) | **Marc Mas** and **dd-drs** |
+| Light around the pointer in the launcher's cards and along their edges (`launcher/src/theme.rs`). The idea; the code is ours | [Tequila](https://github.com/recompdev/tequila) 1.1.0, `launcher/src/tequila-ui.css` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| All builds of ray structures on the graphics queue work in one buffer (`render/rays.rs`, `render/handed.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 4cc5eefa and ec2e9cd3 (GPL-3.0-or-later) | **Avngr001**, **TrustNo1** and Darner's contributors |
+| How the achievement notice moves: it drops in, a card opens out of it, a light runs over it, it goes up again (`panels/notice.rs`). The drawing is ours | [Tequila](https://github.com/recompdev/tequila) 1.1.0, `overlay/trophy.rs` (GPL-3.0-or-later) | **recompdev** and Tequila's contributors |
+| The launcher's Multiplayer page, and what the System page lists. The idea; the code is ours | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) (GPL-3.0-or-later) | **ClemEsBot1** and its contributors |
+| Multiplayer itself. Not in RUM's download: the launcher fetches it from its makers when the player asks | [FasterMP](https://fastermp.app) (GPL-3.0-or-later) | the **FasterMP** project |
+| The host for bigger mods. Not in RUM's download: the launcher fetches it from its maker when the player asks | [VISE](https://github.com/letilav0/VISE) (MIT) | **letilav0** and its contributors |
+| A life and business sim, a mod for VISE. Not in RUM's download: the launcher fetches it from its maker when the player asks | [Vice Living](https://github.com/pictoe/vice-living) (no licence stated) | **pictoe** |
+| Small gameplay additions, a mod for VISE. Not in RUM's download: the launcher fetches it from its maker when the player asks | [Vice Fixes](https://github.com/ttolerantss/ViceFixes) (MIT) | **ttolerantss** |
+| Map and comfort additions, a mod for VISE. Not in RUM's download: the launcher fetches it from its maker when the player asks | [leaveret's QoL](https://github.com/leaveret/leaverets-qol) (MIT) | **leaveret** |
 | Places scripts name stay named (`engine/steady_areas.rs`) | [Tequila](https://github.com/recompdev/tequila) pull request 241 (GPL-3.0-or-later) | **mayathaim-hue** |
 | A list of what is often drawn with comes along, so that a first visit does not wait for the disk (`render/ahead.rs`, `render/often.bin`). The code and the names are ours | The idea: LarpSandwich Native; the way: Water, and [Tequila](https://github.com/recompdev/tequila) dd0e5cd4 and e2d82e77 (GPL-3.0-or-later) | **MochaMishu**, **WaterFB** |
 | Room for more jobs (`engine/spare_jobs.rs`), a bound for the screen's particles (`render/parts.rs`) | Mandy (git.gtahub.pk/Mandy/Mandy) 1f0ebf53 and 7398b545 (GPL-3.0-or-later) | **OreoFR** |
@@ -53,6 +66,7 @@ Each stands on the one below it.
 | Holes in heaps that count as room only for a while; a script's picture is released to the end (`render/files.rs`, `engine/textures.rs`) | [Vodka Continued](https://git.gtahub.pk/ClemEsBot1/vodka-continued) 854f9354 and 2eb0fbc9, the second after smasimar's 37b2b2ae (GPL-3.0-or-later) | **Sinkleberg**; **Ibn_razzi**, **smasimar** |
 | Where the engine counts its ten kinds of streamed things (`system/streamed.rs`) | [Darner](https://git.gtahub.st/TrustNo1/Darner) 64dfaa6a and 6d57e379 (GPL-3.0-or-later) | **TrustNo1** |
 | Room for the engine before its watch over a too small pool stops the game (`system/cap.rs`, `system/streamed.rs`) | [Yotikz](https://github.com/Kosko4578/yotikz) f6885cfe, v4.5.2 (GPL-3.0-or-later) | **Kosko4578** |
+| A part of the launcher's Spanish, Brazilian Portuguese, French and German (`launcher/lang`), from the F10 menu's `locales` | Fidelity | **808squigg** and Fidelity's translators |
 | The F9 panel's place and size come with its picture (`render/screen.rs`, `shaders/screen.hlsl`) | Fidelity f3bd86bb | **808squigg** |
 | Large targets stay on the card longest, as Windows ranks them (`render/card.rs`) | [larp-more-better-6gb](https://git.gtahub.pk/IffyChan/larp-more-better-6gb) b8eae88d and 61595ca4 (GPL-3.0-or-later), after [Darner](https://git.gtahub.st/TrustNo1/Darner) pull request 1180 | **IffyChan**; **Baphomet** |
 | The F9 graph stands still with frame generation; sharpening by AMD's RCAS | Fidelity bb745857 and accd9dc4 | **808squigg**; RCAS by **AMD** (FidelityFX Super Resolution 1, MIT) |
@@ -109,6 +123,15 @@ EmanuelErnesto, plt-ops, Feroz, Phantom, moistman7, clank, reium, dabiin, pawl, 
 **Everybody Fidelity took from**, feature by feature (some 60 more people and projects): the table under [Credits in the README](README.md#credits). It is
 Fidelity's own and stays as it was.
 
+## Testers and videos
+
+They played RUM and showed how it runs:
+
+| Who | On what | What it brought |
+| --- | --- | --- |
+| [Bench-ティ](https://www.youtube.com/channel/UC2Gq3-_mOYOTpMDQ4ZXfipA) (YouTube) | RTX 3070 8 GB, RUM v0.0.6 | [Their video](https://youtu.be/mxcb7x_q6tA) showed that frame generation with Intel XeSS does not start, a broken picture at 1440p, a crash early on, and uneven frames |
+| [ZeninsTwin](https://www.youtube.com/channel/UC3xf75513Clp3CazH8Go6uQ) (YouTube) | RTX 5060 8 GB, RUM v0.0.1 | [A benchmark](https://youtu.be/V3sDQ0_dmoA) at 1080p with ray tracing and frame generation |
+
 ## Libraries and faces
 
 | | |
@@ -121,6 +144,8 @@ Fidelity's own and stays as it was.
 | Plus Jakarta Sans, the launcher's small face | Tokotype and contributors, SIL Open Font License 1.1 |
 
 ## Plays with it, not part of it
+
+[KZIOX REAL](https://libertycity.net/files/file252065.html) by **Kziox**, a mod for VISE. The player downloads it from its page. It is neither in this repository nor in its releases.
 
 [Kerosene](https://github.com/ACDevkit/Kerosene) by **ACDevkit** and contributors (MIT) can be put into `mods`. It is neither in this repository nor in its releases.
 Its people are in [its own credits](https://github.com/ACDevkit/Kerosene/blob/HEAD/docs/CREDITS.md).

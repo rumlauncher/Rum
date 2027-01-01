@@ -1,20 +1,17 @@
 //! The recorder's part of [`super::super::rays`]: structures are built, brought up to date, made smaller, and bound.
 use super::super::rays::{self, ALLOW_COMPACTION, ALLOW_UPDATE, Built, Geometry, Inputs, NOWHERE, PACKED_HEAD, Program as Step, SMALL_HEAD, TOP, Word};
-use super::super::{records, rr};
+use super::super::{handed, records, rr};
 use super::*;
 
-/// Room for builds to work in, at first. A build that needs more gets it.
-const BENCH: u64 = 32 << 20;
 /// Threads of a group of our programs, and what one thread of the unpacking of triangles does.
 const THREADS: u32 = 64;
 const TRIANGLES_A_THREAD: u32 = 2;
 
 /// Memory of the card's for what lies between the engine's data and a structure: unpacked triangles and corners, the builder's own notes, and
-/// the sizes structures can be made smaller to. What one build wrote there is of no use to the next.
+/// the sizes structures can be made smaller to. What one build wrote there is of no use to the next, so recorders for the graphics queue share one: their
+/// lists run one after the other, and each batch waits for all before it ([`Recorder::finish`]). One for a compute queue has its own.
 pub(super) struct Bench {
-    buffer: ID3D12Resource,
-    va: u64,
-    bytes: u64,
+    of: rays::Bench,
     used: u64,
 }
 
@@ -264,13 +261,18 @@ impl Recorder {
         space.va(address)
     }
 
+    #[cfg(test)]
+    pub(super) fn bench_at(&self) -> Option<u64> {
+        self.bench.as_ref().map(|b| b.of.va)
+    }
+
     /// Room on the bench, which was seen to have it.
     fn bench(&mut self, bytes: u64) -> u64 {
         let b = self.bench.as_mut().expect("a bench");
         let at = b.used;
         b.used = (at + bytes).next_multiple_of(256);
-        debug_assert!(b.used <= b.bytes);
-        b.va + at
+        debug_assert!(b.used <= b.of.bytes);
+        b.of.va + at
     }
 
     /// Has something unpacked for a build: where on the bench it comes out, `bytes` of it. Several geometries in a row are often of the same corners: what the
@@ -451,20 +453,16 @@ impl Recorder {
     /// Sees to it that the bench has room for a build. (What is built there twice is built one after the other, and one of instances is not built beside
     /// what they are.)
     unsafe fn make_room(&mut self, batch: &mut Batch, bytes: u64, job: &Job) -> Result<(), String> {
-        let full = self.bench.as_ref().is_none_or(|b| b.used + bytes > b.bytes);
+        let full = self.bench.as_ref().is_none_or(|b| b.used + bytes > b.of.bytes);
         if full || batch.builds.iter().any(|b| b.to == job.to || b.of.kind != job.of.kind) {
             // SAFETY: the caller's.
             unsafe { self.finish(batch) };
         }
-        if self.bench.as_ref().is_none_or(|b| bytes > b.bytes) {
+        if self.bench.as_ref().is_none_or(|b| bytes > b.of.bytes) {
             let r = self.shared();
-            let bytes = bytes.next_power_of_two().max(BENCH);
-            let buffer = rays::own_buffer(&r.device, bytes)?;
-            // SAFETY: a plain query.
-            let va = unsafe { buffer.GetGPUVirtualAddress() };
-            if let Some(old) = self.bench.replace(Bench { buffer, va, bytes, used: 0 }) {
-                r.rays.no_longer(old.buffer);
-            }
+            let own = self.bench.as_ref().map(|b| b.of.clone());
+            let of = if self.compute_queue { r.rays.larger_bench(own, bytes, vec![handed::of(self.number)]) } else { r.rays.bench(bytes, self.number) }?;
+            self.bench = Some(Bench { of, used: 0 });
         }
         Ok(())
     }
@@ -555,7 +553,7 @@ impl Recorder {
                     r.why("a structure's smaller size has nowhere to go");
                     continue;
                 };
-                list.CopyBufferRegion(buffer, to, &bench.buffer, at - bench.va, 8);
+                list.CopyBufferRegion(buffer, to, &bench.of.buffer, at - bench.of.va, 8);
                 copied = true;
             }
             if copied {

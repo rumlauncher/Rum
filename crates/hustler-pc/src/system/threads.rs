@@ -2,8 +2,9 @@
 //!
 //! The engine lays its threads out for the console: each on one of fourteen processors, some of them far above the rest. Windows knows better
 //! where they run on a PC, so its wishes for places are not passed on. What its arithmetic counts on is kept: numbers next to nothing are nothing.
+use std::collections::HashSet;
 use std::ffi::c_void;
-use std::sync::OnceLock;
+use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use windows_sys::Win32::Foundation::HANDLE;
 use windows_sys::Win32::Media::timeBeginPeriod;
@@ -93,9 +94,46 @@ unsafe extern "system" fn create(
         let thread = CreateThread(security, stack, Some(begins), at.cast(), flags, number);
         if thread.is_null() {
             drop(Box::from_raw(at));
+        } else if keys_up() {
+            let which = GetThreadId(thread);
+            if is_key(super::base(), routine.map_or(0, |r| r as usize), own as usize) {
+                keys().insert(which);
+                SetThreadPriority(thread, THREAD_PRIORITY_ABOVE_NORMAL);
+                tracing::info!("threads: a key one ({which}) stands one step up (LARP_KEY_THREADS_UP=1)");
+            } else {
+                // (A number that was another thread's before is no longer that one's.)
+                keys().remove(&which);
+            }
         }
         thread
     }
+}
+
+/// With `LARP_KEY_THREADS_UP=1`: the threads that draw, record and turn the world stand one step above normal at least, so that another program that is
+/// busy for a moment does not keep a frame waiting. Not by itself: not measured yet. (From Darner 701f55a3, GPL-3.0-or-later.)
+fn keys_up() -> bool {
+    static UP: LazyLock<bool> = LazyLock::new(|| std::env::var("LARP_KEY_THREADS_UP").is_ok_and(|v| v.trim() == "1"));
+    *UP
+}
+
+/// The key threads' numbers.
+fn keys() -> MutexGuard<'static, HashSet<u32>> {
+    static KEYS: LazyLock<Mutex<HashSet<u32>>> = LazyLock::new(Mutex::default);
+    KEYS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Whether a thread that begins at `routine` with `own` is one of them: the engine begins all of its threads at one place, with a block whose first word
+/// is what the thread is for.
+///
+/// # Safety
+/// `base`: the program of this build, or 0; `own`: what it gives the thread.
+unsafe fn is_key(base: usize, routine: usize, own: usize) -> bool {
+    const BEGINS: usize = 0x221_5EA0;
+    const DRAWS: usize = 0x23C_EFB0;
+    const RECORDS: usize = 0x43C_4140;
+    const UPDATES: usize = 0x259_2C40;
+    // SAFETY: by contract; what begins there reads the same word.
+    base != 0 && routine == base + BEGINS && own != 0 && [DRAWS, RECORDS, UPDATES].contains(&unsafe { (own as *const usize).read_unaligned() }.wrapping_sub(base))
 }
 
 /// How high a thread may stand where there are few processors: the engine's many threads far above the rest would leave the driver's none.
@@ -123,7 +161,10 @@ extern "system" fn priority(thread: HANDLE, wish: i32) -> i32 {
     static PROCESSORS: OnceLock<usize> = OnceLock::new();
     let processors = *PROCESSORS.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
     // SAFETY: the engine's thread.
-    unsafe { SetThreadPriority(thread, at_most(wish, processors)) }
+    unsafe {
+        let key = keys_up() && keys().contains(&GetThreadId(thread));
+        SetThreadPriority(thread, at_most(if key { wish.max(THREAD_PRIORITY_ABOVE_NORMAL) } else { wish }, processors))
+    }
 }
 
 /// (Windows lifts a thread that was just woken a little. The console's games do without.)
@@ -165,6 +206,20 @@ mod tests {
             assert!(GetExitCodeThread(thread, &mut code) != 0 && code == 41);
         }
         assert_eq!((seen, control()), (0x8040, 0));
+    }
+
+    #[test]
+    fn the_key_threads_are_known_by_what_they_are_for() {
+        const BASE: usize = 0x1_4000_0000;
+        let is = |begins: usize, what: usize| {
+            let own = [BASE + what, 0];
+            // SAFETY: a block of the test's.
+            unsafe { is_key(BASE, BASE + begins, own.as_ptr() as usize) }
+        };
+        assert!([0x23C_EFB0, 0x43C_4140, 0x259_2C40].iter().all(|&what| is(0x221_5EA0, what)));
+        assert!(!is(0x221_5EA0, 0x221_C1F0) && !is(0x1234, 0x23C_EFB0));
+        // SAFETY: neither is read.
+        assert!(unsafe { !is_key(BASE, BASE + 0x221_5EA0, 0) && !is_key(0, 0x221_5EA0, 0) });
     }
 
     #[test]

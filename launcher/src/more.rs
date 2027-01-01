@@ -642,6 +642,84 @@ pub fn back_up_saves(data: &Path, backups: &Path, keep: usize) -> std::io::Resul
     Ok(n)
 }
 
+/// A copy of the saves: when it was made, how many of the game's saves are in it, and how large it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SaveCopy {
+    pub made: u64,
+    pub saves: usize,
+    pub bytes: u64,
+}
+
+/// The copies in `backups`, the newest first.
+pub fn save_copies(backups: &Path) -> Vec<SaveCopy> {
+    fn count(dir: &Path, of: &mut SaveCopy) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            if e.path().is_dir() {
+                // (One of the game's saves is a folder of this name.)
+                of.saves += usize::from(e.file_name().to_string_lossy().starts_with("SARC"));
+                count(&e.path(), of);
+            } else {
+                of.bytes += e.metadata().map_or(0, |m| m.len());
+            }
+        }
+    }
+    let made = std::fs::read_dir(backups).into_iter().flatten().flatten().filter_map(|e| e.file_name().to_str()?.parse::<u64>().ok());
+    let mut all: Vec<SaveCopy> = made.map(|made| SaveCopy { made, saves: 0, bytes: 0 }).filter(|c| backups.join(c.made.to_string()).join("saves").is_dir()).collect();
+    all.sort_by_key(|c| std::cmp::Reverse(c.made));
+    all.iter_mut().for_each(|c| count(&backups.join(c.made.to_string()), c));
+    all
+}
+
+/// Puts a copy's saves (and storage) back into `data`. What is there now is copied first, like any other copy; all of it comes back or nothing.
+pub fn restore_saves(made: u64, data: &Path, backups: &Path, keep: usize) -> std::io::Result<()> {
+    let from = backups.join(made.to_string());
+    let names: Vec<&str> = ["saves", "storage"].into_iter().filter(|name| from.join(name).is_dir()).collect();
+    if !names.contains(&"saves") {
+        return Err(std::io::Error::other("there are no saves in that copy"));
+    }
+    let of = |name: &str, end: &str| data.join(format!("{name}.{end}"));
+    // (Beside them first: the oldest copy goes when another is made, and that may be this one.)
+    for name in &names {
+        for end in ["coming", "leaving"] {
+            if of(name, end).is_dir() {
+                // (`leaving` is all there is if the PC stopped in between.)
+                if end == "leaving" && !data.join(name).exists() {
+                    std::fs::rename(of(name, end), data.join(name))?;
+                } else {
+                    std::fs::remove_dir_all(of(name, end))?;
+                }
+            }
+        }
+        copy_dir(&from.join(name), &of(name, "coming"))?;
+    }
+    if data.join("saves").is_dir() {
+        // (Two copies of one second would be one.)
+        while backups.join(now_secs().to_string()).exists() {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        back_up_saves(data, backups, keep)?;
+    }
+    let mut done: Vec<&str> = Vec::new();
+    for name in &names {
+        let there = data.join(name).exists();
+        let went = if there { std::fs::rename(data.join(name), of(name, "leaving")) } else { Ok(()) };
+        if let Err(e) = went.and_then(|()| std::fs::rename(of(name, "coming"), data.join(name))) {
+            for name in done.into_iter().chain([*name]) {
+                if of(name, "leaving").is_dir() {
+                    let _ = std::fs::remove_dir_all(data.join(name));
+                    let _ = std::fs::rename(of(name, "leaving"), data.join(name));
+                }
+            }
+            return Err(e);
+        }
+        done.push(name);
+    }
+    for name in &names {
+        let _ = std::fs::remove_dir_all(of(name, "leaving"));
+    }
+    Ok(())
+}
+
 /// What the game keeps of the player's in `from` is in `to` as well, if there is nothing yet; all of it or nothing. Files
 /// copied.
 pub fn copy_data(from: &Path, to: &Path) -> std::io::Result<u64> {
@@ -856,9 +934,9 @@ pub fn end_said(code: u32, log: &str) -> Option<String> {
         0x887A_0005 | 0x887A_0006 | 0x887A_0007 | 0x887A_0020 => card().into(),
         3 if lost => card().into(),
         3 => "The game gave up: the log's last lines say at what.".into(),
-        0xC000_0135 | 0xC000_007B => "Windows could not load a file of the program: is Microsoft's Visual C++ runtime there (THIS PC)?".into(),
+        0xC000_0135 | 0xC000_007B => "Windows could not load a file of the program: is Microsoft's Visual C++ runtime there (System)?".into(),
         0xC000_001D => "The processor does not have what this version was made for: take the one for AVX2.".into(),
-        0xC000_012D | 0xC000_0017 => "Windows had no memory left to give: let it manage the page file (PLAY, Memory and page file).".into(),
+        0xC000_012D | 0xC000_0017 => "Windows had no memory left to give: let it manage the page file (System, Memory and page file).".into(),
         // (Where the game looks a picture up that the file has.)
         0x8000_0003 if log.contains("3e42541") => format!("The copy of the game is not a whole one: {} is missing.", crate::launcher::OFTEN_MISSING),
         0xC000_0005 | 0xC000_0374 | 0xC000_0409 | 0x8000_0003 => "The game crashed: crashes.log in the data folder and the log say where.".into(),
@@ -884,6 +962,39 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn a_copy_of_the_saves_comes_back_and_what_was_there_is_kept() {
+        let dir = std::env::temp_dir().join(format!("rum-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (data, copies) = (dir.join("data"), dir.join("copies"));
+        let put = |root: &Path, text: &str| {
+            for at in ["saves/u/SARC0000~a", "storage/s"] {
+                std::fs::create_dir_all(root.join(at)).unwrap();
+                std::fs::write(root.join(at).join("file"), text).unwrap();
+            }
+        };
+        let says = |root: &Path| ["saves/u/SARC0000~a/file", "storage/s/file"].map(|at| std::fs::read_to_string(root.join(at)).unwrap_or_default());
+        put(&data, "now");
+        put(&copies.join("100"), "old");
+        put(&copies.join("200"), "newer");
+        std::fs::create_dir_all(copies.join("the player's own")).unwrap();
+        assert_eq!(save_copies(&copies), [SaveCopy { made: 200, saves: 1, bytes: 10 }, SaveCopy { made: 100, saves: 1, bytes: 6 }]);
+        // (Only two are kept: the oldest, which comes back, is the one that goes.)
+        restore_saves(100, &data, &copies, 2).unwrap();
+        assert_eq!(says(&data), ["old", "old"]);
+        let all = save_copies(&copies);
+        assert_eq!((all.len(), all[1].made, says(&copies.join(all[0].made.to_string()))), (2, 200, ["now".to_owned(), "now".to_owned()]));
+        assert_eq!(std::fs::read_dir(&data).unwrap().count(), 2);
+        // Nothing of the kind: all stays.
+        assert!(restore_saves(7, &data, &copies, 2).is_err());
+        assert_eq!(says(&data), ["old", "old"]);
+        // Stopped half way before: what was leaving is all there is, and is kept.
+        std::fs::rename(data.join("saves"), data.join("saves.leaving")).unwrap();
+        restore_saves(200, &data, &copies, 9).unwrap();
+        assert_eq!((says(&data)[0].as_str(), says(&copies.join(save_copies(&copies)[0].made.to_string()))[0].as_str()), ("newer", "old"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

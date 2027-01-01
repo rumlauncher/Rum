@@ -39,6 +39,7 @@ mod speed_textures;
 pub(crate) mod sound_slots;
 mod stage;
 mod steady_areas;
+mod steady_reflections;
 mod tables;
 mod textures;
 mod tree_keys;
@@ -145,6 +146,7 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         or_without(speed_textures::install(base));
         or_without(object_room::install(base));
         or_without(steady_areas::install(base));
+        or_without(steady_reflections::install(base));
         or_without(script_rate::install(base));
         or_without(spare_jobs::install(base));
         sound_slots::install(base)?;
