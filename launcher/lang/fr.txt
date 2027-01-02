@@ -1690,7 +1690,6 @@ Programs made for your card. Made ahead of time, the game stutters less when it 
 Newer versions of RUM and of your mods. Nothing is changed without you.	Nouvelles versions de RUM et de vos mods. Rien ne change sans vous.
 Free, open source and unofficial. Where to get help, and whose work RUM stands on.	Gratuit, open source et non officiel. Où trouver de l'aide et sur quel travail RUM repose.
 Press Play. The first time there are three short steps before it.	Appuyez sur Jouer. La première fois, il y a trois courtes étapes avant.
-MFG Unlocker (RTX 20 and 30)	MFG Unlocker (RTX 20 et 30)
 If the game does not start with it, switch it off.	Si le jeu ne démarre pas avec, désactivez-le.
 NVIDIA's frame generation on an RTX 20 or 30. 7 MB. Not tested by us.	La génération d'images de NVIDIA sur une RTX 20 ou 30. 7 Mo. Non testé par nous.
 RUM and your mods	RUM et vos mods
@@ -1712,3 +1711,9 @@ MFG Unlocker (RTX 40)	MFG Unlocker (RTX 40)
 Bounced light and its reflections.	La lumière réfléchie et ses reflets.
 Higher looks close to Ultra for much less work.	Plus haut est proche d'Ultra pour bien moins de travail.
 Made for your card.	Fait pour votre carte.
+Your {0} is not enough for PS5 Pro.	Votre {0} ne suffit pas pour PS5 Pro.
+Expect low fps, stutter, soft textures or a crash.	Attendez-vous à peu de fps, des saccades, des textures floues ou un plantage.
+Series S suits it better.	Series S lui convient mieux.
+Series X suits it better.	Series X lui convient mieux.
+For RTX 20 and 30 cards	Pour les cartes RTX 20 et 30
+NVIDIA frame generation (MFG Unlocker)	Génération d'images NVIDIA (MFG Unlocker)

@@ -17,8 +17,9 @@ The game itself is that of v0.1.0: same picture, same speed. New are the launche
 * **Easier to find:** people and traffic are under Game, taking over what you have in Fidelity is under Saves, the add-ons you own are higher up under Game, and the whole HUD on an ultrawide screen says so in its name.
 * **The F10 menu has the same pages in the same order**, with larger names. Restart, save and close game are on its last page, Game.
 * **Our pages are a row of small marks** beside Play, and are listed with what each is for under System, About.
-* **MFG Unlocker for RTX 20 and 30 cards** (dashdogy, MIT), under Settings, Frames: these cards can have NVIDIA's frame generation in place of Intel's 2x. The launcher fetches it from its maker's page when you ask,
-  compares it with the sum GitHub has for it, and can switch it off again. **We have no such card and have not tried it in the game**: tell us how it does.
+* **NVIDIA frame generation for older cards (RTX 20 and 30)**, by MFG Unlocker (dashdogy, MIT): these cards can have it in place of Intel's 2x. With such a card it is the first thing on Settings, Frames. The launcher fetches it from its
+  maker's page when you ask, compares it with the sum GitHub has for it, and can switch it off again. **We have no such card and have not tried it in the game**: tell us how it does. RUM itself needs Resizable BAR, which NVIDIA does not officially offer on RTX 20, so there the game may not start at all.
+* **PS5 Pro says when a card is not enough for it**, and what to expect then: low fps, stutter, soft textures or a crash.
 
 ## RUM v0.1.0 - January 2, 2027
 

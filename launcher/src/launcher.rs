@@ -2045,7 +2045,10 @@ impl Launcher {
         let console = if self.series_s { 'S' } else { 'X' };
         match written {
             // (A console itself: its name says it.)
-            None if i == presets::PRO => self.set_note(format!("{} is set.", p.name), Tone::Now),
+            None if i == presets::PRO => match crate::fit::too_much_pro(self) {
+                Some(why) => self.set_note(why, Tone::Fixed),
+                None => self.set_note(format!("{} is set.", p.name), Tone::Now),
+            },
             None => self.set_note(format!("{} is set. Play starts the game as a Series {console}.", p.name), Tone::Now),
             Some(e) => self.set_note(format!("{}: the options are set; the game's settings are not ({e}).", p.name), Tone::Fixed),
         }

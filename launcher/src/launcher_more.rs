@@ -797,13 +797,8 @@ impl Launcher {
                     None if self.pc.as_ref().is_some_and(|pc| game::needs_intels_frames(&pc.card)) => vec![Item::Get(Extra::Unlocker)],
                     None => Vec::new(),
                 };
-                let own = || own().map(|(title, mut items)| {
-                    if title == "Frame generation" {
-                        items.extend(its.iter().copied());
-                    }
-                    (title, items)
-                });
-                own().collect()
+                // (First: on those cards it is what this page is opened for.)
+                std::iter::once(("For RTX 20 and 30 cards", its)).filter(|g| !g.1.is_empty()).chain(own()).collect()
             }
             "ADVANCED" => {
                 let set = self.switch_rows.iter().take_while(|r| self.env_now.iter().any(|(name, _)| name == r.name)).count();
@@ -1790,7 +1785,7 @@ impl Launcher {
                     (Extra::Unlocker, ..) => {
                         let has = extras::unlocker(&self.paths.bin).is_some();
                         let about = format!("{} It is not a part of RUM: this fetches the newest release from its page on GitHub, compares it with the sum GitHub has for it, and puts its one file beside the game (bin\\winmm.dll). We have no RTX 20 or 30 and could not try it. If the game does not start with it, switch it off here.", what.about());
-                        action(if has { "MFG Unlocker, newest version" } else { what.name() }, if has { "Update" } else { "Download" }, String::new(), &about, if doing { far } else if has { "From its maker's page. The old one is kept in launcher-data\\removed-mods.".into() } else { format!("{} 7 MB. Not tested by us.", what.is()) }, Tone::Dim, false)
+                        action(if has { "MFG Unlocker, newest version" } else { "NVIDIA frame generation (MFG Unlocker)" }, if has { "Update" } else { "Download" }, String::new(), &about, if doing { far } else if has { "From its maker's page. The old one is kept in launcher-data\\removed-mods.".into() } else { format!("{} 7 MB. Not tested by us.", what.is()) }, Tone::Dim, false)
                     }
                     (Extra::FasterMp, ..) => action("FasterMP", "Download", String::new(), "Free roam with others in your own copy of the game, by the FasterMP project (GPL-3.0-or-later). It is not a part of RUM: this fetches it from fastermp.app, compares it with the file RUM knows, and puts it into the mods folder, off. Its crash reports are turned off. It brings itself up to date.", if doing { far } else { "20 MB, from fastermp.app. It stays off until you switch it on.".into() }, Tone::Dim, false),
                     _ => {
@@ -1823,7 +1818,7 @@ impl Launcher {
             Item::Source => action("Source code", "Open", String::new(), "https://github.com/rumlauncher/Rum", "All of it, under the GPL-3.0-or-later. Written with the help of AI.".into(), Tone::Dim, false),
             Item::Unlocker => {
                 let on = extras::unlocker(&self.paths.bin) == Some(true);
-                toggle("MFG Unlocker (RTX 20 and 30)", on, on, "NVIDIA's frame generation on an RTX 20 or 30, by dashdogy (MIT). Off, its file has .off behind its name, and the card gets Intel's 2x again.", "If the game does not start with it, switch it off.".into())
+                toggle("NVIDIA frame generation (MFG Unlocker)", on, on, "NVIDIA's frame generation on an RTX 20 or 30, by dashdogy (MIT). Off, its file has .off behind its name, and the card gets Intel's 2x again.", "If the game does not start with it, switch it off.".into())
             }
             Item::OnlineOut => action("Take FasterMP out", "Remove", String::new(), "Its files go to launcher-data\\removed-mods.", "Asks for a second click.".into(), Tone::Dim, false),
             Item::OnlineTold(i) => {
@@ -2280,6 +2275,34 @@ mod tests {
             l.choose(Item::Console, at);
             assert_eq!(l.at(Item::Console), Some(at), "{name}");
             assert!(l.preset_in_use(PRESETS.iter().position(|p| p.name == name).unwrap()), "{name}: {}", note(&l));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// The PS5 Pro on too small a card, or on none of NVIDIA's: PLAY says what to expect; on a 24 GB RTX it does not.
+    #[test]
+    fn the_ps5_pro_warns_a_card_that_is_not_enough() {
+        let root = package("pro-warns");
+        let mut l = launcher(&root);
+        for (card, vram_mb, says) in [("NVIDIA GeForce RTX 5060", 8_151, Some("Series S suits")), ("AMD Radeon RX 7900 XTX", 24_560, Some("not enough")), ("NVIDIA GeForce RTX 4090", 24_564, None)] {
+            l.pc = Some(more::Pc { card: card.into(), vram_mb, ..Default::default() });
+            l.choose(Item::Console, 2);
+            let told = crate::fit::too_much_pro(&l);
+            assert!(match says { Some(part) => told.as_ref().is_some_and(|t| t.contains(part)), None => told.is_none() }, "{card}: {told:?}");
+            l.choose(Item::Console, 0);
+            assert_eq!(crate::fit::too_much_pro(&l), None, "{card}");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An RTX 20 or 30 has NVIDIA's frame generation first on FRAMES; a card that does not need it, nowhere.
+    #[test]
+    fn older_cards_have_frame_generation_first() {
+        let root = package("older-frames");
+        let mut l = launcher(&root);
+        for (card, first) in [("NVIDIA GeForce RTX 3060", true), ("NVIDIA GeForce RTX 2070 SUPER", true), ("NVIDIA GeForce RTX 5060", false)] {
+            l.pc = Some(more::Pc { card: card.into(), vram_mb: 8_151, ..Default::default() });
+            assert_eq!(l.page_groups("FRAMES")[0].1 == vec![Item::Get(crate::extras::Extra::Unlocker)], first, "{card}");
         }
         let _ = std::fs::remove_dir_all(&root);
     }

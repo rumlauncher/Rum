@@ -274,6 +274,17 @@ pub fn best(l: &mut Launcher) -> Option<String> {
     Some(format!("Set up for your {card}: {console}{}.", presets::PRESETS[i].name))
 }
 
+/// The PS5 Pro's settings chosen on a card that is not enough for them (its memory, or no RTX card): what to expect.
+pub fn too_much_pro(l: &Launcher) -> Option<String> {
+    let pc = l.pc.as_ref().filter(|pc| !pc.card.is_empty() && l.now(Item::Console) == "pro")?;
+    let over = fit(l).is_some_and(|f| f.verdict == Verdict::Over);
+    if !over && pc.card.contains("RTX") {
+        return None;
+    }
+    let (name, series_s) = card(l).map_or((pc.card.clone(), pc.vram_mb < 12_000), |c| (c.0, c.1));
+    Some(format!("Your {name} is not enough for PS5 Pro. Expect low fps, stutter, soft textures or a crash. Series {} suits it better.", if series_s { 'S' } else { 'X' }))
+}
+
 /// Everything as it was before [`make_it_fit`].
 pub fn undo(l: &mut Launcher, were: &[(String, String)]) {
     for (key, value) in were {

@@ -2094,7 +2094,11 @@ impl App {
                     let fit = crate::fit::fit(&self.l);
                     let over = fit.as_ref().is_some_and(|f| f.verdict == crate::fit::Verdict::Over);
                     let preset = (0..crate::presets::PRESETS.len()).find(|&i| self.l.preset_in_use(i)).map_or("your own settings".to_owned(), |i| format!("preset {}", crate::presets::PRESETS[i].name));
-                    let sub = if over || self.l.now(Item::Console) == "pro" {
+                    let pro = crate::fit::too_much_pro(&self.l);
+                    let over = over || pro.is_some();
+                    let sub = if let Some(pro) = pro {
+                        pro
+                    } else if over || self.l.now(Item::Console) == "pro" {
                         format!("{}.", crate::fit::headline(&self.l, fit.as_ref()))
                     } else {
                         format!("Series {}, {preset}.", if self.l.series_s { 'S' } else { 'X' })
