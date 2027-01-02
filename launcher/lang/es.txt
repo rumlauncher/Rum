@@ -302,6 +302,7 @@ Explore the reefs and wrecks off the Leonida Keys.	Explora los arrecifes y naufr
 Exposure	Exposición
 Extra large	Muy grande
 Extra shape on nearby surfaces.	Más forma en superficies cercanas.
+Automatic (D)	Automático (D)
 F (newest)	F (el más nuevo)
 F10 has it too, while you play.	F10 también lo tiene, mientras juegas.
 F10, Controls, sets the same keys and says which are given twice.	F10, Controles, pone las mismas teclas y dice cuáles están repetidas.
@@ -1717,3 +1718,37 @@ Series S suits it better.	Series S le va mejor.
 Series X suits it better.	Series X le va mejor.
 For RTX 20 and 30 cards	Para tarjetas RTX 20 y 30
 NVIDIA frame generation (MFG Unlocker)	Generación de fotogramas de NVIDIA (MFG Unlocker)
+Shore and pool water at the right speed	Agua de orillas y piscinas a la velocidad correcta
+Steady light around shop shelves	Luz estable junto a los estantes de las tiendas
+No pulsing light in rooms	Sin luz pulsante en las habitaciones
+Room before textures sharpen again (MB)	Espacio antes de que las texturas vuelvan a ser nítidas (MB)
+Textures per frame (ms)	Texturas por fotograma (ms)
+Memory kept ready (MB)	Memoria lista para usar (MB)
+For strong PCs	Para PC potentes
+4K, real frames	4K, fotogramas reales
+4K, PS5 Pro detail	4K, detalle de PS5 Pro
+4K with DLSS Quality, no generated frames, 60 fps limit. For strong PCs: 12 GB or more.	4K con DLSS Calidad, sin fotogramas generados, límite de 60 fps. Para PC potentes: 12 GB o más.
+The same with ray-traced shadows and Ultra ray-tracing detail. For the strongest PCs: 16 GB or more.	Lo mismo con sombras por trazado de rayos y detalle Ultra. Para los PC más potentes: 16 GB o más.
+First time here?	¿Primera vez aquí?
+See how it is set up	Mira cómo se configura
+A short video shows every step.	Un vídeo corto muestra cada paso.
+Watch the video	Ver el vídeo
+Need help?	¿Necesitas ayuda?
+Ask on our Discord	Pregunta en nuestro Discord
+Other players and we answer there.	Allí responden otros jugadores y nosotros.
+Join our Discord	Unirse al Discord
+Last session	Última sesión
+{0} fps on average	{0} fps de media
+Tell us how it ran	Cuéntanos qué tal fue
+Your saves	Tus partidas
+The newest backup. The last 10 are kept.	La copia más reciente. Se guardan las 10 últimas.
+No backup yet	Aún no hay copia
+A copy helps if something goes wrong.	Una copia ayuda si algo sale mal.
+Back up now	Hacer copia ahora
+What's new	Novedades
+RUM v{0} is out	Ya está RUM v{0}
+Read more	Leer más
+Check for updates	Buscar actualizaciones
+Checking…	Buscando…
+Asks GitHub for newer versions of RUM and of your mods. Nothing is changed without you.	Pregunta a GitHub si hay versiones nuevas de RUM y de tus mods. No se cambia nada sin ti.
+RUM's home on GitHub: every version, what is new in it, and the source code.	La casa de RUM en GitHub: todas las versiones, sus novedades y el código fuente.

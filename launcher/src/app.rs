@@ -54,7 +54,9 @@ const CAPTION_W: f32 = 46.0;
 const CAPTION_H: f32 = 34.0;
 /// The pages' tabs under it, and the strip at the window's foot (the state and Play).
 const TABS: f32 = 38.0;
-const FOOT: f32 = 66.0;
+/// (The window is a glass of rum: the words and buttons at its foot are in its lowest part, which always has rum.)
+const FOOT: f32 = 78.0;
+const FOOT_WORDS: f32 = 66.0;
 /// The settings' own tabs, under the pages'.
 const SUBTABS: f32 = 38.0;
 /// The column beside the settings (the card's memory, what a setting does), and the page's width from which it is there.
@@ -88,6 +90,13 @@ const GROUP_GAP: f32 = 28.0;
 const SEG_MAX: f32 = 340.0;
 const TOAST_TIME: f64 = 6.0;
 const TIP_DELAY: f64 = 0.6;
+/// Where somebody says how it ran, and where they ask for help (`LINKS`).
+const TELL_AT: usize = 5;
+const HELP_AT: usize = 4;
+const SETUP_VIDEO: &str = "https://youtu.be/ZrpTBwtLeG4";
+/// PLAY's last row: three cards, and the gap between two of them.
+const CARDS_H: f32 = 146.0;
+const CARDS_GAP: f32 = 10.0;
 
 /// A row of a page: an option or button of the launcher's, or one of the LAUNCHER page's tools.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -134,6 +143,8 @@ pub enum Target {
 /// What a click asks for, done after the frame is drawn.
 #[derive(Clone)]
 enum Act {
+    /// A page of ours that is not one of `LINKS`.
+    Web(&'static str),
     Page(usize),
     Choose(Item, usize),
     Step(Item, i32),
@@ -174,6 +185,8 @@ enum Stop {
     ForCard,
     /// PLAY's preset tiles, left to right.
     Tiles,
+    /// PLAY's three cards: the last session, the saves, what is new.
+    Cards,
     Row(Line),
 }
 
@@ -182,6 +195,16 @@ enum Stop {
 enum Focus {
     Side,
     Page(Stop, usize),
+}
+
+/// A card of PLAY's last row: what it is about, its one line, more of it, and its button.
+struct Card {
+    title: &'static str,
+    line: String,
+    sub: String,
+    verb: &'static str,
+    tint: Tint,
+    act: Act,
 }
 
 /// A row's control.
@@ -500,6 +523,12 @@ pub struct App {
     prompt: Option<(crate::launcher::Ask, String)>,
     page: usize,
     page_changed: f64,
+    /// How much the rum moves: 0 at rest, to 1.
+    slosh: f32,
+    /// The glass: how full it was, how full it is to be, since when; how full it is, and how far its waves have run.
+    glass: (f32, f32, f64),
+    glass_now: f32,
+    glass_run: f32,
     opened: Option<f64>,
     anim: Anim,
     popup: Option<Popup>,
@@ -606,6 +635,10 @@ impl App {
             l,
             page,
             page_changed: -10.0,
+            slosh: 0.0,
+            glass: (0.0, 0.0, -10.0),
+            glass_now: 0.0,
+            glass_run: 0.0,
             opened: None,
             anim: Anim::default(),
             popup: None,
@@ -869,10 +902,16 @@ impl App {
             }
             match a {
                 Act::Page(p) => self.set_page(p, now),
-                Act::NewerRum | Act::Link(_) => {
-                    let url = if let Act::Link(n) = a { LINKS[n].1 } else { crate::extras::RUM };
+                Act::NewerRum | Act::Link(_) | Act::Web(_) => {
+                    let url = match a {
+                        Act::Link(n) => LINKS[n].1,
+                        Act::Web(url) => url,
+                        _ => crate::extras::RUM,
+                    };
                     if !self.l.open(std::path::Path::new(url)) {
                         self.l.set_note(format!("The browser did not open. The page is {url}"), Tone::Fixed);
+                    } else if matches!(a, Act::Link(TELL_AT)) {
+                        self.l.asked();
                     }
                 }
                 Act::ForCard(stream) => {
@@ -988,6 +1027,9 @@ impl App {
         for g in self.groups(page) {
             v.extend(g.lines.into_iter().map(Stop::Row));
         }
+        if self.search.is_empty() && PAGES[page].name == "PLAY" {
+            v.push(Stop::Cards);
+        }
         v
     }
 
@@ -1004,6 +1046,7 @@ impl App {
     fn part_count(stop: Stop) -> usize {
         match stop {
             Stop::Hero | Stop::ForCard => 2,
+            Stop::Cards => 3,
             Stop::Tiles => TILES.len(),
             Stop::Row(Line::Item(Item::Folder(_))) => 3,
             Stop::Row(Line::Item(Item::Mod(_))) => 2,
@@ -1207,6 +1250,7 @@ impl App {
             }
             Stop::ForCard => crate::fit::card(&self.l).map(|_| Act::ForCard(part > 0)),
             Stop::Tiles => Some(Act::Activate(Item::Preset(TILES[part]))),
+            Stop::Cards => self.cards().into_iter().nth(part).map(|card| card.act),
             Stop::Row(Line::ResetAll) => Some(Act::ResetAll),
             Stop::Row(Line::Item(it)) => match self.l.row(it).control {
                 Control::Toggle(_) if matches!(it, Item::Mod(_)) && part == 0 => Some(Act::Activate(it)),
@@ -1543,11 +1587,10 @@ impl App {
     /// Which build this folder holds and whose work it stands on, what stands in the way of playing, and Play.
     fn foot(&mut self, ui: &mut Ui, p: &Painter, full: Rect, now: f64, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
-        let bar = Rect::from_min_max(pos2(full.left(), full.bottom() - FOOT), full.max);
-        p.rect_filled(bar, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.66)));
-        theme::wave(p, bar.left(), bar.right(), bar.top() + 1.0);
+        let bar = Rect::from_min_max(pos2(full.left(), full.bottom() - FOOT_WORDS), full.max);
+        let slosh = self.slosh;
         let x = bar.left() + 20.0;
-        let name = theme::text(p, x, bar.center().y - 9.0, Align::Min, self.l.release_name(), T_SM, true, white(FG));
+        let name = theme::text(p, x, bar.center().y - 9.0, Align::Min, self.l.release_name(), T_SM, true, col(theme::ON_RUM, 1.0));
         // (A version sent out to be tried says so, not in small print.)
         let name = if self.l.release_name().contains("(test)") {
             let r = Rect::from_min_size(pos2(name.right() + 10.0, name.center().y - 9.0), vec2(96.0, 18.0));
@@ -1576,9 +1619,28 @@ impl App {
                 }
                 r
             }
-            None => name,
+            None => {
+                let looks = self.l.job.is_some_and(|job| job.0 == crate::launcher::Job::Look);
+                let word = if looks { "Checking\u{2026}" } else { "Check for updates" };
+                let r = Rect::from_min_size(pos2(name.right() + 10.0, name.center().y - 10.0), vec2(theme::measure(p, word, theme::T_XS, false) + 24.0, 22.0));
+                let id = Id::unique("look-for-newer");
+                if let Some(resp) = self.hit(ui, None, r, bar, id, Sense::click()) {
+                    let resp = if looks { resp } else { resp.on_hover_cursor(CursorIcon::PointingHand) };
+                    let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && !looks, 22.0);
+                    theme::ice(p, r, 0.0, hot);
+                    theme::text(p, r.center().x, r.center().y, Align::Center, word, theme::T_XS, false, col(theme::ON_RUM, 1.0));
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !looks, word));
+                    if resp.hovered() {
+                        self.want_tip(id.with("tip"), "Asks GitHub for newer versions of RUM and of your mods. Nothing is changed without you.".to_owned(), r, TIP_DELAY);
+                    }
+                    if resp.clicked() && !looks {
+                        acts.push(Act::Activate(Item::Look));
+                    }
+                }
+                r
+            }
         };
-        let credits = theme::text(p, x, bar.center().y + 11.0, Align::Min, &CREDITS.join(" \u{00b7} "), theme::T_XS, false, ink(FG_TERTIARY));
+        let credits = theme::text(p, x, bar.center().y + 11.0, Align::Min, &CREDITS.join(" \u{00b7} "), theme::T_XS, false, col(theme::ON_RUM, 0.78));
         let said = name.right().max(credits.right());
         // Play, always at hand at the right; on PLAY its card has it.
         let play_left = if self.search.is_empty() && PAGES[self.page].name == "PLAY" {
@@ -1611,7 +1673,7 @@ impl App {
         // Our pages: quiet, and never in the way of playing.
         let mut links_left = play_left - 6.0;
         for (n, (name, url, about)) in LINKS.iter().enumerate().rev() {
-            let r = Rect::from_min_size(pos2(links_left - 4.0 - 34.0, bar.center().y - 17.0), vec2(34.0, 34.0));
+            let r = Rect::from_min_size(pos2(links_left - 7.0 - 36.0, bar.center().y - 15.0), vec2(36.0, 36.0));
             // They never reach the text at the left, nor the room of the pill that says what is missing.
             if r.left() < said + 110.0 {
                 break;
@@ -1621,9 +1683,11 @@ impl App {
                 let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
                 let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered(), 22.0);
                 let down = resp.is_pointer_button_down_on();
-                theme::button_face(p, r, Tint::Ghost, hot, down, true);
-                let side = 20.0 + 3.0 * hot - if down { 1.5 } else { 0.0 };
-                theme::link_mark(p, Rect::from_center_size(r.center(), vec2(side, side)), n, Color32::from_white_alpha((205.0 + 50.0 * hot) as u8));
+                // (An ice cube each, none quite straight; they bob with the rum, and rise a little under the pointer.)
+                let bob = 3.0 * slosh * (slosh * 9.0 + n as f32 * 1.7).sin() - 2.0 * hot + if down { 1.5 } else { 0.0 };
+                let cube = r.translate(vec2(0.0, bob));
+                theme::ice(p, cube, [-0.10, 0.07, -0.05, 0.11, -0.08, 0.06, -0.11, 0.08][n % 8] + 0.10 * slosh * (slosh * 7.0 + n as f32).sin(), hot);
+                theme::link_mark_plain(p, Rect::from_center_size(cube.center(), vec2(19.0, 19.0)), n, col([255, 250, 240], 1.0));
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *name));
                 if resp.hovered() {
                     self.want_tip(id.with("tip"), format!("{about}\n\nOpens {} in your browser.", url.trim_start_matches("https://")), r, TIP_DELAY);
@@ -1653,6 +1717,7 @@ impl App {
                     Tone::Later => SUCCESS,
                     _ => WARNING,
                 };
+                p.rect_filled(r, theme::LEAF, col(SIDEBAR, 0.72));
                 p.rect_filled(r, theme::LEAF, col(base, STATUS_SOFT + 0.06 * hot));
                 if resp.clicked() {
                     acts.push(Act::Page(page(if self.setup || self.l.trouble.is_none() { "PLAY" } else { "LOGS" })));
@@ -1702,6 +1767,29 @@ impl App {
         self.main_rect = m;
         p.rect_filled(m, CornerRadius::ZERO, col(SURFACE, theme::glass(0.52)));
         theme::sky(&p.with_clip_rect(m.intersect(p.clip_rect())), m);
+        // The window is a glass: a little rum on PLAY, more with every page, full on the last one.
+        let order = nav_order();
+        let to = order.iter().position(|&i| i == self.page).unwrap_or(0) as f32 / (order.len() - 1) as f32;
+        // Another page: what is missing is poured in (or runs out), a little too much at first, and it settles.
+        let moves = crate::sys::animates();
+        if to != self.glass.1 {
+            self.glass = (self.glass_now, to, now);
+        }
+        let (from, to, since) = self.glass;
+        let t = if moves { (now - since) as f32 } else { f32::INFINITY };
+        let fuller = to > from;
+        let s = ((t - if fuller { theme::FALLS } else { 0.0 }) / 0.75).clamp(0.0, 1.0);
+        let over = if t < theme::POUR { (s * std::f32::consts::PI).sin() * s * 0.03 } else { 0.0 };
+        self.glass_now = from + (to - from) * s * s * (3.0 - 2.0 * s) + if fuller { over } else { -over };
+        self.slosh = (t / 0.15).clamp(0.0, 1.0) * (1.0 - t / theme::POUR).clamp(0.0, 1.0).powi(2);
+        if t < theme::POUR {
+            self.glass_run = (self.glass_run + ui.input(|i| i.stable_dt).min(0.05) * 9.0 * self.slosh).rem_euclid(std::f32::consts::TAU * 10.0);
+            ui.ctx().request_repaint();
+        }
+        let level = self.glass_now.clamp(0.0, 1.02);
+        let top = (m.bottom() + 8.0) + (m.top() + 26.0 - m.bottom() - 8.0) * level;
+        let whole = Rect::from_min_max(m.min, full.max);
+        theme::glass_of_rum(&p.with_clip_rect(whole.intersect(p.clip_rect())), whole, top, self.slosh, self.glass_run, (fuller && t < theme::POUR).then_some(t));
         self.page_view(ui, p, m, now, acts);
     }
 
@@ -1881,6 +1969,10 @@ impl App {
         for g in &groups {
             content_h += GROUP_TITLE + g.lines.len() as f32 * ROW_H + GROUP_GAP;
         }
+        let cards_at = content_h;
+        if is_play {
+            content_h += CARDS_H;
+        }
         content_h += 24.0;
         let max_scroll = (content_h - view.height()).max(0.0);
         self.hits.push((Target::List, view.shrink(8.0)));
@@ -1901,6 +1993,7 @@ impl App {
                     Stop::ResetPage => Some((0.0, head)),
                     Stop::ForCard | Stop::Tiles => Some((head + HERO_H, head + start)),
                     Stop::Hero => Some((head - 12.0, head + HERO_H)),
+                    Stop::Cards => Some((cards_at, cards_at + CARDS_H)),
                     Stop::Row(_) => None,
                 };
                 let mut cy = head + start;
@@ -2028,6 +2121,9 @@ impl App {
                 y += ROW_H;
             }
             y += GROUP_GAP;
+        }
+        if is_play {
+            self.cards_row(ui, &p, Rect::from_min_size(pos2(cx0, y), vec2(col_w, CARDS_H)), view, acts);
         }
         if side {
             let mut p = base.with_clip_rect(view.intersect(base.clip_rect()));
@@ -2170,6 +2266,50 @@ impl App {
     }
 
     /// PLAY's presets: the strip that sets up for the card, and the tiles.
+    fn cards(&self) -> [Card; 3] {
+        let card = |title, line: &str, sub: &str, verb, act| Card { title, line: line.to_owned(), sub: sub.to_owned(), verb, tint: Tint::Secondary, act };
+        let last = match self.l.runs.iter().find(|run| run.secs >= 60) {
+            Some(run) => {
+                let fps = || self.l.ran.get(&run.log)?.as_deref()?.split_once(" fps").map(|(fps, _)| format!("{fps} fps on average"));
+                let sub = crate::more::end_said(run.code, "").or_else(fps).unwrap_or_else(|| crate::more::when_text(run.start));
+                let mut of = card("Last session", &crate::more::duration_text(run.secs), &sub, "Tell us how it ran", Act::Link(TELL_AT));
+                // (Lit once with each version, after a while of play: the only way in which anybody is asked.)
+                if self.l.may_ask() {
+                    of.tint = Tint::Primary;
+                }
+                of
+            }
+            None => card("First time here?", "See how it is set up", "A short video shows every step.", "Watch the video", Act::Web(SETUP_VIDEO)),
+        };
+        let saves = match self.l.copies.first() {
+            Some(copy) => card("Your saves", &crate::more::when_text(copy.made), "The newest backup. The last 10 are kept.", "Back up now", Act::Activate(Item::BackupNow)),
+            None if !self.l.runs.is_empty() => card("Your saves", "No backup yet", "A copy helps if something goes wrong.", "Back up now", Act::Activate(Item::BackupNow)),
+            None => card("Need help?", "Ask on our Discord", "Other players and we answer there.", "Join our Discord", Act::Link(HELP_AT)),
+        };
+        let new = match self.l.newer_rum() {
+            Some(newer) => card("What's new", &format!("RUM v{newer} is out"), &format!("You have {}.", self.l.release_name()), "Get it", Act::NewerRum),
+            None => card("What's new", self.l.release_name(), self.l.whats_new(), "Read more", Act::Web(crate::extras::RUM)),
+        };
+        [last, saves, new]
+    }
+
+    fn cards_row(&mut self, ui: &mut Ui, p: &Painter, r: Rect, view: Rect, acts: &mut Vec<Act>) {
+        let w = (r.width() - 2.0 * CARDS_GAP) / 3.0;
+        let mut parts = Vec::new();
+        for (k, card) in self.cards().into_iter().enumerate() {
+            let cr = Rect::from_min_size(pos2(r.left() + k as f32 * (w + CARDS_GAP), r.top()), vec2(w, r.height()));
+            theme::panel(p, cr, CUT_CARD, col(CARD, 0.42), BORDER * 0.7);
+            let (x, room) = (cr.left() + 16.0, w - 32.0);
+            theme::text(p, x, cr.top() + 20.0, Align::Min, &theme::fit(p, card.title, theme::T_XS, false, room), theme::T_XS, false, ink(FG_SECONDARY));
+            theme::text(p, x, cr.top() + 41.0, Align::Min, &theme::fit(p, &card.line, T_BASE, true, room), T_BASE, true, white(FG));
+            let sub = theme::wrapped_to(p, &card.sub, theme::T_XS, ink(FG_SECONDARY), room, 15.0, 2);
+            p.galley(pos2(x, cr.top() + 56.0), sub, ink(FG_SECONDARY));
+            let right = x + theme::measure(p, card.verb, T_SM, true) + 28.0;
+            parts.push(self.button(ui, p, view, right, cr.bottom() - 30.0, card.verb, card.tint, true, None, Id::unique(("card", k)), |a| a.push(card.act), acts));
+        }
+        self.mark(p, Stop::Cards, parts, false);
+    }
+
     fn picks(&mut self, ui: &mut Ui, p: &Painter, r: Rect, view: Rect, acts: &mut Vec<Act>) {
         // For who does not want to think about settings: the right ones for this card, for playing or for streaming, too.
         let strip = Rect::from_min_size(r.min, vec2(r.width(), CARD_H));
@@ -3067,7 +3207,8 @@ impl App {
             }
             Phase::Input => {
                 if self.inject.is_empty() {
-                    shots.phase = Phase::Settle(now + 1.0);
+                    // (`RUM_SETTLE`: another moment, to see a motion on its way.)
+                    shots.phase = Phase::Settle(now + std::env::var("RUM_SETTLE").ok().and_then(|s| s.parse().ok()).unwrap_or(1.0));
                 }
             }
             Phase::Settle(until) => {

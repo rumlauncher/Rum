@@ -213,6 +213,7 @@ impl Launcher {
                 "profile" if !value.is_empty() => self.profile = Some(value),
                 "console" => self.series_s = value == "s",
                 "made_from" if !value.is_empty() => self.made_from = Some(value),
+                "asked_for" if !value.is_empty() => self.asked_for = Some(value),
                 _ => {}
             }
         }
@@ -757,7 +758,7 @@ impl Launcher {
         let on = |is: bool| if is { "on" } else { "off" };
         let _ = std::fs::create_dir_all(self.data_dir());
         let text = format!(
-            "console = {}\r\nskip_intro = {}\r\ninclude_keys = {}\r\nauto_backup = {}\r\nvise_updates = {}\r\nprofile = {}\r\nmade_from = {}\r\n",
+            "console = {}\r\nskip_intro = {}\r\ninclude_keys = {}\r\nauto_backup = {}\r\nvise_updates = {}\r\nprofile = {}\r\nmade_from = {}\r\nasked_for = {}\r\n",
             if self.series_s { 's' } else { 'x' },
             on(self.skip_intro),
             on(self.include_keys),
@@ -765,6 +766,7 @@ impl Launcher {
             self.updates,
             self.profile.as_deref().unwrap_or_default(),
             self.made_from.as_deref().unwrap_or_default(),
+            self.asked_for.as_deref().unwrap_or_default(),
         );
         let _ = more::replace(&self.data_dir().join("state.ini"), text.as_bytes());
     }
@@ -783,8 +785,8 @@ impl Launcher {
                     mine.extend([Item::ProfileSave, Item::ProfileRename, Item::ProfileDelete]);
                 }
                 mine.extend([Item::ProfileKeys, Item::ProfilesFolder]);
-                let others = (presets::PRO + 1..presets::PRESETS.len()).map(Item::Preset).collect();
-                [("Your presets", mine), ("Other built-in presets", others)].into_iter().chain(own()).collect()
+                let others = (presets::STRONG.end..presets::PRESETS.len()).map(Item::Preset).collect();
+                [("Your presets", mine), ("For strong PCs", presets::STRONG.map(Item::Preset).collect()), ("Other built-in presets", others)].into_iter().chain(own()).collect()
             }
             "GRAPHICS" => {
                 let changed = self.game_rows.iter().enumerate().skip(game::ROWS.len()).filter(|(_, r)| !r.is_default()).map(|(i, _)| Item::GameSet(n16(i)));
@@ -2295,6 +2297,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// 4K on an 8 GB card: it says what to expect, and the card's own preset gives back the resolution and the frame rate; also after a new start.
+    #[test]
+    fn four_k_warns_a_small_card_and_goes_again() {
+        let root = package("four-k");
+        let mut l = launcher(&root);
+        let at = |name: &str| PRESETS.iter().position(|p| p.name == name).unwrap();
+        for (card, vram_mb, warns) in [("NVIDIA GeForce RTX 5060", 8_151, true), ("AMD Radeon RX 7900 XTX", 24_560, true), ("NVIDIA GeForce RTX 4090", 24_564, false)] {
+            l.pc = Some(more::Pc { card: card.into(), vram_mb, ..Default::default() });
+            crate::fit::put(&mut l, "resolution", "1920x1080");
+            for name in ["4K, real frames", "4K, PS5 Pro detail"] {
+                l.apply_preset(at(name));
+                assert!(l.preset_in_use(at(name)), "{name}: {}", note(&l));
+                assert_eq!(note(&l).contains("stronger PCs"), warns, "{card}: {}", note(&l));
+            }
+            l.apply_preset(at("8 GB card"));
+            assert_eq!(l.game_value("resolution"), "1920x1080", "{card}");
+        }
+        l.apply_preset(at("4K, real frames"));
+        l.before_screen.clear();
+        l.apply_preset(at("8 GB card"));
+        assert_eq!((l.game_value("resolution"), l.game_value("frame_generation")), ("default", "default"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// An RTX 20 or 30 has NVIDIA's frame generation first on FRAMES; a card that does not need it, nowhere.
     #[test]
     fn older_cards_have_frame_generation_first() {
@@ -2347,7 +2373,8 @@ mod tests {
             for (k, v) in p.game {
                 assert!(text.contains(&format!("{k} = {v}\r\n")), "{}: {k} in {text}", p.name);
             }
-            assert_eq!((l.game_value("frame_rate"), l.game_value("hdr")), ("73", "on"));
+            assert_eq!((l.game_value("frame_rate"), l.game_value("hdr")), (if p.screen.is_empty() { "73" } else { "60" }, "on"));
+            assert_eq!(l.game_value("resolution"), if p.screen.is_empty() { "default" } else { "3840x2160" }, "{}", p.name);
         }
         // The console is kept for the next time.
         l.apply_preset(PRESETS.len() - 1);
@@ -2517,6 +2544,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    #[test]
+    fn the_news_are_the_newest_versions_first_two() {
+        let text = "# Changelog\r\n\r\n## RUM v2\r\n\r\nWords.\r\n\r\n* **One is so.** More.\r\n* **Two**, and more\r\n* **Three.**\r\n\r\n## RUM v1\r\n* **Old.**\r\n";
+        assert_eq!(crate::launcher::first_news(text), "One is so. Two.");
+        assert_eq!(crate::launcher::first_news(""), "");
+        let ours = include_str!("../../CHANGELOG.md");
+        assert!((10..160).contains(&crate::launcher::first_news(ours).len()), "{}", crate::launcher::first_news(ours));
+    }
+
     /// The first start, with programs that do nothing but end: what each of them would have written is written here.
     #[test]
     fn a_first_start_goes_step_by_step() {
@@ -2568,6 +2604,14 @@ mod tests {
         }
         assert!(!l.game_running && l.runs.len() == 1, "{}", note(&l));
         assert!(root.join("launcher-data").join("logs").join(&l.runs[0].log).is_file());
+        // How it runs is asked after a while of play, until they went to say it; the launcher remembers that.
+        assert!(!l.may_ask());
+        l.runs[0].secs = 59 * 60;
+        assert!(!l.may_ask());
+        l.runs[0].secs = 60 * 60;
+        assert!(l.may_ask());
+        l.asked();
+        assert!(!l.may_ask() && launcher(&root).asked_for == l.asked_for);
 
         // Nobody has asked yet whether there is a Fidelity to go on with: the next time the launcher is open that comes first, once.
         let opened = || {

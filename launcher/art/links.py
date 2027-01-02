@@ -1,5 +1,5 @@
 """Draws the marks of the pages in the launcher's foot and on its page About, in RUM's colours: cream to amber, with the drink's wave in them.
-Our own drawings of each service's mark, only to say where a button leads. Writes assets/links.rgba (7 of 96 x 96, side by side) and links.png."""
+Our own drawings of each service's mark, only to say where a button leads. Writes assets/links.rgba (8 of 96 x 96, side by side) and links.png."""
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -87,6 +87,21 @@ def recomplauncher():
     return im
 
 
+def github():
+    im, d = sheet()
+    d.ellipse(box(5, 5, 95, 95), fill=255)
+    # The cat: ears and head, its body down to the edge, and the tail at the left.
+    half = curve((50, 30), (55, 30), (59, 30.6), (63, 31.8)) + curve((63, 31.8), (68, 28), (72, 26.4), (75.5, 26.2)) + curve((75.5, 26.2), (77.6, 31), (77.6, 36), (76.2, 39.5))
+    half += curve((76.2, 39.5), (80.5, 44), (82, 49), (81.5, 55)) + curve((81.5, 55), (80.5, 67), (72, 72), (61, 73.2)) + curve((61, 73.2), (64, 76), (65, 79), (65, 83)) + [(65, 100)]
+    d.polygon(p(*half, *[(100 - a, b) for a, b in reversed(half)]), fill=0)
+    tail = curve((20, 69), (29, 69.5), (29, 82.5), (40, 81)) + curve((40, 88), (26, 90), (26, 77), (20, 69))
+    d.polygon(p(*tail), fill=0)
+    # (What of the disc is left under it stays round.)
+    rim = Image.new("L", (B, B), 0)
+    ImageDraw.Draw(rim).ellipse(box(5, 5, 95, 95), fill=255)
+    return Image.composite(im, Image.new("L", (B, B), 0), rim)
+
+
 def kofi():
     im, d = sheet()
     d.rounded_rectangle(box(62, 30, 97, 64), radius=B * 0.16, fill=255)
@@ -117,7 +132,7 @@ def drink():
 
 if __name__ == "__main__":
     # (In the order of launcher.rs's LINKS.)
-    marks = [x(), tiktok(), youtube(), fluxer(), discord(), recomplauncher(), kofi()]
+    marks = [x(), tiktok(), youtube(), fluxer(), discord(), recomplauncher(), github(), kofi()]
     all_ = Image.new("RGBA", (N * len(marks), N))
     for n, mark in enumerate(marks):
         one = drink().convert("RGBA")

@@ -3,6 +3,18 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.1.2 - January 2, 2027
+
+The game itself is that of v0.1.1: same picture, same speed. New is the launcher.
+
+* **Tell us how RUM ran, with one click.** After an hour of play the button on the Play page lights up, once for each version, and leads to RUM's page on RecompLauncher. Good or bad, both help. Nothing is sent by itself.
+* **The launcher's window is a glass of rum.** With every page more is poured in, and what is under the surface turns to ice. With Windows' animations off nothing moves.
+* **Three cards on the Play page**: your last session with its length and frame rate, your newest save backup with a button to make one, and what is new in this version. Who has not played yet finds the setup video and our Discord there.
+* **Check for updates** is beside the version at the bottom left. It looks for a newer RUM and for newer mods.
+* **GitHub** has a button beside Play, with our other pages.
+* **4K presets for strong PCs**, on Presets under "For strong PCs", never chosen by themselves: 4K with DLSS Quality, no generated frames and a limit of 60, with the Series X's detail or with the PS5 Pro's ray-traced shadows.
+  They say so when the card is not enough, and the next preset gives back your resolution and frame rate. We have no such card: not tried by us in the game.
+
 ## RUM v0.1.1 - January 2, 2027
 
 The game itself is that of v0.1.0: same picture, same speed. New are the launcher, the F10 menu's layout, and NVIDIA's frame generation for RTX 20 and 30 cards to try.

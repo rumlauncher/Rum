@@ -138,7 +138,7 @@ fn fit_as(l: &Launcher, preset: Option<&presets::Preset>) -> Option<Fit> {
         preset.filter(|_| all.contains(&key)).map(|p| list(p).iter().find(|s| s.0 == key).map(|s| s.1))
     };
     let vram = l.pc.as_ref().map(|pc| pc.vram_mb as i64).filter(|&mb| mb > 0)?;
-    let is = |key: &str| match of(presets::GAME, |p| p.game, key) {
+    let is = |key: &str| match of(presets::SCREEN, |p| p.screen, key).filter(Option::is_some).or_else(|| of(presets::GAME, |p| p.game, key)) {
         Some(value) => value.unwrap_or("default"),
         None => l.game_rows.iter().find(|r| r.key == key).map_or("default", |r| r.now()),
     };
@@ -274,11 +274,15 @@ pub fn best(l: &mut Launcher) -> Option<String> {
     Some(format!("Set up for your {card}: {console}{}.", presets::PRESETS[i].name))
 }
 
+/// What is chosen now is too much for this card (its memory, or no RTX card).
+pub fn too_much(l: &Launcher) -> bool {
+    l.pc.as_ref().is_some_and(|pc| !pc.card.is_empty() && !pc.card.contains("RTX")) || fit(l).is_some_and(|f| f.verdict == Verdict::Over)
+}
+
 /// The PS5 Pro's settings chosen on a card that is not enough for them (its memory, or no RTX card): what to expect.
 pub fn too_much_pro(l: &Launcher) -> Option<String> {
     let pc = l.pc.as_ref().filter(|pc| !pc.card.is_empty() && l.now(Item::Console) == "pro")?;
-    let over = fit(l).is_some_and(|f| f.verdict == Verdict::Over);
-    if !over && pc.card.contains("RTX") {
+    if !too_much(l) {
         return None;
     }
     let (name, series_s) = card(l).map_or((pc.card.clone(), pc.vram_mb < 12_000), |c| (c.0, c.1));

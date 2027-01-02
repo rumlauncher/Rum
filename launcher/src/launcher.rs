@@ -429,8 +429,8 @@ pub const PAGES: [Page; 21] = [
         icon: Icon::Info,
         blurb: "Free, open source and unofficial. Where to get help, and whose work RUM stands on.",
         groups: &[
-            ("Help and news", &[Item::Link(4), Item::Link(3), Item::Link(2), Item::Link(0), Item::Link(1)]),
-            ("Support RUM", &[Item::Link(5), Item::Link(6)]),
+            ("Help and news", &[Item::Link(4), Item::Link(3), Item::Link(2), Item::Link(0), Item::Link(1), Item::Link(6)]),
+            ("Support RUM", &[Item::Link(5), Item::Link(7)]),
             ("Whose work it is", &[Item::Credits, Item::Source]),
         ],
     },
@@ -551,16 +551,24 @@ pub struct Row {
 /// The lines below the build's name in the panel's foot: whose work this stands on. (The second is Fidelity's launcher's own.)
 /// The buttons in the foot, each with its page and what it is for: opened in the browser, only by a click.
 /// (In a narrow window the first ones make room.)
-pub const LINKS: [(&str, &str, &str); 7] = [
+pub const LINKS: [(&str, &str, &str); 8] = [
     ("X", "https://x.com/RumLauncher", "RUM on X: news and new versions."),
     ("TikTok", "https://www.tiktok.com/@rumlauncher", "RUM on TikTok: short clips."),
     ("YouTube", "https://www.youtube.com/@RumLauncher", "RUM on YouTube: how to set it up, and every page explained."),
     ("Fluxer", "https://fluxer.gg/8gVyE6ZW", "Our server on Fluxer: help, test reports and new versions."),
     ("Discord", "https://discord.gg/k7pGVJbyj7", "Our server on Discord: help, test reports and new versions."),
     ("RecompLauncher", "https://recomplauncher.com/game/rum", "RUM's page there: rate it, or report how it runs on your PC."),
+    ("GitHub", "https://github.com/rumlauncher/Rum", "RUM's home on GitHub: every version, what is new in it, and the source code."),
     ("Ko-fi", "https://ko-fi.com/rumlauncher", "RUM is free and stays free. If you like it, you can leave a tip."),
 ];
 pub const CREDITS: [&str; 2] = ["Built on: Fidelity, Hustler", "CoinTosser, CoinToss, larp"];
+
+/// What stands in bold at the head of the first two points of a changelog's newest version.
+pub(crate) fn first_news(text: &str) -> String {
+    let newest = text.split("\n## ").nth(1).unwrap_or_default();
+    let heads = newest.lines().filter_map(|line| line.strip_prefix("* **")?.split_once("**")).map(|(head, _)| head.trim_end_matches(['.', ':']));
+    heads.take(2).map(|head| format!("{head}.")).collect::<Vec<_>>().join(" ")
+}
 
 /// A string field of a small JSON file (`"key": "value"`), without a JSON reader.
 fn json_field(text: &str, key: &str) -> Option<String> {
@@ -748,6 +756,8 @@ pub struct Launcher {
     looked: Instant,
     /// What bin\hustler.exe is and was made from, as its files' marks (`launcher-data\state.ini`).
     pub made_from: Option<String>,
+    /// The version this player was asked about already ([`Launcher::may_ask`]).
+    pub asked_for: Option<String>,
     /// Out of the way while the things of a Fidelity of the player's choice are taken over.
     before: Option<Before>,
     /// The first start's part was done since the launcher is open: what it asks the player it asks once.
@@ -775,6 +785,8 @@ pub struct Launcher {
     pub game_rows: Vec<more::GameRow>,
     /// What the settings of `game::WITH_FULL` were when ray-traced shadows went to Full here.
     pub before_full: Vec<(&'static str, String)>,
+    /// What the player had of `presets::SCREEN` before a preset for one screen.
+    pub before_screen: Vec<(&'static str, String)>,
     pub switch_rows: Vec<more::SwitchRow>,
     pub env_now: Vec<(String, String)>,
     pub profiles: Vec<String>,
@@ -852,6 +864,12 @@ impl Launcher {
         self.package().0.as_deref().unwrap_or("RUM")
     }
 
+    /// The first two things the newest part of CHANGELOG.md tells, in its own words.
+    pub fn whats_new(&self) -> &'static str {
+        static NEW: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        NEW.get_or_init(|| first_news(&std::fs::read_to_string(self.paths.root.join("CHANGELOG.md")).unwrap_or_default()))
+    }
+
     /// The RUM that is newer than this one, if GitHub was asked and has one.
     pub fn newer_rum(&self) -> Option<&str> {
         self.newest_rum.as_deref().filter(|newest| crate::extras::rum_is_newer(newest, self.release_name()))
@@ -886,6 +904,7 @@ impl Launcher {
             trouble: None,
             looked: Instant::now(),
             made_from: None,
+            asked_for: None,
             before: None,
             asked: false,
             settles: None,
@@ -900,6 +919,7 @@ impl Launcher {
             waker: None,
             game_rows: Vec::new(),
             before_full: Vec::new(),
+            before_screen: Vec::new(),
             switch_rows: Vec::new(),
             env_now: Vec::new(),
             profiles: Vec::new(),
@@ -1462,8 +1482,12 @@ impl Launcher {
         env.push(("LARP_CONSOLE", if series_s { "series-s" } else { "series-x" }.into()));
         let args = if self.skip_intro { vec!["-skipToIIS".to_owned()] } else { Vec::new() };
         let start = sys::Start { program: self.paths.exe.clone(), args, env, log: self.paths.log.clone() };
+        let was_asked = self.may_ask();
         match self.spawn(&start, Ended::Game) {
             Ok(_) => {
+                if was_asked {
+                    self.asked();
+                }
                 self.run_start = Some(more::now_secs());
                 self.game_running = true;
                 self.playing = true;
@@ -1503,6 +1527,18 @@ impl Launcher {
             }
             _ => {}
         }
+    }
+
+    /// Whether to ask how it runs: after an hour of play in all and twenty minutes the last time, however it ended, once with each version: until they went there or play again.
+    pub fn may_ask(&self) -> bool {
+        const IN_ALL: u64 = 60 * 60;
+        const LAST: u64 = 20 * 60;
+        self.runs.first().is_some_and(|run| run.secs >= LAST) && self.runs.iter().map(|run| run.secs).sum::<u64>() >= IN_ALL && self.asked_for.as_deref() != Some(self.release_name())
+    }
+
+    pub fn asked(&mut self) {
+        self.asked_for = Some(self.release_name().to_owned());
+        self.save_state();
     }
 
     fn game_ended(&mut self, code: u32) {
@@ -2009,6 +2045,7 @@ impl Launcher {
                 let Some(row) = self.game_rows.iter().find(|r| r.key == *k) else { return false };
                 want(p.game, k).map_or_else(|| row.is_default(), |v| row.now().eq_ignore_ascii_case(v))
             })
+            && p.screen.iter().all(|(k, v)| self.game_value(k).eq_ignore_ascii_case(v))
     }
 
     /// Applies the built-in preset `i`: each setting some preset sets, to this one's value or its default.
@@ -2023,8 +2060,8 @@ impl Launcher {
         if !self.settled() {
             return;
         }
-        self.before_full.clear();
         let p = &PRESETS[i];
+        let from_screen = !self.before_screen.is_empty() || (0..PRESETS.len()).any(|j| !PRESETS[j].screen.is_empty() && self.preset_in_use(j));
         let options: Vec<(&str, &str)> = presets::OPTIONS
             .iter()
             .map(|k| (*k, p.options.iter().find(|(o, _)| o == k).map_or_else(|| ini::default_of(k), |(_, v)| v)))
@@ -2033,8 +2070,23 @@ impl Launcher {
             self.set_note(format!("{}: options.ini not written: {e}", p.name), Tone::Fixed);
             return;
         }
-        let game: Vec<(&str, String)> =
+        self.before_full.clear();
+        let mut game: Vec<(&str, String)> =
             presets::GAME.iter().map(|k| (*k, p.game.iter().find(|(g, _)| g == k).map_or("default", |(_, v)| v).to_owned())).collect();
+        if !p.screen.is_empty() {
+            if !from_screen {
+                self.before_screen = presets::SCREEN.iter().map(|k| (*k, self.game_value(k).to_owned())).collect();
+            }
+            game.extend(p.screen.iter().map(|(k, v)| (*k, (*v).to_owned())));
+        } else if from_screen {
+            // (From an earlier start of the launcher: the defaults. What the player changed since stays.)
+            let before = std::mem::take(&mut self.before_screen);
+            let set = PRESETS.iter().find(|p| !p.screen.is_empty()).map_or(&[][..], |p| p.screen);
+            for (k, _) in set.iter().filter(|(k, v)| self.game_value(k).eq_ignore_ascii_case(v)) {
+                let was = before.iter().find(|b| b.0 == *k).map_or("default", |b| b.1.as_str());
+                game.push((*k, was.to_owned()));
+            }
+        }
         let written = match self.settings_ini() {
             Some(path) => more::write_settings(&path, &game, |_| false).err().map(|e| e.to_string()),
             None => Some("no data folder".to_owned()),
@@ -2049,6 +2101,9 @@ impl Launcher {
                 Some(why) => self.set_note(why, Tone::Fixed),
                 None => self.set_note(format!("{} is set.", p.name), Tone::Now),
             },
+            None if presets::STRONG.contains(&i) && crate::fit::too_much(self) => {
+                self.set_note(format!("{} is set, but it is for stronger PCs. Expect low fps, stutter, soft textures or a crash.", p.name), Tone::Fixed)
+            }
             None => self.set_note(format!("{} is set. Play starts the game as a Series {console}.", p.name), Tone::Now),
             Some(e) => self.set_note(format!("{}: the options are set; the game's settings are not ({e}).", p.name), Tone::Fixed),
         }
@@ -2314,7 +2369,7 @@ impl Launcher {
                 for (k, v) in p.options {
                     about += &format!("\n{}: {v} MB", ini::extra(k).map_or(*k, |e| e.label));
                 }
-                for (k, v) in p.game {
+                for (k, v) in p.screen.iter().chain(p.game) {
                     about += &format!("\n{}: {}", game::ROWS.iter().find(|r| r.key == *k).map_or(*k, |r| r.label), game::shown(k, v));
                 }
                 if p.options.is_empty() && p.game.is_empty() {

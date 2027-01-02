@@ -302,6 +302,7 @@ Explore the reefs and wrecks off the Leonida Keys.	Erkunde die Riffe und Wracks 
 Exposure	Belichtung
 Extra large	Sehr groß
 Extra shape on nearby surfaces.	Zusätzliche Form auf nahen Flächen.
+Automatic (D)	Automatisch (D)
 F (newest)	F (das neueste)
 F10 has it too, while you play.	F10 hat es auch, während du spielst.
 F10, Controls, sets the same keys and says which are given twice.	F10, Steuerung, stellt dieselben Tasten ein und sagt, welche doppelt vergeben sind.
@@ -1717,3 +1718,37 @@ Series S suits it better.	Series S passt besser zu ihr.
 Series X suits it better.	Series X passt besser zu ihr.
 For RTX 20 and 30 cards	Für RTX-20- und RTX-30-Karten
 NVIDIA frame generation (MFG Unlocker)	NVIDIA-Bildgenerierung (MFG Unlocker)
+Shore and pool water at the right speed	Ufer- und Poolwasser im richtigen Tempo
+Steady light around shop shelves	Ruhiges Licht an Ladenregalen
+No pulsing light in rooms	Kein pulsierendes Licht in Räumen
+Room before textures sharpen again (MB)	Platz, bevor Texturen wieder schärfer werden (MB)
+Textures per frame (ms)	Texturen pro Bild (ms)
+Memory kept ready (MB)	Bereitgehaltener Speicher (MB)
+For strong PCs	Für starke PCs
+4K, real frames	4K, echte Bilder
+4K, PS5 Pro detail	4K, PS5-Pro-Details
+4K with DLSS Quality, no generated frames, 60 fps limit. For strong PCs: 12 GB or more.	4K mit DLSS Qualität, keine erzeugten Bilder, höchstens 60 fps. Für starke PCs: 12 GB oder mehr.
+The same with ray-traced shadows and Ultra ray-tracing detail. For the strongest PCs: 16 GB or more.	Dasselbe mit Raytracing-Schatten und Raytracing-Detail Ultra. Für die stärksten PCs: 16 GB oder mehr.
+First time here?	Zum ersten Mal hier?
+See how it is set up	So wird es eingerichtet
+A short video shows every step.	Ein kurzes Video zeigt jeden Schritt.
+Watch the video	Video ansehen
+Need help?	Brauchst du Hilfe?
+Ask on our Discord	Frag auf unserem Discord
+Other players and we answer there.	Dort antworten andere Spieler und wir.
+Join our Discord	Zum Discord
+Last session	Letzte Sitzung
+{0} fps on average	{0} fps im Schnitt
+Tell us how it ran	Sag uns, wie es lief
+Your saves	Deine Spielstände
+The newest backup. The last 10 are kept.	Die neueste Sicherung. Die letzten 10 bleiben erhalten.
+No backup yet	Noch keine Sicherung
+A copy helps if something goes wrong.	Eine Kopie hilft, wenn etwas schiefgeht.
+Back up now	Jetzt sichern
+What's new	Was ist neu
+RUM v{0} is out	RUM v{0} ist da
+Read more	Mehr lesen
+Check for updates	Nach Updates suchen
+Checking…	Wird geprüft…
+Asks GitHub for newer versions of RUM and of your mods. Nothing is changed without you.	Fragt GitHub nach neueren Versionen von RUM und deinen Mods. Ohne dich wird nichts geändert.
+RUM's home on GitHub: every version, what is new in it, and the source code.	RUMs Zuhause auf GitHub: jede Version, was darin neu ist, und der Quelltext.

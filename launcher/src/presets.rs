@@ -11,6 +11,8 @@ pub struct Preset {
     pub options: &'static [(&'static str, &'static str)],
     /// The game's settings.ini's.
     pub game: &'static [(&'static str, &'static str)],
+    /// Of [`SCREEN`], for those made for one screen; empty: the player's stay.
+    pub screen: &'static [(&'static str, &'static str)],
 }
 
 /// The tiles on GRAPHICS, left to right, by their places in [`PRESETS`]; the ones after [`PRO`] have rows on LAUNCHER.
@@ -19,6 +21,9 @@ pub const TILES: [usize; 5] = [1, 2, 0, 3, 4];
 /// The PS5 Pro's settings: the third console on GRAPHICS.
 pub const PRO: usize = 5;
 
+/// Those for strong PCs, apart from the others on PRESETS: none of them is ever chosen for a card by itself.
+pub const STRONG: std::ops::Range<usize> = PRO + 1..PRO + 6;
+
 pub const PRESETS: &[Preset] = &[
     Preset {
         name: "Balanced",
@@ -26,6 +31,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: None,
         options: &[],
         game: &[],
+        screen: &[],
     },
     Preset {
         name: "Max FPS",
@@ -44,6 +50,7 @@ pub const PRESETS: &[Preset] = &[
             ("volumetrics_raymarch_quality", "low"),
             ("volumetrics_lighting_quality", "low"),
         ],
+        screen: &[],
     },
     Preset {
         name: "Performance",
@@ -59,6 +66,7 @@ pub const PRESETS: &[Preset] = &[
             ("volumetrics_raymarch_quality", "low"),
             ("volumetrics_lighting_quality", "low"),
         ],
+        screen: &[],
     },
     Preset {
         name: "Quality",
@@ -66,6 +74,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: None,
         options: &[],
         game: &[("ray_reconstruction", "on"), ("reflection_quality", "full"), ("bvh_quality", "ultra")],
+        screen: &[],
     },
     Preset {
         name: "Stream",
@@ -82,6 +91,7 @@ pub const PRESETS: &[Preset] = &[
             ("rt_local_shadows", "low"),
             ("volumetrics_lighting_quality", "low"),
         ],
+        screen: &[],
     },
     // After Tequila's "PS5 Pro" with its ray-traced shadows (GPL-3.0-or-later). Its GI is High: Ultra makes white fog outdoors. (The limit for people's textures
     // is left out: the game reads it nowhere.)
@@ -106,6 +116,7 @@ pub const PRESETS: &[Preset] = &[
             ("vehicle_texture_limit", "ultra"),
             ("texture_streaming_quality", "high"),
         ],
+        screen: &[],
     },
     Preset {
         name: "Ray tracing High",
@@ -122,6 +133,7 @@ pub const PRESETS: &[Preset] = &[
             ("directional_screen_space_shadow_quality", "0"),
             ("local_shadow_quality", "low"),
         ],
+        screen: &[],
     },
     Preset {
         name: "Ray tracing Ultra",
@@ -129,6 +141,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: Some(false),
         options: &[],
         game: &ULTRA,
+        screen: &[],
     },
     Preset {
         name: "Ultra + Ray Reconstruction",
@@ -136,6 +149,31 @@ pub const PRESETS: &[Preset] = &[
         series_s: Some(false),
         options: &[],
         game: &ULTRA_RR,
+        screen: &[],
+    },
+    // (4K, DLSS Quality, real frames only, a limit of 60: what Get Droid Tips plays and measures with on an RTX 4090, youtu.be/lihJueKxm9s.)
+    Preset {
+        name: "4K, real frames",
+        about: "4K with DLSS Quality, no generated frames, 60 fps limit. For strong PCs: 12 GB or more.",
+        series_s: Some(false),
+        options: &[],
+        game: &[("texture_streaming_quality", "high")],
+        screen: &FOUR_K,
+    },
+    Preset {
+        name: "4K, PS5 Pro detail",
+        about: "The same with ray-traced shadows and Ultra ray-tracing detail. For the strongest PCs: 16 GB or more.",
+        series_s: Some(false),
+        options: &[],
+        game: &[
+            ("reflection_quality", "full"),
+            ("bvh_quality", "ultra"),
+            ("rt_directional_shadows", "full"),
+            ("directional_shadow_quality", "1536"),
+            ("directional_screen_space_shadow_quality", "0"),
+            ("texture_streaming_quality", "high"),
+        ],
+        screen: &FOUR_K,
     },
     Preset {
         name: "12 GB card",
@@ -143,6 +181,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: Some(false),
         options: &[("stream_budget", "3000")],
         game: &[],
+        screen: &[],
     },
     Preset {
         name: "8 GB card",
@@ -150,6 +189,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: Some(true),
         options: &[("stream_budget", "2500")],
         game: &[("ray_reconstruction", "on")],
+        screen: &[],
     },
     Preset {
         name: "6 GB card (low-end)",
@@ -157,6 +197,7 @@ pub const PRESETS: &[Preset] = &[
         series_s: Some(true),
         options: &[("stream_budget", "1500")],
         game: &[("texture_detail", "2 levels down"), ("upscaler_mode", "performance")],
+        screen: &[],
     },
 ];
 
@@ -180,6 +221,11 @@ const ULTRA_RR: [(&str, &str); 9] = {
     }
     all
 };
+
+const FOUR_K: [(&str, &str); 3] = [("resolution", "3840x2160"), ("frame_rate", "60"), ("frame_generation", "off")];
+
+/// The keys of the game's settings.ini that only a preset for one screen sets. The next preset without them gives back what the player had.
+pub const SCREEN: &[&str] = &["resolution", "frame_rate", "frame_generation"];
 
 /// options.ini's keys a preset sets.
 pub const OPTIONS: &[&str] = &["stream_budget"];
@@ -223,12 +269,18 @@ mod tests {
                 // (What a preset names is not what the setting is anyway: another preset would look the same.)
                 assert_ne!(crate::game::usual(k), Some(*v), "{}: {k} = {v}", p.name);
             }
+            assert!(p.screen.is_empty() || p.screen.iter().map(|s| s.0).eq(SCREEN.iter().copied()), "{}", p.name);
+            for (k, v) in p.screen {
+                assert_eq!(crate::game::words(k, v).as_deref(), Some(*v), "{}: {k} = {v}", p.name);
+            }
         }
         assert!(OPTIONS.iter().all(|k| crate::ini::extra(k).is_some()));
         for k in GAME {
             assert!(crate::game::setting(k).is_some(), "{k} is no setting");
             assert!(PRESETS.iter().any(|p| p.game.iter().any(|g| g.0 == *k)), "{k}: no preset names it");
         }
+        assert_eq!(PRESETS[STRONG].iter().filter(|p| !p.screen.is_empty()).count(), 2);
+        assert!(PRESETS[STRONG].iter().all(|p| p.about.contains(" GB")) && PRESETS[STRONG.end].name == "12 GB card");
         assert_eq!(for_card(24_564).map(|i| PRESETS[i].name), Some("Balanced"));
         assert_eq!(for_card(16_303).map(|i| PRESETS[i].name), Some("Balanced"));
         assert_eq!(for_card(12_282).map(|i| PRESETS[i].name), Some("12 GB card"));

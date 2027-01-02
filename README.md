@@ -25,7 +25,7 @@
 | **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
 | **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. Stronger PCs have the Series X's and the PS5 Pro's picture; on a card that is not enough for those, expect low fps, stutter or a crash. |
 | **How fast** | About 29 real frames a second on average in a stream with OBS on the same PC, down to 21 in the heaviest streets with draw distance at 100 % (v0.0.7). With draw distance at 80 % and a limit of 30, v0.0.6 held 30.0 on average for more than two hours, 27.2 in its worst five seconds. Without a limit: 38 to 39 on average, up to 53. With frame generation the screen shows about twice that. (RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction. Measured on this one PC only.) |
-| **This version** | v0.1.1: a launcher and an F10 menu laid out anew, and NVIDIA's frame generation for RTX 20 and 30 cards to try. The game itself is that of v0.1.0. If something is wrong, [v0.1.0](https://github.com/rumlauncher/Rum/releases/tag/v0.1.0) is still there. |
+| **This version** | v0.1.2: a new look for the launcher, and a button to tell us how RUM ran for you. The game itself is that of v0.1.1. If something is wrong, [v0.1.1](https://github.com/rumlauncher/Rum/releases/tag/v0.1.1) is still there. |
 | **RTX 30, or 20** | NVIDIA frame generation can be tried on these older cards: the first row on Settings, Frames. Not tried by us. RUM itself needs Resizable BAR, which NVIDIA does not officially offer on RTX 20, so there the game may not start at all. |
 | **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
 | **Setup** | Unpack it and press `Play`. It asks for your copy of the game, downloads the rest, and plays. The first start makes the shaders, about 10 minutes. |
@@ -93,7 +93,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.1.1.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+1. **Unpack RUM.** Download `Rum-v0.1.2.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Play shows step 1 of 3, and its button always does the next one.
 3. **Choose your game.** Press `Play`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Play` again. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
@@ -198,7 +198,8 @@ without steps, walking and radio keys, and options for the map.
 
 ## When something goes wrong
 
-**Please send the log, also when it runs well.** We have one PC to test on, so every other card is known only from you.
+**Please tell us how it ran, also when it ran well**, on [RUM's page on RecompLauncher](https://recomplauncher.com/game/rum), with your card and your settings, and send the log if you can.
+We have one PC to test on, so every other card is known only from you, and others with your card look there first.
 
 1. In the launcher: **Logs**, **Logs for a bug report**, **Zip**. It takes your Windows user name out and sends nothing by itself.
 2. Attach the zip to your report on RecompLauncher, in #test-reports on [our Discord server](https://discord.gg/k7pGVJbyj7) or [our Fluxer server](https://fluxer.gg/8gVyE6ZW), or to an [issue here](https://github.com/rumlauncher/Rum/issues), with a line on what you did and what you saw.

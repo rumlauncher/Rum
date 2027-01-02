@@ -239,6 +239,7 @@ pub fn text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32, sem
 /// The same for what the player typed: as it is.
 #[allow(clippy::too_many_arguments)]
 pub fn typed_text(p: &Painter, x: f32, mid: f32, align: Align, s: &str, size: f32, semibold: bool, c: Color32) -> Rect {
+    let c = readable(mid, c);
     let g = p.layout_no_wrap(s.to_owned(), font(size, semibold), c);
     let at = place(&g, x, mid, align, cap(size, semibold));
     let r = Rect::from_min_size(at, g.size());
@@ -262,6 +263,7 @@ pub fn measure(p: &Painter, s: &str, size: f32, semibold: bool) -> f32 {
 /// `s` at `x`, cut at `room` with its last 16 px fading out instead of an ellipsis. Its width.
 #[allow(clippy::too_many_arguments)]
 pub fn fade_text(p: &Painter, x: f32, mid: f32, s: &str, size: f32, semibold: bool, c: Color32, room: f32) -> f32 {
+    let c = readable(mid, c);
     if room <= 4.0 {
         return 0.0;
     }
@@ -353,6 +355,12 @@ pub fn drop(p: &Painter, x: f32, mid: f32, c: Color32) {
 
 /// A section's title behind a drop.
 pub fn caps(p: &Painter, x: f32, mid: f32, s: &str, c: Color32) {
+    // (On the rum's surface it gets a dark ground, or the gold would run through it.)
+    let ground = Rect::from_min_max(pos2(x - 8.0, mid - 12.0), pos2(x + 26.0 + measure(p, s, T_BASE, true), mid + 12.0));
+    let dark = in_rum(ground);
+    if dark > 0.66 {
+        p.rect_filled(ground, CornerRadius::same(8), col([20, 10, 6], (dark - 0.66) / 0.28 * 0.94));
+    }
     drop(p, x, mid, col(ACCENT, 1.0));
     text(p, x + 16.0, mid, Align::Min, s, T_BASE, true, c);
 }
@@ -457,10 +465,25 @@ pub fn chamfer(p: &Painter, r: Rect, cut: f32, fill: Color32, edge: Color32) {
 
 /// A card: `r` in `fill`, its corners rounded by `cut`, its edge the ink at `ring`.
 pub fn panel(p: &Painter, r: Rect, cut: f32, fill: Color32, ring: f32) {
+    let dark = in_rum(r);
+    if dark > 0.0 {
+        fill_mesh(p, &outline(r, cut), |_| col([20, 10, 6], dark));
+    }
     chamfer(p, r, cut, fill, white(ring));
     // Light in the pane: from its upper edge, gone at a third of a tall one.
     let lit = r.height().min(90.0) * 0.6;
     fill_mesh(p, &outline(r, cut), |q| white(0.075 * (1.0 - (q.y - r.top()) / lit).clamp(0.0, 1.0)));
+    // A pane wholly in the rum is a block of ice: a pale edge, and light on its upper left corner. (Straight, and dark inside: its words are to be read.)
+    let ice = ((r.top() - RUM.with(std::cell::Cell::get) - 8.0) / 24.0).clamp(0.0, 1.0);
+    if ice > 0.0 {
+        chamfer(p, r, cut, col(ICE, 0.09 * ice), col(ICE, 0.55 * ice));
+        // (The block is thick: its inner face.)
+        chamfer(p, r.shrink(5.0), cut - 4.0, col([14, 12, 12], 0.34 * ice), col(ICE, 0.15 * ice));
+        let (x, y) = (r.left() + cut + 3.0, r.top() + cut + 3.0);
+        let glint = Stroke::new(1.8, white(0.75 * ice));
+        p.line_segment([pos2(x, r.top() + 3.0), pos2(x + 26.0, r.top() + 3.0)], glint);
+        p.line_segment([pos2(r.left() + 3.0, y), pos2(r.left() + 3.0, (y + 12.0).min(r.bottom() - cut))], glint);
+    }
     pointer_light(p, r, cut);
 }
 
@@ -894,8 +917,17 @@ static LINKS: &[u8] = include_bytes!("../assets/links.rgba");
 const LINK_SIZE: usize = 96;
 
 pub fn link_mark(p: &Painter, r: Rect, n: usize, tint: Color32) {
+    mark_of(p, r, n, tint, "rum-links", |rgba| rgba.to_vec());
+}
+
+/// The same in one colour, for the rum of the window's foot.
+pub fn link_mark_plain(p: &Painter, r: Rect, n: usize, tint: Color32) {
+    mark_of(p, r, n, tint, "rum-links-plain", |rgba| rgba.chunks_exact(4).flat_map(|c| [255, 255, 255, c[3]]).collect());
+}
+
+fn mark_of(p: &Painter, r: Rect, n: usize, tint: Color32, name: &'static str, texels: fn(&[u8]) -> Vec<u8>) {
     let many = LINKS.len() / (4 * LINK_SIZE * LINK_SIZE);
-    let all = picture(p, "rum-links", || egui::ColorImage::from_rgba_unmultiplied([LINK_SIZE * many, LINK_SIZE], LINKS));
+    let all = picture(p, name, || egui::ColorImage::from_rgba_unmultiplied([LINK_SIZE * many, LINK_SIZE], &texels(LINKS)));
     let wide = 1.0 / many as f32;
     p.image(all, r, Rect::from_min_max(pos2(n as f32 * wide, 0.0), pos2((n + 1) as f32 * wide, 1.0)), tint);
 }
@@ -957,6 +989,7 @@ pub fn banner_ends(h: f32) -> [f32; 2] {
 /// A page's banner, as wide as `r`: a card of glass, rum behind a wavy edge at its left, the head of a cask at its right.
 pub fn banner(p: &Painter, r: Rect) {
     let art = picture(p, "rum-banner", || egui::ColorImage::from_rgba_unmultiplied(BANNER_SIZE, BANNER));
+    p.rect_filled(r, CornerRadius::same(CUT_BANNER as u8), col([20, 10, 6], in_rum(r)));
     p.rect_filled(r, CornerRadius::same(CUT_BANNER as u8), col(CARD, 0.62));
     let [left, right] = banner_ends(r.height());
     let [l, e] = BANNER_ENDS;
@@ -974,12 +1007,153 @@ pub fn banner(p: &Painter, r: Rect) {
     p.rect_stroke(r, CornerRadius::same(round), Stroke::new(1.0, white(BORDER)), StrokeKind::Inside);
 }
 
-/// The face of the rum: a gentle wave of gold from `x0` to `x1`.
-pub fn wave(p: &Painter, x0: f32, x1: f32, y: f32) {
-    let steps = ((x1 - x0) / 6.0).ceil().max(1.0) as usize;
-    let at = |k: usize| x0 + (x1 - x0) * k as f32 / steps as f32;
-    let line = (0..=steps).map(|k| pos2(at(k), y + 2.2 * (at(k) / 27.0).sin() + (at(k) / 14.3 + 1.0).sin())).collect();
-    p.add(Shape::line(line, Stroke::new(2.0, col(ACCENT, 1.0))));
+const ICE: Rgb = [222, 240, 246];
+
+/// A piece of ice in the rum: `r` turned by `tilt` (radians), `hot` 0 to 1 under the pointer.
+pub fn ice(p: &Painter, r: Rect, tilt: f32, hot: f32) {
+    let (sin, cos) = tilt.sin_cos();
+    let turned = |v: Vec2| r.center() + vec2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
+    // A block with round corners, `less` smaller on every side.
+    let block = |less: f32, round: f32| {
+        let half = r.size() * 0.5 - Vec2::splat(less);
+        let corners = [(1.0, 1.0, 0.0), (-1.0, 1.0, 1.0), (-1.0, -1.0, 2.0), (1.0, -1.0, 3.0)];
+        corners.into_iter().flat_map(|(sx, sy, n)| (0..=4).map(move |k| (sx, sy, (n + k as f32 / 4.0) * std::f32::consts::FRAC_PI_2)))
+            .map(|(sx, sy, a)| turned(vec2(sx * (half.x - round) + round * a.cos(), sy * (half.y - round) + round * a.sin())))
+            .collect::<Vec<_>>()
+    };
+    p.add(Shape::convex_polygon(block(0.0, 7.0), col(ICE, 0.24 + 0.14 * hot), Stroke::new(1.2, col(ICE, 0.62 + 0.30 * hot))));
+    p.add(Shape::convex_polygon(block(4.0, 5.0), col([70, 30, 8], 0.34), Stroke::new(1.0, col(ICE, 0.16))));
+    // (Light on its upper left edge.)
+    let half = r.size() * 0.5;
+    p.line_segment([turned(vec2(8.0 - half.x, 2.4 - half.y)), turned(vec2((18.0 - half.x).min(half.x - 8.0), 2.4 - half.y))], Stroke::new(1.6, white(0.85)));
+    p.line_segment([turned(vec2(2.4 - half.x, 8.0 - half.y)), turned(vec2(2.4 - half.x, 13.0 - half.y))], Stroke::new(1.6, white(0.60)));
+}
+
+/// Words and marks on the rum: cream.
+pub const ON_RUM: Rgb = [255, 240, 214];
+
+/// A pour, in seconds: how long it lasts with its rings and bubbles, how long the stream falls, and when it stops.
+pub const POUR: f32 = 1.9;
+pub const FALLS: f32 = 0.16;
+const ENDS: f32 = 0.85;
+
+/// The window as a glass over `glass`, with rum from `top` down: its surface seen a little from above, the rum under it, darker the deeper,
+/// and the thick glass it stands in. `slosh` (0 at rest) makes its waves higher, and `run` moves them. `poured`: the seconds since rum
+/// was poured in from above, until [`POUR`].
+pub fn glass_of_rum(p: &Painter, glass: Rect, top: f32, slosh: f32, run: f32, poured: Option<f32>) {
+    RUM.with(|r| r.set(top));
+    let r = Rect::from_min_max(pos2(glass.left(), top), glass.max);
+    const STEP: f32 = 3.0;
+    let steps = (r.width() / STEP).ceil().max(1.0) as u32;
+    let x = |k: u32| r.left() + r.width() * k as f32 / steps as f32;
+    // (The stream comes down under the bottle, at the left; rings run out from where it lands.)
+    let at = glass.left() + 24.0;
+    let falls = poured.map_or(0.0, |t| (t / FALLS).clamp(0.0, 1.0).powi(2));
+    let landed = poured.map_or(0.0, |t| (t - FALLS).max(0.0));
+    let rings = |x: f32| {
+        let d = (x - at).abs();
+        let here = ((landed * 900.0 - d) / 80.0).clamp(0.0, 1.0) * ((POUR - FALLS - landed) / 0.7).clamp(0.0, 1.0);
+        -9.0 * here * (-d / 330.0).exp() * (d / 24.0 - landed * 13.0).cos()
+    };
+    let front = |x: f32| r.top() + 5.0 + if landed > 0.0 { rings(x) } else { 0.0 } + (2.0 + 6.0 * slosh) * (x / 46.0 - run).sin() + (1.0 + 2.0 * slosh) * (x / 23.0 + 1.0 + run * 0.7).sin();
+    // (The far side of the surface: higher, its waves the same but flatter, so that the two never meet.)
+    let back = |x: f32| r.top() - 4.0 + (front(x + 30.0) - r.top() - 5.0) * 0.45;
+    let mut m = Mesh::default();
+    for k in 0..=steps {
+        let x = x(k);
+        let (b, f) = (back(x), front(x));
+        let deep = r.bottom() - f;
+        for (y, c, a) in [(b, [226, 142, 52], 0.80), (f, [255, 186, 92], 0.92), (f, [142, 70, 18], 1.0), (f + (deep * 0.45).min(150.0), [86, 40, 13], 1.0), (r.bottom(), [44, 20, 8], 1.0)] {
+            m.colored_vertex(pos2(x, y), col(c, a));
+        }
+    }
+    for k in 0..steps {
+        for row in [0, 2, 3] {
+            let a = k * 5 + row;
+            m.add_triangle(a, a + 1, a + 5);
+            m.add_triangle(a + 1, a + 6, a + 5);
+        }
+    }
+    p.add(Shape::mesh(m));
+    // The light on the near edge, and fainter on the far one.
+    let line = |y: &dyn Fn(f32) -> f32| (0..=steps).map(|k| pos2(x(k), y(x(k)))).collect::<Vec<_>>();
+    p.add(Shape::line(line(&back), Stroke::new(1.5, col([255, 206, 132], 1.0))));
+    p.add(Shape::line(line(&front), Stroke::new(2.0, col([255, 236, 190], 0.95))));
+    if let Some(t) = poured {
+        // Bubbles, up from the bottom and gone at the surface.
+        for k in 0..26 {
+            let k = k as f32;
+            let up = (landed - 0.25 * (k * 0.377).fract()) / (0.65 + 0.45 * (k * 0.271).fract());
+            if (0.0..1.0).contains(&up) {
+                let x = r.left() + r.width() * (k * 0.618).fract() + 5.0 * (up * 9.0 + k).sin();
+                let y = r.bottom() - 8.0 - (r.bottom() - 8.0 - front(x)) * up;
+                let a = (up * std::f32::consts::PI).sin();
+                p.circle(pos2(x, y), 1.5 + 2.5 * (k * 0.713).fract(), white(0.10 * a), Stroke::new(1.0, col([255, 220, 160], 0.75 * a)));
+            }
+        }
+        // The stream: down to the surface, and at its end its tail after it.
+        let tail = ((t - ENDS) / FALLS).clamp(0.0, 1.0).powi(2);
+        let (y0, y1) = (glass.top() + (front(at) - glass.top()) * tail, glass.top() + (front(at) + 3.0 - glass.top()) * falls);
+        if y1 > y0 + 1.0 {
+            let side = |s: f32| (0..=60).map(move |k| k as f32 / 60.0).map(move |f| { let y = y0 + (y1 - y0) * f; pos2(at + s * (4.5 - 1.5 * f + 0.7 * (y / 26.0 - t * 22.0).sin()), y) }).collect::<Vec<_>>();
+            let (a, b) = (side(-1.0), side(1.0));
+            let mut m = Mesh::default();
+            for (q, w) in a.iter().zip(&b) {
+                m.colored_vertex(*q, col([206, 112, 32], 0.96));
+                m.colored_vertex(q.lerp(*w, 0.4), col([255, 206, 122], 1.0));
+                m.colored_vertex(*w, col([186, 92, 24], 0.96));
+            }
+            for k in 0..60u32 {
+                for side in 0..2 {
+                    let i = k * 3 + side;
+                    m.add_triangle(i, i + 1, i + 3);
+                    m.add_triangle(i + 1, i + 4, i + 3);
+                }
+            }
+            p.add(Shape::mesh(m));
+        }
+        // Drops thrown up where it lands.
+        for k in 0..7 {
+            let k = k as f32;
+            let s = landed - 0.07 * k;
+            if s > 0.0 && s < 0.42 {
+                let y = front(at) - 95.0 * s + 300.0 * s * s;
+                p.circle_filled(pos2(at + (k * 0.618).fract() * 90.0 * s - 8.0 * s, y.min(front(at))), 1.6 + (k * 0.37).fract(), col([255, 206, 122], 1.0 - s / 0.42));
+            }
+        }
+    }
+    // The glass: its thick foot, and the light down both walls.
+    let foot = Rect::from_min_max(pos2(r.left(), r.bottom() - 6.0), r.max);
+    p.rect_filled(foot, CornerRadius::ZERO, white(0.10));
+    p.line_segment([foot.left_top(), foot.right_top()], Stroke::new(1.0, white(0.28)));
+    for (x, a) in [(r.left() + 5.0, 0.30), (r.left() + 9.0, 0.10), (r.right() - 5.0, 0.22)] {
+        p.line_segment([pos2(x, glass.top() + 10.0), pos2(x, r.bottom() - 11.0)], Stroke::new(2.0, white(a)));
+    }
+}
+
+thread_local! {
+    /// Where the rum begins in the window, from its top.
+    static RUM: std::cell::Cell<f32> = const { std::cell::Cell::new(f32::INFINITY) };
+}
+
+/// How dark a pane over `r` is made so that its words stand out: more in the rum, and most where the rum's bright surface is behind it.
+fn in_rum(r: Rect) -> f32 {
+    let top = RUM.with(std::cell::Cell::get);
+    let (above, below) = (top - 12.0 - r.bottom(), r.top() - top - 14.0);
+    let near = 1.0 - above.max(below).max(0.0) / 20.0;
+    (0.94 * near).max(if below > 0.0 { 0.66 } else { 0.0 })
+}
+
+/// A word's colour at the height `y`: the sea's greens and the rum's own gold do not show on rum, there they are cream.
+pub fn readable(y: f32, c: Color32) -> Color32 {
+    let t = RUM.with(|r| ((y - r.get()) / 12.0).clamp(0.0, 1.0));
+    if t == 0.0 || c.a() == 0 {
+        return c;
+    }
+    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    let of = [(MUTED, [244, 228, 202]), (FAINT, [230, 208, 174]), (ACCENT, [255, 212, 134]), (ACCENT_INK, [255, 228, 172]), (WARNING, [255, 190, 160])];
+    let near = |k: Rgb| [(k[0], r), (k[1], g), (k[2], b)].into_iter().all(|(x, y)| x.abs_diff(y) <= 3);
+    of.into_iter().find(|(from, _)| near(*from)).map_or(c, |(from, to)| col(mix(from, to, t), f32::from(a) / 255.0))
 }
 
 /// Red, green, blue, alpha; the share of its width the two ends take.
@@ -1009,6 +1183,16 @@ pub fn focus_ring(p: &Painter, r: Rect, a: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn panes_are_darkest_on_the_rums_surface() {
+        RUM.with(|r| r.set(500.0));
+        let pane = |y: f32| in_rum(Rect::from_min_size(pos2(0.0, y), vec2(100.0, 50.0)));
+        assert_eq!((pane(100.0), pane(470.0), pane(700.0)), (0.0, 0.94, 0.66));
+        assert_eq!((readable(100.0, col(FAINT, 1.0)), readable(600.0, col(FAINT, 1.0))), (col(FAINT, 1.0), col([230, 208, 174], 1.0)));
+        RUM.with(|r| r.set(f32::INFINITY));
+        assert_eq!(pane(470.0), 0.0);
+    }
 
     #[test]
     fn the_pointers_light_fades_to_nothing() {
