@@ -7,6 +7,7 @@
 //! there without a barrier, on any queue (`barriers.rs` moves it out and home within a list).
 
 use std::collections::{HashSet, VecDeque};
+use std::ops::Range;
 use std::sync::atomic::{
     AtomicBool, AtomicU8, AtomicU32, AtomicU64,
     Ordering::{AcqRel, Acquire, Relaxed, Release},
@@ -25,6 +26,7 @@ use super::resources::{self, What};
 use super::slow::{self, On};
 use super::space::{Space, Wants};
 use crate::d3d::err;
+use crate::system::memory;
 
 pub(crate) const TARGET: u32 = 1;
 pub(crate) const DEPTH: u32 = 2;
@@ -492,19 +494,58 @@ fn idle(all: &Map<usize, Arc<Tex>>, now: u64) -> Vec<Idle<'_>> {
         _ => None,
     };
     let written: Vec<_> = all.iter().filter_map(|(&object, t)| Some((takes(object, t)?, t.wrote.load(Relaxed)))).collect();
-    let why = |used: u64, object: usize, t: &Tex| {
-        if !t.title.drawn() {
-            Why::File
-        } else if t.in_place.is_some() {
-            Why::Read
-        } else if let Some(its) = takes(object, t) {
-            let over = written.iter().any(|(o, wrote)| *wrote > used && o.start < its.end && its.start < o.end);
-            if over { Why::Goes } else { Why::Keeps }
-        } else {
-            Why::Nowhere
+    let mut all: Vec<_> = unused.into_iter().map(|(used, object, tex)| Idle { used, object, tex, why: why_idle(&written, takes(object, tex), used, tex) }).collect();
+    if by_pages() && all.iter().any(|i| i.why == Why::Keeps) {
+        if memory::pool_moved() {
+            POOL_SINCE.store(now, Relaxed);
         }
-    };
-    unused.into_iter().map(|(used, object, tex)| Idle { used, object, tex, why: why(used, object, tex) }).collect()
+        let asked: Vec<_> = all.iter().map(|i| (if i.why == Why::Keeps { takes(i.object, i.tex) } else { None }, i.used)).collect();
+        let gone = memory::pool_pages(|pages| buried(&asked, &written, POOL_SINCE.load(Relaxed), pages));
+        all.iter_mut().zip(gone).filter(|(_, gone)| *gone).for_each(|(i, _)| i.why = Why::Goes);
+    }
+    all
+}
+
+/// The frame in which another page came behind an address of the engine's pool at last, as far as we looked.
+static POOL_SINCE: AtomicU64 = AtomicU64::new(0);
+
+/// `LARP_PC_RENDER_POOL_PAGES=0`: only addresses say whether an idle texture was written over, not the pages of the engine's pool.
+fn by_pages() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("LARP_PC_RENDER_POOL_PAGES").map_or(true, |v| v.trim() != "0"))
+}
+
+/// Of which of `asked` (where each lies, when it was used last) nothing at all is left on the console: every page behind it was written by another since. The
+/// engine lays one page behind several addresses, which [`why_idle`] cannot see. `written`: where each texture lies, and when it was written last. What was
+/// written until `since` may lie on other pages than those known now. (The rule is Xiaohu's, 4.2.4: `stale.rs`, `buried`.)
+fn buried(
+    asked: &[(Option<Range<u64>>, u64)], written: &[(Range<u64>, u64)], since: u64, pages: &dyn Fn(&Range<u64>) -> Option<Vec<u32>>,
+) -> Vec<bool> {
+    let mut last: Vec<u64> = Vec::new();
+    for (at, wrote) in written.iter().filter(|&&(_, wrote)| wrote > since) {
+        for page in pages(at).into_iter().flatten() {
+            let page = page as usize;
+            if last.len() <= page {
+                last.resize(page + 1, 0);
+            }
+            last[page] = last[page].max(*wrote);
+        }
+    }
+    let gone = |at: &Range<u64>, used: u64| pages(at).is_some_and(|all| all.iter().all(|&page| last.get(page as usize).is_some_and(|&wrote| wrote > used)));
+    asked.iter().map(|(at, used)| at.as_ref().is_some_and(|at| gone(at, *used))).collect()
+}
+
+fn why_idle(written: &[(Range<u64>, u64)], its: Option<Range<u64>>, used: u64, t: &Tex) -> Why {
+    if !t.title.drawn() {
+        Why::File
+    } else if t.in_place.is_some() {
+        Why::Read
+    } else if let Some(its) = its {
+        let over = written.iter().any(|(o, wrote)| *wrote > used && o.start < its.end && its.start < o.end);
+        if over { Why::Goes } else { Why::Keeps }
+    } else {
+        Why::Nowhere
+    }
 }
 
 /// See the module.
@@ -1401,6 +1442,20 @@ pub(crate) fn as_desc<T, const N: usize>(words: &[u32; N]) -> T {
 
 #[cfg(test)]
 mod tests {
+    /// Dead is one all of whose pages others wrote behind other addresses since it was used.
+    #[test]
+    fn a_texture_is_gone_when_others_wrote_all_its_pages() {
+        // (Addresses 0 to 3 have the pages 0 to 3; 10 to 13 the same ones again; 20 on have others.)
+        let pages = |r: &super::Range<u64>| (r.end <= 30).then(|| r.clone().map(|a| if a < 20 { a as u32 % 10 } else { a as u32 }).collect::<Vec<_>>());
+        let gone = |written: &[(super::Range<u64>, u64)], since| super::buried(&[(Some(0..4), 100), (Some(40..41), 100), (None, 100)], written, since, &pages);
+        assert_eq!(gone(&[(0..4, 90), (10..14, 101)], 0), [true, false, false]);
+        assert_eq!(gone(&[(0..4, 90), (10..12, 101), (12..14, 150)], 0), [true, false, false], "by two together");
+        assert_eq!(gone(&[(0..4, 90), (10..13, 200)], 0), [false; 3], "a page is left");
+        assert_eq!(gone(&[(0..4, 90), (10..14, 100)], 0), [false; 3], "not since it was used");
+        assert_eq!(gone(&[(0..4, 90), (10..14, 101)], 101), [false; 3], "the pages lay elsewhere then");
+        assert_eq!(gone(&[(0..4, 90), (20..24, 200)], 0), [false; 3], "other pages");
+    }
+
     use super::*;
     use crate::render::testgpu::Gpu;
 

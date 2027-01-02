@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
 use windows_sys::Win32::Foundation::FILETIME;
+use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessorPerformanceInformation};
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes, GetSystemTimes};
 
@@ -42,6 +43,9 @@ impl Spent {
 pub(super) struct Load {
     spent: Option<(Instant, Spent)>,
     processor: Option<[f32; 2]>,
+    /// What each of the processor's threads had done, and how busy it was since.
+    each: Vec<[i64; 2]>,
+    cores: Vec<f32>,
     /// The time each thread had taken, and how busy the busiest was since.
     threads: HashMap<u32, Duration>,
     busiest: Option<f32>,
@@ -68,6 +72,9 @@ impl Load {
                     self.processor = spent.since(before);
                     self.spent = Some((now, spent));
                 }
+                let each = if all { each_done() } else { Vec::new() };
+                self.cores = if each.len() == self.each.len() { each.iter().zip(&self.each).map(|(&now, &before)| busy(now, before)).collect() } else { Vec::new() };
+                self.each = each;
                 self.busiest = if all { self.busiest(over) } else { None };
                 let copied = has.map(|has| has.copied);
                 self.copies = copied.zip(self.copied).map(|(now, before)| now.saturating_sub(before) as f32 / over);
@@ -83,6 +90,8 @@ impl Load {
         figures.card_memory = render::card_memory_used();
         figures.waiting = render::pipelines_waiting();
         figures.busiest = self.busiest;
+        figures.cores = self.cores.clone();
+        figures.names = [render::card_name().map(short), processor_name()];
         figures.card_has = render::card_memory_all();
         figures.beside = render::card_memory_beside();
         figures.kinds = has.map(|has| has.kinds);
@@ -103,6 +112,43 @@ impl Load {
         self.threads = threads;
         most
     }
+}
+
+/// Time with nothing to do and all time, of each of the processor's threads (up to 64).
+fn each_done() -> Vec<[i64; 2]> {
+    // SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION: idle, kernel (with the idle time in it), user, two more, and a count.
+    let mut of = [[0i64; 6]; 64];
+    let mut wrote = 0;
+    // SAFETY: a question about the system, with room for the answer and how large it is.
+    let code = unsafe { NtQuerySystemInformation(SystemProcessorPerformanceInformation, of.as_mut_ptr().cast(), size_of_val(&of) as u32, &mut wrote) };
+    let many = if code < 0 { 0 } else { wrote as usize / size_of::<[i64; 6]>() };
+    of.iter().take(many).map(|t| [t[0], t[1] + t[2]]).collect()
+}
+
+/// How busy one was between the two, from 0 to 1.
+fn busy([idle, all]: [i64; 2], before: [i64; 2]) -> f32 {
+    let all = all - before[1];
+    if all <= 0 { 0.0 } else { (1.0 - (idle - before[0]) as f32 / all as f32).clamp(0.0, 1.0) }
+}
+
+/// A name without what every one has.
+fn short(name: &str) -> String {
+    let name = name.split(" with ").next().unwrap_or(name);
+    let name = ["NVIDIA ", "(R)", "(TM)", "(tm)", "AMD ", "Intel ", " CPU", " Processor", "Laptop GPU"].iter().fold(name.to_owned(), |name, what| name.replace(what, ""));
+    let words: Vec<_> = name.split_whitespace().filter(|word| !word.ends_with("-Core")).collect();
+    words.join(" ")
+}
+
+/// What the processor calls itself.
+fn processor_name() -> Option<String> {
+    use std::arch::x86_64::__cpuid;
+    static NAME: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    let asks = || {
+        let words = (__cpuid(0x8000_0000).eax >= 0x8000_0004).then(|| [2, 3, 4].map(|n| __cpuid(0x8000_0000 + n)))?;
+        let bytes: Vec<u8> = words.iter().flat_map(|w| [w.eax, w.ebx, w.ecx, w.edx]).flat_map(u32::to_le_bytes).take_while(|&b| b != 0).collect();
+        Some(short(&String::from_utf8_lossy(&bytes))).filter(|name| !name.is_empty())
+    };
+    NAME.get_or_init(asks).clone()
 }
 
 /// The game's memory (what is its alone, in the PC's memory or put away), what is free, and all there is.
@@ -132,6 +178,16 @@ mod tests {
         assert_eq!(before.since(before), None);
         // (Idle time is counted by itself, and may be a little more than all.)
         assert_eq!(Spent { game: 100, idle: 7000, all: 10_000 }.since(before), Some([0.0, 0.0]));
+    }
+
+    #[test]
+    fn each_thread_of_the_processor_has_its_own_load_and_names_are_short() {
+        assert_eq!([busy([150, 300], [100, 100]), busy([100, 100], [100, 100]), busy([500, 300], [100, 100])], [0.75, 0.0, 0.0]);
+        let all = each_done();
+        assert!(!all.is_empty() && all.iter().all(|&[idle, all]| idle >= 0 && all > 0), "{all:?}");
+        assert!(processor_name().is_some());
+        let names = ["NVIDIA GeForce RTX 5060", "AMD Ryzen 7 9700X 8-Core Processor", "AMD Ryzen 5 5600G with Radeon Graphics", "Intel(R) Core(TM) i5-12400F", "AMD Radeon RX 7900 XTX"];
+        assert_eq!(names.map(short), ["GeForce RTX 5060", "Ryzen 7 9700X", "Ryzen 5 5600G", "Core i5-12400F", "Radeon RX 7900 XTX"]);
     }
 
     #[test]

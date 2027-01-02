@@ -4,7 +4,7 @@ use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::RECT;
 use windows_sys::Win32::Graphics::Gdi::*;
 
-use super::page::{ACCENT, Colour, EDGE, GOOD, How, Mark, Page, Side, VALUE};
+use super::page::{ACCENT, Colour, EDGE, GOOD, How, LINE, Mark, Page, Side, VALUE};
 
 /// How round its corners are, in the height of its text.
 const ROUND: f32 = 0.75;
@@ -123,6 +123,33 @@ impl Canvas {
                     *t = mixed(*t, ACCENT, 0.42 - 0.27 * (above - from[1]) / high);
                 }
                 *t = mixed(*t, if filled { VALUE } else { ACCENT }, (below.min(lower) - above.max(upper)).clamp(0.0, 1.0));
+            }
+        }
+    }
+
+    /// Three quarters of a ring, from the lower left over the top to the lower right, and as much of it in colour as there is.
+    fn ring(&mut self, from: [f32; 2], high: f32, part: f32, colour: [Colour; 2]) {
+        const WHOLE: f32 = 1.5 * std::f32::consts::PI;
+        let [width, height] = self.size;
+        let (thick, middle) = (high * 0.055, high / 2.0);
+        let round = middle - thick;
+        let (left, top) = (from[0].max(0.0) as usize, from[1].max(0.0) as usize);
+        // How far a place is from an arc of this length, whose ends are round.
+        let far = |x: f32, y: f32, long: f32| {
+            let angle = ((-x).atan2(y) - WHOLE / 6.0).rem_euclid(std::f32::consts::TAU);
+            let end = |angle: f32| (x + round * (angle + WHOLE / 6.0).sin()).hypot(y - round * (angle + WHOLE / 6.0).cos());
+            if angle <= long { (x.hypot(y) - round).abs() } else { end(0.0).min(end(long)) }
+        };
+        let texels = self.texels();
+        for y in top..((from[1] + high).ceil().max(0.0) as usize).min(height) {
+            for x in left..((from[0] + high).ceil().max(0.0) as usize).min(width) {
+                let (dx, dy) = (x as f32 + 0.5 - from[0] - middle, y as f32 + 0.5 - from[1] - middle);
+                let covers = |long| (thick + 0.5 - far(dx, dy, long)).clamp(0.0, 1.0);
+                let t = &mut texels[y * width + x];
+                *t = mixed(*t, LINE, covers(WHOLE));
+                if part > 0.0 {
+                    *t = mixed(*t, between(colour, (dx + middle) / high), covers(WHOLE * part.min(1.0)));
+                }
             }
         }
     }
@@ -253,6 +280,7 @@ pub(super) fn paint(page: &Page, em: f32) -> Result<([u32; 2], Vec<u32>), String
                 }
                 canvas.graph([left, up], [right, down], numbers, top, filled);
             }
+            Mark::Ring { at, high, part, colour } => canvas.ring(px(at), high * em, part, colour),
             Mark::Logo { at, high } => canvas.drawing((LOGO_TEXELS, LOGO_SIZE), px(at), (high * em).round()),
             Mark::Trophy { at, high } => canvas.drawing((TROPHY_TEXELS, TROPHY_SIZE), px(at), (high * em).round()),
             Mark::Words { .. } => {}
@@ -317,7 +345,7 @@ fn laid(t: u32, inside: f32, covers: f32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::panels::page::{GROUND, GROUNDS, HEAD, TEXT};
+    use crate::panels::page::{self, GROUND, GROUNDS, HEAD, TEXT};
 
     #[test]
     fn what_is_on_a_ground_that_lets_the_game_through_does_not() {
@@ -384,6 +412,24 @@ mod tests {
         let colours: std::collections::HashSet<_> = (22..50).flat_map(|y| (22..120).map(move |x| (x, y))).map(|(x, y)| at(x, y)).collect();
         assert!(colours.len() > 300, "{}", colours.len());
         assert_eq!([LOGO_TEXELS.len(), TROPHY_TEXELS.len()], [LOGO_SIZE, TROPHY_SIZE].map(|[w, h]| w * h * 4));
+    }
+
+    #[test]
+    fn a_ring_is_open_below_and_coloured_as_far_as_there_is() {
+        let painted = |part| {
+            let mut page = Page::wide(12.0);
+            page.more(12.0);
+            page.marks.push(Mark::Ring { at: [1.0, 1.0], high: 10.0, part, colour: [ACCENT; 2] });
+            paint(&page, 10.0).unwrap().1
+        };
+        let over = |c: Colour| laid(texel(c), 50.0, covering(texel(c), texel(GROUND), page::COVERS));
+        // At the left, above, at the right, below and in the middle.
+        let at = |texels: &[u32]| [(15, 60), (60, 15), (104, 60), (60, 104), (60, 60)].map(|(x, y)| texels[y * 120 + x]);
+        let [none, line, colour] = [GROUND, LINE, ACCENT].map(over);
+        assert_eq!(at(&painted(0.0)), [line, line, line, none, none]);
+        assert_eq!(at(&painted(0.4)), [colour, line, line, none, none]);
+        assert_eq!(at(&painted(0.6)), [colour, colour, line, none, none]);
+        assert_eq!(at(&painted(7.0)), [colour, colour, colour, none, none]);
     }
 
     /// The menu has such texts. Windows read at address 2 for them, and the game was over.

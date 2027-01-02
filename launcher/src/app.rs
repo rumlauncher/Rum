@@ -152,6 +152,8 @@ enum Act {
     Maximise,
     Close,
     /// The page for gifts, in the browser.
+    /// The page of the newest RUM, in the browser.
+    NewerRum,
     /// One of `LINKS`.
     Link(usize),
     /// The console and preset for this card: for playing, or for streaming, too.
@@ -862,8 +864,8 @@ impl App {
             }
             match a {
                 Act::Page(p) => self.set_page(p, now),
-                Act::Link(n) => {
-                    let url = LINKS[n].1;
+                Act::NewerRum | Act::Link(_) => {
+                    let url = if let Act::Link(n) = a { LINKS[n].1 } else { crate::extras::RUM };
                     if !self.l.open(std::path::Path::new(url)) {
                         self.l.set_note(format!("The browser did not open. The page is {url}"), Tone::Fixed);
                     }
@@ -1536,6 +1538,27 @@ impl App {
             r
         } else {
             name
+        };
+        // (A newer one is told here, where the version is; it is got by a click only.)
+        let name = match self.l.newer_rum().map(|v| format!("Get v{v}")) {
+            Some(word) => {
+                let r = Rect::from_min_size(pos2(name.right() + 10.0, name.center().y - 10.0), vec2(theme::measure(p, &word, theme::T_XS, true) + 24.0, 20.0));
+                let id = Id::unique("newer-rum");
+                if let Some(resp) = self.hit(ui, None, r, bar, id, Sense::click()) {
+                    let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
+                    let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered(), 22.0);
+                    p.rect_filled(r, CornerRadius::same(10), col(SUCCESS, 0.85 + 0.15 * hot));
+                    theme::text(p, r.center().x, r.center().y, Align::Center, &word, theme::T_XS, true, col(SIDEBAR, 1.0));
+                    if resp.hovered() {
+                        self.want_tip(id.with("tip"), "A newer RUM is out. Opens its download page on GitHub in your browser, with what is new.".to_owned(), r, TIP_DELAY);
+                    }
+                    if resp.clicked() {
+                        acts.push(Act::NewerRum);
+                    }
+                }
+                r
+            }
+            None => name,
         };
         let credits = theme::text(p, x, bar.center().y + 11.0, Align::Min, &CREDITS.join(" \u{00b7} "), theme::T_XS, false, ink(FG_TERTIARY));
         let said = name.right().max(credits.right());

@@ -421,6 +421,7 @@ fn tell(o: &Opt) {
         Target::Sharpening => crate::render::sharpen::sharpens(value),
         Target::NeuralRendering => crate::render::neural::ask(value == Some(1.0)),
         Target::NeuralRenderingScale => crate::render::neural::ask_part(value.unwrap_or(1.0)),
+        Target::NeuralSkin => crate::render::neural::ask_skin(value),
         // (Nothing chosen: the language of Windows.)
         Target::Language => larp_core::i18n::set_language(value.map(|v| o.text(v)).as_deref()),
         _ => {}

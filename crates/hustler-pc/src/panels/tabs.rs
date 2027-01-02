@@ -56,6 +56,7 @@ pub(super) const TABS: [(&str, &str, &[&str]); 9] = [
             "upscaler_sharpener",
             "neural_rendering",
             "neural_rendering_scale",
+            "neural_rendering_skin",
             "scaling_mode",
             "taa",
             "texture_sharpness",

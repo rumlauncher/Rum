@@ -232,11 +232,33 @@ pub(crate) fn down() -> Keys {
 pub(crate) fn frame(down: Keys, keep: Keep) -> Keys {
     // SAFETY: a plain query. After `down` was read, so that no press in it is younger than this.
     let now = unsafe { GetTickCount() };
-    let held = latch().frame(down, now, keep);
+    let mut latch = latch();
+    if !latch.pressed.is_empty() && kept_by_a_mod(latch.pressed) {
+        latch.forget(Keys::EVERY);
+    }
+    let held = latch.frame(down, now, keep);
+    drop(latch);
     for (word, bits) in HELD.iter().zip(held.0) {
         word.store(bits, Relaxed);
     }
     held
+}
+
+/// Whether a mod has the keyboard for a panel of its own: it then answers our question about a key in Windows' place (AuxVI's radio panel does:
+/// Left is held, what is pressed is up). The window's messages would bring the game what the mod keeps from it.
+fn kept_by_a_mod(pressed: Keys) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+    type Ask = unsafe extern "system" fn(i32) -> i16;
+    static WINDOWS: std::sync::OnceLock<Option<Ask>> = std::sync::OnceLock::new();
+    const LEFT: u8 = 0x25;
+    // SAFETY: user32.dll is loaded, as this program imports it, and its function is of this kind.
+    let windows = WINDOWS.get_or_init(|| unsafe {
+        GetProcAddress(GetModuleHandleA(c"user32.dll".as_ptr().cast()), c"GetAsyncKeyState".as_ptr().cast()).map(|f| std::mem::transmute::<unsafe extern "system" fn() -> isize, Ask>(f))
+    });
+    let mut asked = pressed;
+    asked.insert(LEFT);
+    // SAFETY: plain queries.
+    windows.is_some_and(|windows| asked.iter().any(|vk| unsafe { (windows(vk.into()) < 0) != (GetAsyncKeyState(vk.into()) < 0) }))
 }
 
 /// What the frame being made was given.

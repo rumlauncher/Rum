@@ -25,7 +25,7 @@
 | **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
 | **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. |
 | **How fast** | About 29 real frames a second on average in a stream with OBS on the same PC, down to 21 in the heaviest streets with draw distance at 100 % (v0.0.7). With draw distance at 80 % and a limit of 30, v0.0.6 held 30.0 on average for more than two hours, 27.2 in its worst five seconds. Without a limit: 38 to 39 on average, up to 53. With frame generation the screen shows about twice that. (RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction. Measured on this one PC only.) |
-| **This version** | v0.0.9 hotfix: 177 shaders written anew for NVIDIA cards, a new launcher, multiplayer. If something is wrong, [v0.0.8](https://github.com/rumlauncher/Rum/releases/tag/v0.0.8) is still there. |
+| **This version** | v0.1.0: less graphics memory, a new F9 panel, a skin strength for neural rendering, and a launcher that tells of newer versions. If something is wrong, [v0.0.9](https://github.com/rumlauncher/Rum/releases/tag/v0.0.9-hotfix) is still there. |
 | **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
 | **Setup** | Unpack it, choose your copy of the game, press `Download`, press `Play`. The first start makes the shaders, about 10 minutes. |
 | **Your graphics card** | **Made and tested on NVIDIA** (RTX 30 or newer). **AMD is experimental**: we have no AMD card to test on. One player reports it running on an RX 6600M, for another it crashed on an RX 9060 XT as the world came up. Intel is not tried. |
@@ -92,7 +92,7 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.0.9-hotfix.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+1. **Unpack RUM.** Download `Rum-v0.1.0.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
 2. **Start `Rum.exe`.** The page Setup shows step 1 of 3.
 3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
 4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its

@@ -77,6 +77,8 @@ pub(super) enum Mark {
     /// Numbers from the left to the right as one line, as high as they are large: one of `top` is at the upper edge. Each of `lines` is a thin
     /// line across. `filled`: what lies below it is coloured too.
     Graph { at: [f32; 2], size: [f32; 2], numbers: Vec<f32>, top: f32, lines: Vec<f32>, filled: bool },
+    /// How much there is of something, as a ring open at the bottom, as high and as wide as this.
+    Ring { at: [f32; 2], high: f32, part: f32, colour: [Colour; 2] },
     /// The bottle and the name, as high as this.
     Logo { at: [f32; 2], high: f32 },
     /// A cup, as high and as wide as this.

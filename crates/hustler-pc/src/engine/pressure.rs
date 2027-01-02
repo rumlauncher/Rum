@@ -151,11 +151,18 @@ pub fn frame([used, given]: [u64; 2]) {
     let fits = given.saturating_sub(less);
     let given = given.min(limit);
     let step = PRESSURE.lock().unwrap_or_else(PoisonError::into_inner).frame(used, given, fits.min(given));
-    crate::system::card_has_left(room, STEP.load(Relaxed) >= COARSEST);
+    let over = over(used, fits, crate::render::strayed::reading().1, STEP.load(Relaxed));
+    crate::system::card_has_left(room, STEP.load(Relaxed) >= COARSEST, over);
     if let Some(step) = step {
         STEP.store(step, Relaxed);
         tracing::info!("streaming pressure: step {step} of {LAST} (0: as the engine chooses; from {} on objects are drawn less far); {} of {} MiB on the card, {} wanted", COARSEST + 1, used >> 20, given >> 20, target(given) >> 20);
     }
+}
+
+/// How much more is in use than fits, while some of it does lie outside and the textures' steps for that are taken. (On December 31, 2026, a card beside OBS
+/// had 6.4 GB in use of 6.6, and 70 to 420 MiB of them lay in ordinary memory for 24 minutes: what Windows gives was never passed, so nobody made room.)
+fn over(used: u64, fits: u64, outside: u64, step: u32) -> u64 {
+    if step >= FITTING && outside >= NOTHING { used.saturating_sub(fits) } else { 0 }
 }
 
 /// How much less than Windows says fits, by the last reading of its counter. (`LARP_CARD_FITS=0`: what it says is believed.)
@@ -254,6 +261,15 @@ mod tests {
         assert_eq!((run(&mut p, 299, 5900), run(&mut p, 1, 5900)), (vec![], vec![1]));
         // Nobody says what there is: everything stays.
         assert_eq!((p.frame(u64::MAX, 0, 0), p.step), (None, 1));
+    }
+
+    #[test]
+    fn room_is_made_only_for_what_does_lie_outside() {
+        let over = |used: u64, fits: u64, outside: u64, step| over(used << 20, fits << 20, outside << 20, step) >> 20;
+        assert_eq!(over(6435, 6157, 390, FITTING), 278, "December 31, 2026, 02:03");
+        assert_eq!(over(6435, 6157, 70, FITTING), 0, "what fits was learned too low");
+        assert_eq!(over(6435, 6157, 390, 2), 0, "coarser textures come first");
+        assert_eq!(over(6000, 6157, 390, FITTING), 0);
     }
 
     #[test]

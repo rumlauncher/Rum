@@ -55,6 +55,7 @@ pub enum Target {
     /// The size its model works at, each side as a part of the picture's
     /// (`larp_gpu::dlss::nr::ask_scale`): 1, 0.75 or 0.5.
     NeuralRenderingScale,
+    NeuralSkin,
     /// The pictures frame generation makes to each of the title's frames
     /// (`larp_gpu::dlssfg`): 0 none, 1 to 3.
     FrameGeneration,
@@ -191,6 +192,7 @@ impl Target {
             Target::RayReconstruction => Some("off"),
             Target::NeuralRendering => Some("off"),
             Target::NeuralRenderingScale => Some("100%"),
+            Target::NeuralSkin => Some("auto"),
             Target::Sharpener => Some("rcas"),
             Target::Reflex => Some("on"),
             Target::FrameWarp => Some("off"),
@@ -246,6 +248,7 @@ impl Target {
             | Target::RayReconstruction
             | Target::NeuralRendering
             | Target::NeuralRenderingScale
+            | Target::NeuralSkin
             | Target::FrameGeneration
             | Target::FrameGenerator
             | Target::TextureDetail
@@ -1067,6 +1070,16 @@ pub const SETTINGS: &[Setting] = &[
         about: "Sets the model resolution. Lower settings reduce GPU work and fine detail. The display resolution stays the same.",
         target: Target::NeuralRenderingScale,
         choices: &[c("100%", 1.0), c("75%", 0.75), c("50%", 0.5)],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "neural_rendering_skin",
+        page: Page::Picture,
+        label: "Neural Rendering skin strength",
+        about: "How strongly the model reshapes skin. Less keeps faces smoother and younger; the surroundings keep their full strength. Auto leaves it to the model.",
+        target: Target::NeuralSkin,
+        choices: &[c("auto", -1.0), c("0%", 0.0), c("17%", 0.17), c("33%", 0.33), c("50%", 0.5), c("67%", 0.67), c("83%", 0.83), c("100%", 1.0)],
         when: When::Now,
         env: None,
     },

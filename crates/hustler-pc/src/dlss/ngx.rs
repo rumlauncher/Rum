@@ -450,9 +450,9 @@ pub(crate) struct Work<'a> {
     pub(crate) reset: bool,
 }
 
-/// How the model works: as NVIDIA's own games have it. (It wants this when it is made, and for every picture.)
+/// How the model works: as NVIDIA's own games have it, but for the skin, which the player may choose. (It wants this when it is made, and for every picture.)
 fn as_usual(map: &Map) {
-    for (name, value) in [(c"DLSSNR.Intensity", 1.0), (c"DLSSNR.LocalToneStrength", 0.0), (c"DLSSNR.LocalStructureStrength", 1.0), (c"DLSSNR.SkinStructureStrength", -1.0)] {
+    for (name, value) in [(c"DLSSNR.Intensity", 1.0), (c"DLSSNR.LocalToneStrength", 0.0), (c"DLSSNR.LocalStructureStrength", 1.0), (c"DLSSNR.SkinStructureStrength", crate::render::neural::skin())] {
         map.set_f32(name, value);
     }
     for (name, value) in [(c"DLSSNR.Enabled", 1), (c"DLSSNR.Style", 0), (c"DLSSNR.UseAutoMask", 1), (c"DLSSNR.UICorrection", 1)] {
@@ -1025,5 +1025,81 @@ mod tests {
             assert!(seen[..2].iter().all(|v| (v - 0.25).abs() < 0.03) && seen[2..].iter().all(|v| (v - 0.75).abs() < 0.05), "{seen:?}");
         }
         assert_eq!(gpu.complaints(), Vec::<String>::new());
+    }
+
+    /// With `HUSTLER_DLSS=<folder with the models>`: `LARP_RR_MODEL` reaches the card. Two features of one model make the same picture of noise, two models do not.
+    /// (Alone in its process: it changes the environment.)
+    #[test]
+    fn each_model_of_reconstruction_makes_a_picture_of_its_own() {
+        let Some(models) = std::env::var_os("HUSTLER_DLSS") else { return };
+        let Some(gpu) = Gpu::get() else { return };
+        let ngx = Arc::new(Ngx::start(&gpu.device, models.as_ref(), &std::env::temp_dir()).expect("DLSS"));
+        ngx.reconstruction().expect("Ray Reconstruction");
+        let (small, large) = ([1120u32, 624u32], [1920u32, 1080u32]);
+        let half = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        let row = (small[0] * 8).next_multiple_of(256);
+        let filled = |of: &mut dyn FnMut(u32) -> [u16; 4]| {
+            let bytes: Vec<u8> = (0..row / 8 * small[1]).flat_map(|i| of(i).map(u16::to_le_bytes).concat()).collect();
+            let up = committed(&gpu.device, D3D12_HEAP_TYPE_DEFAULT, bytes.len() as u64, D3D12_RESOURCE_FLAG_NONE);
+            gpu.write_buffer(&up, 0, &bytes);
+            let to = texture(&gpu, small, half, D3D12_RESOURCE_FLAG_NONE);
+            copy(&gpu, &to, &up, small, row, true);
+            to
+        };
+        let mut seed = 1u32;
+        let noise = filled(&mut |_| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            [if seed >> 30 == 0 { 0x3C00 } else { 0x3000 }; 4]
+        });
+        let colours = filled(&mut |i| [if i / 64 % 2 == 0 { 0x3800 } else { 0x3400 }; 4]);
+        let reflected = filled(&mut |_| [0x2C00; 4]);
+        let normals = filled(&mut |_| [0, 0, 0x3C00, 0x3800]);
+        let motion = texture(&gpu, small, DXGI_FORMAT_R16G16_FLOAT, D3D12_RESOURCE_FLAG_NONE);
+        let depth = texture(&gpu, small, DXGI_FORMAT_R32_FLOAT, D3D12_RESOURCE_FLAG_NONE);
+        let output = texture(&gpu, large, half, D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
+        let of = Create { hdr: true, full_size_motion: false, jittered_motion: false, depth_inverted: true, auto_exposure: false, most_render: small, most_output: large };
+        let one = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
+        let out = ["f", "f", "e", "d"].map(|model| {
+            // SAFETY: this test is alone in its process.
+            unsafe { std::env::set_var("LARP_RR_MODEL", model) };
+            let mut feature = None;
+            gpu.run(|list| feature = Some(ngx.reconstructing(list, &of, small, large).expect("a feature")));
+            let feature = feature.expect("a feature");
+            let guides = Guides {
+                colours: &colours,
+                reflected: &reflected,
+                normals: &normals,
+                hit: None,
+                specular_motion: None,
+                responsivity: None,
+                skin: None,
+                bias: None,
+                matrices: Some([&one, &one]),
+            };
+            for i in 0..8 {
+                let picture = Picture {
+                    colour: &noise,
+                    depth: &depth,
+                    motion: &motion,
+                    exposure: None,
+                    output: &output,
+                    jitter: [0.0; 2],
+                    motion_scale: [1.0; 2],
+                    render: small,
+                    pre_exposure: 1.0,
+                    frame_ms: 16.0,
+                    reset: i == 0,
+                };
+                gpu.run(|list| _ = feature.evaluate(list, &picture, Some(&guides), i + 1).expect("a picture"));
+            }
+            let row = (large[0] * 8).next_multiple_of(256);
+            let back = committed(&gpu.device, D3D12_HEAP_TYPE_DEFAULT, u64::from(row * large[1]), D3D12_RESOURCE_FLAG_NONE);
+            copy(&gpu, &output, &back, large, row, false);
+            gpu.read_buffer(&back, 0, u64::from(row * large[1]))
+        });
+        let apart = |a: usize, b: usize| out[a].chunks_exact(8).zip(out[b].chunks_exact(8)).filter(|(a, b)| a != b).count();
+        let of_all = (large[0] * large[1]) as usize;
+        println!("points that differ, of {of_all}: F and F {}, F and E {}, F and D {}, E and D {}", apart(0, 1), apart(0, 2), apart(0, 3), apart(2, 3));
+        assert!(apart(0, 1) < of_all / 100 && [apart(0, 2), apart(0, 3), apart(2, 3)].iter().all(|&n| n > of_all / 10));
     }
 }

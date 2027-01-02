@@ -395,3 +395,45 @@ fn a_thread_follows_the_queues() {
     println!("{:.0} us for a batch there and back", began.elapsed().as_micros() as f64 / 200.0);
     b.quiet();
 }
+
+#[test]
+fn an_allocator_that_is_much_too_large_is_known() {
+    let mut room = Room::default();
+    let mut took = |calls: &[u32]| {
+        calls.iter().for_each(|&n| room.took(n));
+        room.too_large()
+    };
+    assert!(!took(&[Room::SMALL, 0, 0, 0, 0, 0]), "too little to be worth it");
+    assert!(!took(&[4000, 100, 100, 100]));
+    assert!(!took(&[2000, 100, 100, 100]), "half of it was needed meanwhile");
+    assert!(took(&[1999]));
+    assert!(!took(&[4000]));
+}
+
+#[test]
+fn allocators_are_renewed_on_nvidias_cards_or_when_asked() {
+    for (asked, on_nvidia, on_others) in [(None, true, false), (Some("1"), true, true), (Some("0"), false, false)] {
+        assert_eq!((renews(asked, || true), renews(asked, || false)), (on_nvidia, on_others), "{asked:?}");
+    }
+}
+
+#[test]
+fn a_pair_goes_on_in_new_memory_and_its_lists_run() {
+    let Some(b) = Bench::new() else { return };
+    b.put(&[7, 0, 0]);
+    let done: Arc<Word> = Arc::default();
+    for (round, calls) in (1..).zip([5000, 10, 10, 10, 10, 10, 10]) {
+        let order = b.copy(false, 0, round as u64 % 2 + 1);
+        let Order::Run(open) = &order else { unreachable!() };
+        b.s.holds(open, calls);
+        b.s.go(0, vec![order]);
+        b.s.signal(0, &done, round);
+        b.until("a round", || done.now() == round);
+    }
+    let renewed = u64::from(b.s.renews);
+    assert_eq!((lock(&b.s.pairs).len(), b.s.counts.renewed.load(Relaxed)), (1, renewed), "once, and in place of no other");
+    let most = if renewed == 1 { 10 } else { 5000 };
+    assert!(b.s.line().contains(&format!("room for {most} calls, 10 in the last list of each; {renewed} renewed")), "{}", b.s.line());
+    assert_eq!(b.has(3), [7; 3]);
+    b.quiet();
+}

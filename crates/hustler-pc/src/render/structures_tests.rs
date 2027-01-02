@@ -211,6 +211,49 @@ fn hit(what: u32, z: f32, all: u32, x: f32) -> Hit {
     Hit { far: z + 10.0, what, all, corners: corners(x, z) }
 }
 
+/// Which way a hit triangle looks is the same to the programs that ask, whether its corners are kept or its normal, and the normal takes a ninth of the room.
+#[test]
+fn a_kept_normal_says_what_the_corners_say() {
+    let program = RAYS
+        .replace("RWByteAddressBuffer pool : register(u254, space1);", include_str!("../../shaders/fidelity/rt_face.hlsli"))
+        .replace("uint count = pool.Load(at), first = pool.Load(at + 4 + 4 * g);", "uint found = rt_triangle(at, g, t);")
+        .replace("all = pool.Load(at + 4 + 4 * count);", "all = found == RT_NONE ? 0 : found & 1;")
+        .replace(
+            "for (uint c = 0; c < 3; ++c) corner[c] = asfloat(pool.Load3(at + 4 * (count + 2) + 36 * (first + t) + 12 * c));",
+            "if (found != RT_NONE) { corner[0] = normalize(rt_face(found)); corner[1] = float3(rt_triangle(at, 99, 0), rt_triangle(at, g, 9999), 0) / 4294967295.0; }",
+        );
+    assert!(!program.contains(" pool.Load") && !program.contains("(pool.Load"), "the program of the other tests is another one now");
+    let seen = |normals: bool| {
+        super::super::super::rays::TEST_NORMALS.set(normals);
+        let Some(mut s) = Scene::of("normals", &program, [vec![], vec![248], vec![ROOT_UAV, 248, 254]]) else { return Vec::new() };
+        // (Leaning in z by x and y, the one way and the other, so that the normals lie in all quarters.)
+        let all: Vec<_> = [(0.0, 0.0, 1.0), (0.7, 0.2, 1.0), (-0.9, 1.5, 1.0), (-0.3, -2.0, 1.0), (2.0, -0.1, -1.0)]
+            .map(|(x, y, turned)| s.d.m.of([1.0f32, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, x, y, turned, 1.0]))
+            .iter()
+            .map(|&moved| s.packed(moved as u64))
+            .collect();
+        all.iter()
+            .flat_map(|&g| {
+                let (a, at) = s.record(4, &[g, g], 0);
+                // SAFETY: records of the test's.
+                unsafe { s.d.rec.build(&[a], &[at], &[0]) };
+                s.top(&[(0.0, 1, at)]);
+                s.hits()
+            })
+            .collect()
+    };
+    let (corners, normals) = (seen(false), seen(true));
+    super::super::super::rays::TEST_NORMALS.set(false);
+    assert_eq!(corners.len(), normals.len());
+    assert!(corners.is_empty() || corners.iter().filter(|h| h.far != 0.0).count() >= 5, "{corners:?}");
+    for (c, n) in corners.iter().zip(&normals) {
+        assert_eq!((c.far, c.what, c.corners[1]), (n.far, n.what, n.corners[1]));
+        assert!(c.far == 0.0 || (c.all, n.all) == (0, 1) && c.corners[1] == [1.0, 1.0, 0.0]);
+        assert!(c.corners[0].iter().zip(n.corners[0]).all(|(c, n)| (c - n).abs() < 1e-4), "{c:?} {n:?}");
+    }
+    assert_eq!([false, true].map(|normals| super::super::super::rays::beside_of(normals, 2, 1000)), [36_016, 4_020]);
+}
+
 /// Geometries of the same corners and numbers in the console's form, in one structure and in the next of the same call: they are unpacked once.
 #[test]
 fn geometries_of_the_same_corners_share_them() {

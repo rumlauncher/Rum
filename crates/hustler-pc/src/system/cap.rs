@@ -52,7 +52,8 @@ impl Cap {
     /// A second has passed. `used`: bytes in the pool; `left`: what Windows gives of the card and nobody has yet, below nought: what is over; `coarse`:
     /// whether textures are as coarse as they get. Whether the size is another one now.
     ///
-    /// (What is thought to fit is less than Windows gives while OBS runs. The pool does not go by that: it was held small for minutes with 400 MB free.)
+    /// (What is thought to fit is less than Windows gives while OBS runs. The pool does not go by that here: it was held small for minutes with 400 MB free.
+    /// See [`Self::fit`].)
     pub(super) fn step(&mut self, used: u64, left: i64, coarse: bool) -> bool {
         let before = self.now;
         let rests = self.rests;
@@ -64,6 +65,19 @@ impl Cap {
         } else if left >= ROOM {
             self.now = (self.now + UP).min(self.own);
         }
+        self.now != before
+    }
+
+    /// A second in which `over` bytes more are in use than fit beside other programs, and some of them lie outside the card, though Windows says there is
+    /// room. It loses them, but no more than a fifth of its own size for that, and nothing in a second in which the engine is refused something
+    /// ([`Self::wanted`]): what the player does must not come late. Whether the size is another one now.
+    pub(super) fn fit(&mut self, used: u64, over: u64) -> bool {
+        let before = self.now;
+        let least = self.least.max(self.own / 5 * 4);
+        if self.rests == 0 && used <= self.now.saturating_add(BEHIND) && self.now > least {
+            self.now = self.now.min(used).saturating_sub(DOWN.min(over)).max(least);
+        }
+        self.rests = self.rests.saturating_sub(1);
         self.now != before
     }
 
@@ -188,6 +202,26 @@ mod tests {
         assert!(!cap.wanted(SPARE - 1) && cap.now == now, "it neither gets nor loses anything near the end");
         while cap.wanted(SPARE) {}
         assert!(cap.whole());
+    }
+
+    /// December 31, 2026, 02:03 (the stream's first game): 3361 MiB in the pool, 6435 on the card, 6157 fit, 390 outside.
+    #[test]
+    fn what_lies_outside_makes_the_pool_smaller_but_not_by_much() {
+        let mut cap = Cap::new(OWN, LEAST);
+        let (mut pool, mut seconds) = (3361u64, 0);
+        while let over @ 1.. = (6435 + pool - 3361).saturating_sub(6157)
+            && cap.fit(pool * MIB, over * MIB)
+        {
+            pool = pool.min(cap.now / MIB);
+            seconds += 1;
+        }
+        assert_eq!((pool, seconds), (3181, 4), "a fifth of its size at the most");
+        assert!(!cap.fit(pool * MIB, 100 * MIB));
+        let mut small = Cap { now: 2600 * MIB, ..Cap::new(OWN, LEAST) };
+        assert!(!small.fit(2600 * MIB, 100 * MIB) && small.now == 2600 * MIB, "one that is smaller already stays");
+        cap.relieve(3181 * MIB, 1);
+        let now = cap.now;
+        assert!(!cap.fit(3181 * MIB, 100 * MIB) && cap.now == now, "the engine has just run out of ways");
     }
 
     #[test]

@@ -15,6 +15,7 @@ pub mod crowds;
 pub mod effects;
 pub mod first_person;
 mod fade_in;
+mod fast_sim;
 mod glass;
 mod hair;
 pub(crate) mod jobs;
@@ -26,6 +27,8 @@ pub(crate) mod parallel;
 mod phone;
 pub mod rain;
 mod rain_range;
+#[cfg(test)]
+mod real;
 mod ranges;
 pub(crate) mod pressure;
 mod records;
@@ -42,6 +45,7 @@ mod steady_areas;
 mod steady_reflections;
 mod tables;
 mod textures;
+mod tick;
 mod tree_keys;
 mod trees;
 mod ultra_plus;
@@ -150,6 +154,10 @@ pub unsafe fn install(base: usize) -> Result<(), String> {
         or_without(script_rate::install(base));
         or_without(spare_jobs::install(base));
         sound_slots::install(base)?;
+        // (Last: what another change here has altered is left as it is.)
+        or_without(tick::install(base));
+        // (An error here is code half changed: no start.)
+        fast_sim::install(base)?;
     }
     // (These two only if they are asked for: `LARP_WEATHER_FIX=1`, `LARP_RAIN_FIX=1` or the setting.)
     weather::install(base);

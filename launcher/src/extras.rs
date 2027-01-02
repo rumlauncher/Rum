@@ -150,6 +150,24 @@ pub fn is_newer(version: &str, have: &str) -> bool {
     of(version) > of(have)
 }
 
+/// RUM's own page for the newest version.
+pub const RUM: &str = "https://github.com/rumlauncher/Rum/releases/latest";
+
+/// The newest RUM in GitHub's answer, `0.1.0`. (GitHub leaves versions that are out to be tried out of it. What a text says
+/// has its quotes written `\"`, so it cannot pass for the key.)
+fn rum_in(answer: &str) -> Option<String> {
+    let tag = answer.split_once("\"tag_name\":")?.1.trim_start().strip_prefix('"')?.split('"').next()?;
+    let version = tag.strip_prefix('v')?;
+    (version.starts_with(|c: char| c.is_ascii_digit()) && version.len() < 24 && version.bytes().all(|b| b.is_ascii_alphanumeric() || b".-".contains(&b))).then(|| version.to_owned())
+}
+
+/// Whether RUM `version` is newer than the build called `name` (`RUM v0.1.0 (test)`): the finished one is newer than its test.
+/// A build that does not say its version (one's own) has nothing newer.
+pub fn rum_is_newer(version: &str, name: &str) -> bool {
+    let Some(have) = name.split_whitespace().find_map(|word| word.strip_prefix('v').filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))) else { return false };
+    is_newer(version, have) || name.contains("(test)") && !is_newer(have, version)
+}
+
 /// What an address answers. (Short: a start of the game may be waiting for it.)
 fn ask(url: &str, whose: &str) -> Result<String, String> {
     let said = prepare::windows("curl.exe").args(["--fail", "--silent", "--max-time", "8", url]).output().map_err(|e| format!("Windows' curl.exe could not be started: {e}"))?;
@@ -169,7 +187,7 @@ fn version_in(answer: &str) -> Option<String> {
     (version.starts_with(|c: char| c.is_ascii_digit()) && version.bytes().all(|b| b.is_ascii_digit() || b == b'.')).then(|| version.to_owned())
 }
 
-/// The newest of each of [`Extra::OF_VISE`] that is there: `newest <version> <version>...`, `-` for what is not there or nobody could say.
+/// The newest RUM, then of each of [`Extra::OF_VISE`] that is there: `newest <version> <version>...`, `-` for what is not there or nobody could say.
 fn look_all(paths: &Paths) -> Result<String, String> {
     let there = vise::list(&paths.root.join("vise"));
     let one = |what: Extra| match what {
@@ -177,7 +195,12 @@ fn look_all(paths: &Paths) -> Result<String, String> {
         Extra::Kziox => ask(KZIOX_NEWEST, "LibertyCity").map(|said| version_in(&said).unwrap_or_else(|| "-".into())),
         _ => look(what).map(|offer| offer.version),
     };
-    let said: Vec<_> = std::thread::scope(|s| Extra::OF_VISE.map(|what| s.spawn(move || one(what))).into_iter().map(|t| t.join().unwrap_or_else(|_| Ok("-".into()))).collect());
+    let rum = || ask("https://api.github.com/repos/rumlauncher/Rum/releases/latest", "GitHub").map(|said| rum_in(&said).unwrap_or_else(|| "-".into()));
+    let said: Vec<_> = std::thread::scope(|s| {
+        let own = s.spawn(rum);
+        let all = Extra::OF_VISE.map(|what| s.spawn(move || one(what)));
+        std::iter::once(own).chain(all).map(|t| t.join().unwrap_or_else(|_| Ok("-".into()))).collect()
+    });
     match said.iter().find_map(|v| v.as_ref().err()) {
         Some(why) if !said.iter().any(|v| v.as_ref().is_ok_and(|v| v != "-")) => Err(why.clone()),
         _ => Ok(format!("newest {}", said.iter().map(|v| v.as_deref().unwrap_or("-")).collect::<Vec<_>>().join(" "))),
@@ -297,6 +320,10 @@ mod tests {
         assert_eq!(newest(""), None);
         let living = file("https://github.com/pictoe/vice-living/releases/download/v1.28/ViceLiving.zip", 4);
         assert_eq!((super::newest(Extra::Living, &living).unwrap().version.as_str(), super::newest(Extra::Fixes, &living)), ("1.28", None));
+        assert_eq!(rum_in("{\"tag_name\": \"v0.1.0\", \"body\": \"\\\"tag_name\\\": \\\"v9\\\"\"}").as_deref(), Some("0.1.0"));
+        assert_eq!((rum_in("{\"tag_name\": \"v0.1.0 9.9\"}"), rum_in("{\"tag_name\": \"latest\"}"), rum_in("")), (None, None, None));
+        assert!(rum_is_newer("0.1.0", "RUM v0.0.9 hotfix") && rum_is_newer("0.1.1", "RUM v0.1.0") && rum_is_newer("0.1.0", "RUM v0.1.0 (test)"));
+        assert!(!rum_is_newer("0.1.0", "RUM v0.1.0") && !rum_is_newer("0.1.0", "RUM v0.2.0 (test)") && !rum_is_newer("0.1.0", "RUM"));
         assert!(is_newer("1.10", "1.9.9") && !is_newer("1.2.5", "1.2.5") && !is_newer("1.2", "1.2.0") && is_newer("1.0", "?"));
         assert_eq!(version_in("{ \"ok\": true, \"title\": \"KZIOX Real 3.3.2\", \"game\": \"\" }").as_deref(), Some("3.3.2"));
         assert_eq!((version_in("{\"title\": \"KZIOX Real\"}"), version_in("")), (None, None));

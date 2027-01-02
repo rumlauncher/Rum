@@ -666,7 +666,9 @@ mod tests {
         (f.card, f.warm, f.processor, f.busiest) = (Some(94.0), Some(67), Some([46.0, 61.0]), Some(78.0));
         (f.card_memory, f.card_has, f.kinds) = (Some([5_900 << 20, 7_100 << 20]), Some(8 << 30), Some([2_400 << 20, 1_000 << 20, 900 << 20, 700 << 20]));
         (f.beside, f.memory, f.copied) = (Some([600 << 20, 15_600 << 20]), Some([13 << 30, 9 << 30, 32 << 30]), Some(4e5));
-        (f.waiting, f.made, f.delay) = (14, Some(15_704), Some([61.0, 78.0]));
+        (f.waiting, f.made, f.delay) = (14, Some(15_704), Some([24.0, 13.0, 22.0, 19.0]));
+        f.cores = vec![0.78, 0.3, 0.55, 0.42, 0.66, 0.35, 0.5, 0.28, 0.95, 0.38, 0.44, 0.33, 0.6, 0.25, 0.48, 0.3];
+        f.names = [Some("GeForce RTX 5060".into()), Some("Ryzen 7 9700X".into())];
         f.advice = Some(f.limit());
         // (All options there are, as if nobody had chosen any.)
         let mut all = leaves();

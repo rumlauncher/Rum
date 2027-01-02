@@ -1002,6 +1002,8 @@ may make the same one at once; the first in stays), and each of the engine's sha
 | `LARP_VIEW_LIMIT=0` | programs look for views at any number the engine gives, and with a card of AMD's for sizes by any handle ("No view behind the end of the heap") |
 | `LARP_RR_HIT=off`, `LARP_RR_SPECULAR=envbrdf`, `=f0`, `LARP_RR_TOKSVIG=<0 to 1>`, `LARP_RR_RESPONSIVITY=on`, `LARP_RR_RAW_REFLECTIONS=off`, `LARP_RR_GUIDE_JITTER=off`, `=flip`, `LARP_RR_PREV_DEPTH=off`, `LARP_RR_SKIN=on`, `LARP_RR_GLINTS=on`, `=strong` | Ray Reconstruction with one thing left out, or done another way, to see what it is for (`render/rr/mod.rs`, `Tries`) |
 | `LARP_PC_RENDER_WAIT=0` | a draw whose pipeline is not made yet is left out instead of waiting up to a minute |
+| `LARP_PC_RENDER_RAY_NORMALS=0` | structures for rays keep the three corners of each triangle (36 bytes) instead of its normal (4 bytes) |
+| `LARP_PC_RENDER_POOL_PAGES=0` | only addresses say whether an idle texture was written over, not the pages of the engine's pool |
 | `LARP_PC_RENDER_RAYS=0` | no structures for rays are built: all are empty |
 | `LARP_RT_PREFER_STATIC_TRACE=0` | structures that stay as they are are built as the engine says, and not to be traced fast |
 | `LARP_PC_RENDER_TIMES=1`, `=2` | the card's clock |

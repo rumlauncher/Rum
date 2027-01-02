@@ -911,8 +911,8 @@ pub(crate) fn after_present(n: u64) {
     }
 }
 
-/// How long what the player does is on its way to the finished picture, and to the screen (milliseconds). None: Reflex is not there, or said nothing lately.
-pub(crate) fn input_delay() -> Option<[f32; 2]> {
+/// How long what the player does is on its way to the screen (milliseconds): in the update, until its picture is drawn, on the card, and after it. None: Reflex is not there, or said nothing lately.
+pub(crate) fn input_delay() -> Option<[f32; 4]> {
     delay::lately(Instant::now())
 }
 

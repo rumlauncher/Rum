@@ -34,6 +34,8 @@ const GAP: Duration = Duration::from_millis(250);
 static ASKED: AtomicBool = AtomicBool::new(false);
 /// How much of the picture's width and height the model works at (bits of a float).
 static PART: AtomicU32 = AtomicU32::new(1f32.to_bits());
+/// How strongly it works on skin, 0 to 1; below 0 as the model likes (bits of a float).
+static SKIN: AtomicU32 = AtomicU32::new((-1f32).to_bits());
 /// Counts how often it was switched: what was refused before is tried again.
 static EPOCH: AtomicU64 = AtomicU64::new(0);
 
@@ -46,6 +48,15 @@ pub(crate) fn ask(on: bool) {
 
 pub(crate) fn ask_part(part: f64) {
     PART.store((part as f32).clamp(0.25, 1.0).to_bits(), Relaxed);
+}
+
+/// Counts from the next picture on.
+pub(crate) fn ask_skin(part: Option<f64>) {
+    SKIN.store(part.map_or(-1.0, |part| (part as f32).clamp(-1.0, 1.0)).to_bits(), Relaxed);
+}
+
+pub(crate) fn skin() -> f32 {
+    f32::from_bits(SKIN.load(Relaxed))
 }
 
 /// Whether frames are to be kept for it.

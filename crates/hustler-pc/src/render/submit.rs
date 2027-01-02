@@ -151,7 +151,52 @@ struct Pair {
     begun: bool,
     sent: bool,
     since: Instant,
+    room: Room,
 }
+
+/// How large the memory of a pair has become, in calls.
+///
+/// A reset keeps what an allocator ever had for that allocator alone, and any pair gets any list: after some minutes each of the 260 had room for the
+/// longest. NVIDIA's driver takes that from the card (about 1,450 bytes a call, as Warp measured) and counts it nowhere: what Windows gives falls, and
+/// what is in use does not rise. What an allocator had that is gone serves the others, so one that is much too large for what comes gives way to a new
+/// one. (Warp 0.1.8 by Lumice, da5ea8a6; GPL-3.0-or-later.)
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Room {
+    /// The most calls that were ever in it, and those of its last list.
+    most: u32,
+    last: u32,
+    /// So many lists in a row did not need half of it.
+    idle: u8,
+}
+
+impl Room {
+    /// Up to here it is not worth it, and so many lists have to be short first.
+    const SMALL: u32 = 512;
+    const TIMES: u8 = 4;
+
+    fn took(&mut self, calls: u32) {
+        self.last = calls;
+        self.idle = if self.most > Self::SMALL && calls < self.most / 2 { self.idle.saturating_add(1) } else { 0 };
+        self.most = self.most.max(calls);
+    }
+
+    fn too_large(&self) -> bool {
+        self.idle >= Self::TIMES
+    }
+}
+
+/// `LARP_LISTS_RENEW`: 0 lets every pair keep its first allocator, 1 renews them on any card. Otherwise only on NVIDIA's: what [`Room`] tells of was
+/// measured with their driver alone.
+fn renews(asked: Option<&str>, nvidia: impl FnOnce() -> bool) -> bool {
+    match asked.map(str::trim) {
+        Some("0") => false,
+        Some("1") => true,
+        _ => nvidia(),
+    }
+}
+
+/// The lists of graphics queues and of compute queues, as the pairs count them.
+const KINDS: [D3D12_COMMAND_LIST_TYPE; 2] = [D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_TYPE_COMPUTE];
 
 /// What goes out with the next call, and what is told of with the next signal.
 #[derive(Default)]
@@ -199,6 +244,10 @@ pub(crate) struct Counts {
     /// Lists that were begun anew when somebody wanted one, not ahead of that, and the microseconds that took.
     unready: AtomicU64,
     waited: AtomicU64,
+    /// Allocators that gave way to new ones ([`Room`]), and the microseconds that took: all of them, and the longest single one.
+    renewed: AtomicU64,
+    renewing: AtomicU64,
+    longest_renewal: AtomicU64,
 }
 
 /// See the module.
@@ -214,6 +263,8 @@ pub(crate) struct Submission {
     more: (Mutex<bool>, Condvar),
     cards: [Card; QUEUES],
     signals: Signals,
+    /// Whether allocators that are much too large give way to new ones ([`renews`]).
+    renews: bool,
     pub(crate) counts: Counts,
 }
 
@@ -239,6 +290,7 @@ impl Submission {
             ready: Default::default(),
             more: Default::default(),
             signals: Signals::new(device)?,
+            renews: renews(std::env::var("LARP_LISTS_RENEW").ok().as_deref(), || super::rays::of_nvidia(device)),
             counts: Counts::default(),
         })
     }
@@ -429,10 +481,30 @@ impl Submission {
 
     /// Begins a pair anew that nobody uses.
     fn anew(&self, number: usize) -> Result<(), String> {
-        let (allocator, list) = {
+        let (allocator, list, large) = {
             let p = &lock(&self.pairs)[number];
-            (p.allocator.clone(), p.list.clone())
+            (p.allocator.clone(), p.list.clone(), p.room.too_large().then_some(p.kind))
         };
+        if let Some(kind) = large.filter(|_| self.renews) {
+            let began = Instant::now();
+            // SAFETY: a plain creation; the list begins in the new memory, and nobody else has it.
+            let new = unsafe { self.device.CreateCommandAllocator::<ID3D12CommandAllocator>(KINDS[kind]).and_then(|new| list.Reset(&new, None).map(|()| new)) };
+            // (Without one the old one goes on.)
+            if let Ok(new) = new {
+                let old = {
+                    let p = &mut lock(&self.pairs)[number];
+                    p.room = Room::default();
+                    std::mem::replace(&mut p.allocator, new)
+                };
+                // The last two of the old one: the card is through with it.
+                drop((old, allocator));
+                let took = began.elapsed().as_micros() as u64;
+                self.counts.renewed.fetch_add(1, Relaxed);
+                self.counts.renewing.fetch_add(took, Relaxed);
+                self.counts.longest_renewal.fetch_max(took, Relaxed);
+                return Ok(());
+            }
+        }
         // SAFETY: the card is through with them, and nobody else has them.
         unsafe {
             allocator.Reset().map_err(err("a list's memory again"))?;
@@ -489,12 +561,14 @@ impl Submission {
         let n = |v: &AtomicU64| v.load(Relaxed);
         let all = |v: &[AtomicU64]| v.iter().map(|v| n(v).to_string()).collect::<Vec<_>>().join("+");
         let (open, oldest) = lock(&self.pairs).iter().filter(|p| p.begun).fold((0, Duration::ZERO), |(n, o), p| (n + 1, o.max(p.since.elapsed())));
+        let (most, last) = lock(&self.pairs).iter().fold((0u64, 0u64), |(m, l), p| (m + u64::from(p.room.most), l + u64::from(p.room.last)));
         format!(
             "lists: {} run in {} calls, on the graphics queue and the four compute queues; {:.1} ms in those calls; {} signals; {} lists made, {} begun anew only \
              when wanted, {:.1} ms; the card was \
              through with one {} ms after its beginning at the latest since the last line, {open} are begun now, the oldest {} ms ago; {} \
              never ran because the engine's list began anew, {} had none to run in, {} of the wrong kind; {}; the engine's threads waited for a queue {} times \
-             (over at once + soon + woken + not woken), {:.0} ms asleep in all",
+             (over at once + soon + woken + not woken), {:.0} ms asleep in all; their memory has room for {most} calls, {last} in the last list of each; {} \
+             renewed in {:.1} ms, the longest {} us",
             all(&c.ran),
             all(&c.calls),
             n(&c.microseconds) as f64 / 1000.0,
@@ -510,6 +584,9 @@ impl Submission {
             self.signals.line(),
             all(&WAITS),
             n(&SLEPT) as f64 / 1000.0,
+            n(&c.renewed),
+            n(&c.renewing) as f64 / 1000.0,
+            n(&c.longest_renewal),
         )
     }
 }
@@ -540,7 +617,7 @@ impl Lists for Submission {
             (p.begun, p.since) = (true, Instant::now());
             return Ok(Open { list: p.list.clone(), number, name: 0, marks: Vec::new(), crumbs: Vec::new() });
         }
-        let kind_of = [D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_TYPE_COMPUTE][kind];
+        let kind_of = KINDS[kind];
         // SAFETY: plain creations.
         let (allocator, list) = unsafe {
             let allocator: ID3D12CommandAllocator = self.device.CreateCommandAllocator(kind_of).map_err(err("memory for a list"))?;
@@ -548,7 +625,7 @@ impl Lists for Submission {
             (allocator, list.cast::<ID3D12GraphicsCommandList7>().map_err(err("a list that knows barriers"))?)
         };
         let mut pairs = lock(&self.pairs);
-        pairs.push(Pair { allocator, list: list.clone(), kind, begun: true, sent: false, since: Instant::now() });
+        pairs.push(Pair { allocator, list: list.clone(), kind, begun: true, sent: false, since: Instant::now(), room: Room::default() });
         Ok(Open { list, number: pairs.len() - 1, name: 0, marks: Vec::new(), crumbs: Vec::new() })
     }
 
@@ -558,6 +635,10 @@ impl Lists for Submission {
             Some(list) => list.put(Order::Run(open)),
             None => self.lost(open, &self.counts.nowhere),
         }
+    }
+
+    fn holds(&self, open: &Open, calls: u32) {
+        lock(&self.pairs)[open.number].room.took(calls);
     }
 
     fn waste(&self, open: Open) {

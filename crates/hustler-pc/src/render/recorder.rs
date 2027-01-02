@@ -25,6 +25,7 @@ use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::core::Interface;
 
 use super::ends::Ends;
+use super::exposure;
 use super::far_windows;
 use super::engine::{self, Engine, Pipe, Roots, at, block};
 use super::fast::Map;
@@ -141,6 +142,8 @@ pub(crate) trait Lists: Send + Sync {
     fn open(&self, compute: bool) -> Result<Open, String>;
     /// The list is closed and runs in front of the engine's list `token`.
     fn send(&self, open: Open, token: usize);
+    /// So many calls are in it.
+    fn holds(&self, _open: &Open, _calls: u32) {}
     /// Nothing in it is worth running.
     fn waste(&self, open: Open);
     /// Runs `f` when there is no list that was begun and that the card is not through with; none is begun meanwhile. An error: it did not come to
@@ -608,6 +611,8 @@ pub(crate) struct Recorder {
     /// Our list's number and the calls written down of it ([`listing`]).
     number: u64,
     calls: u32,
+    /// Draws and dispatches in the open list (`calls` counts for the listing alone).
+    issued: u32,
     inbox: Arc<Inbox>,
     /// Something was recorded that is worth running.
     worked: bool,
@@ -695,6 +700,7 @@ impl Recorder {
             token: 0,
             number: 0,
             calls: 0,
+            issued: 0,
             inbox,
             worked: false,
             tracker: Tracker::default(),
@@ -836,6 +842,7 @@ impl Recorder {
         }
         self.worked = false;
         self.calls = 0;
+        self.issued = 0;
         self.sets = Default::default();
         self.fixed = Fixed::default();
         self.vertices.clear();
@@ -868,6 +875,7 @@ impl Recorder {
         self.bench = self.bench.take().filter(|_| self.compute_queue);
         let r = self.shared();
         self.end_queries(&open.list);
+        r.lists.holds(&open, self.issued);
         let read = self.tracker.leave();
         r.views.settle();
         if self.worked {
@@ -1134,6 +1142,7 @@ impl Recorder {
                 self.tell_of_writes(Pipe::Graphics, made, &format!("{work:?}"));
             }
             self.worked = true;
+            self.issued += 1;
             self.tally.draws += 1;
         }
     }
@@ -1363,7 +1372,8 @@ impl Recorder {
                 parts = 1;
             }
             let windows = night::on() && self.program.as_ref().is_some_and(|(_, p)| p.computes(night::CULL));
-            if windows {
+            let sums = exposure::wanted() && self.program.as_ref().is_some_and(|(_, p)| p.computes(exposure::SUMS));
+            if windows || sums {
                 self.tracker.memory();
             }
             self.tracker.emit(&list);
@@ -1409,6 +1419,7 @@ impl Recorder {
                 self.behind(&list, pipe, which, made);
             }
             self.worked = true;
+            self.issued += 1;
             self.tally.dispatches += 1;
         }
     }

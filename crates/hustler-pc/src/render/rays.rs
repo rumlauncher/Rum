@@ -284,13 +284,41 @@ pub(super) enum Program {
     Corners,
     Positions,
     Instances,
+    Normals,
 }
 
-const CODE: [&[u8]; 4] = [
+/// The programs that look a hit's triangle up beside its structure. Ours read its corners or its normal (`shaders/fidelity/rt_face.hlsli`), the pack's corners.
+const LOOK_UP: [u64; 6] =
+    [0x08e5_0a38_1bf0_a55d, 0x0fa0_a1fc_b90a_8d21, 0x381e_f164_94cc_782d, 0x41d9_4341_5588_0e8a, 0x6d7f_e774_5ab9_c6d8, 0x8e5d_070d_8d47_93ea];
+
+/// Whether 4 bytes are kept beside a structure for each of its triangles, its normal, and not 36, its corners: wherever all those programs are ours.
+/// `LARP_PC_RENDER_RAY_NORMALS=0`: corners. (After Xiaohu 4.2.4.)
+pub(super) fn keeps_normals() -> bool {
+    #[cfg(test)]
+    return TEST_NORMALS.get();
+    #[cfg(not(test))]
+    {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("LARP_PC_RENDER_RAY_NORMALS").map_or(true, |v| v.trim() != "0") && !LOOK_UP.iter().any(|&hash| super::fidelity::leaves(hash)))
+    }
+}
+#[cfg(test)]
+thread_local! {
+    /// Structures made on this thread keep normals.
+    pub(super) static TEST_NORMALS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The bytes beside a structure of so many geometries and triangles (`rays.hlsl`).
+pub(super) fn beside_of(normals: bool, geometries: u64, triangles: u64) -> u64 {
+    if normals { 4 * (geometries + 3) + 4 * triangles } else { 4 * (geometries + 2) + 36 * triangles }
+}
+
+const CODE: [&[u8]; 5] = [
     include_bytes!("../../shaders/rays_triangles.dxil"),
     include_bytes!("../../shaders/rays_corners.dxil"),
     include_bytes!("../../shaders/rays_positions.dxil"),
     include_bytes!("../../shaders/rays_instances.dxil"),
+    include_bytes!("../../shaders/rays_normals.dxil"),
 ];
 
 /// Since the start.
@@ -338,7 +366,7 @@ pub(crate) struct Rays {
     /// The stretch the engine deals out by itself.
     dealt: Mutex<Vec<(u64, u64)>>,
     pub(super) signature: ID3D12RootSignature,
-    programs: [ID3D12PipelineState; 4],
+    programs: [ID3D12PipelineState; 5],
     /// A structure with no instances, for programs whose own is not there.
     pub(super) nothing: u64,
     /// The bytes a structure without geometry takes.
@@ -502,7 +530,7 @@ impl Rays {
                 std::mem::ManuallyDrop::drop(&mut desc.pRootSignature);
                 made.map_err(err("a program for builds"))
             };
-            (queue, signature.clone(), [make(CODE[0])?, make(CODE[1])?, make(CODE[2])?, make(CODE[3])?])
+            (queue, signature.clone(), [make(CODE[0])?, make(CODE[1])?, make(CODE[2])?, make(CODE[3])?, make(CODE[4])?])
         };
         let (structures, numbers) = numbers::apart(SPAN, || Field::new(device, mapper, SPAN, true), |field| field.va)?;
         tracing::info!("PC renderer: structures for rays lie at {:#x} on, where the game {}", structures.va, if numbers.is_some() { "gets no memory" } else { "may have some" });
@@ -989,7 +1017,7 @@ impl Rays {
 }
 
 /// Whether the card is one of NVIDIA's. (Its driver may stop for good where a structure that can be made smaller is brought up to date as one.)
-fn of_nvidia(device: &ID3D12Device) -> bool {
+pub(super) fn of_nvidia(device: &ID3D12Device) -> bool {
     // SAFETY: plain queries.
     unsafe {
         let of = |f: IDXGIFactory4| f.EnumAdapterByLuid::<IDXGIAdapter1>(device.GetAdapterLuid())?.GetDesc1();

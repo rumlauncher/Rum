@@ -336,7 +336,7 @@ impl Recorder {
         let (described, marks) = (Vec::with_capacity(geometries.len()), Vec::new());
         let mut build = Build { to: job.to, of: job.of, flags, again, instances, geometries: described, notes: 0, size: None, marks };
         let triangles: u32 = geometries.iter().map(Geometry::triangles).sum();
-        let kept = if top { 4 * u64::from(job.of.count.max(all.most(room))) } else { 4 * (geometries.len() as u64 + 2) + 36 * u64::from(triangles) };
+        let kept = if top { 4 * u64::from(job.of.count.max(all.most(room))) } else { rays::beside_of(rays::keeps_normals(), geometries.len() as u64, triangles.into()) };
         let is = Built { flags, sum, small: again && before.is_some_and(|b| b.small) };
         let (place, word) = all.built(job.to, is, kept, top);
         build.marks.extend(word);
@@ -385,7 +385,7 @@ impl Recorder {
                 words.extend([g.number_bytes(), numbers_from, place, triangles]);
                 let of_nothing = r.nothing.va;
                 let from = [if from == 0 { of_nothing } else { from }, if others == 0 { of_nothing } else { others }];
-                batch.beside.push(Run { step: Step::Positions, words, from, to: all.pool(), beside: 0, groups: here.div_ceil(THREADS).max(1) });
+                batch.beside.push(Run { step: if rays::keeps_normals() { Step::Normals } else { Step::Positions }, words, from, to: all.pool(), beside: 0, groups: here.div_ceil(THREADS).max(1) });
             }
             first += g.triangles();
         }

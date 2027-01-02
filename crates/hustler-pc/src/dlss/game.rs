@@ -179,7 +179,7 @@ pub(crate) fn missing(of: Target) -> Option<&'static str> {
         Target::Upscaler | Target::UpscalerScale | Target::DlssPreset | Target::Sharpening => none.map(String::as_str),
         Target::RayReconstruction if rr::given_up() => Some("NVIDIA's library refused it too often: DLSS Super Resolution makes the pictures in this run."),
         Target::RayReconstruction => MISSING[1].get().or(none).map(String::as_str),
-        Target::NeuralRendering | Target::NeuralRenderingScale => none.or(MISSING[2].get()).map(String::as_str),
+        Target::NeuralRendering | Target::NeuralRenderingScale | Target::NeuralSkin => none.or(MISSING[2].get()).map(String::as_str),
         _ => None,
     }
 }

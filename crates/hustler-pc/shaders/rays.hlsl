@@ -3,6 +3,7 @@
 //   dxc -T cs_6_6 -E triangles -Fo rays_triangles.dxil rays.hlsl
 //   dxc -T cs_6_6 -E corners -Fo rays_corners.dxil rays.hlsl
 //   dxc -T cs_6_6 -E positions -Fo rays_positions.dxil rays.hlsl
+//   dxc -T cs_6_6 -E normals -Fo rays_normals.dxil rays.hlsl
 //   dxc -T cs_6_6 -E instances -Fo rays_instances.dxil rays.hlsl
 //
 // `triangles`: packed triangles become the numbers of their corners, 16 bits each, three a triangle. A packed buffer begins with three words
@@ -18,6 +19,9 @@
 // `positions`: a structure of the console's has its triangles in it, and a program that hit one reads its corners there. A PC's keeps them to
 // itself, so they are kept beside it, in the pool all such programs share: how many geometries (one word), the first triangle of each and
 // behind them how many there are in all, then 36 bytes a triangle.
+//
+// `normals`: the same in a ninth of the room: all those programs make of the corners is which way the triangle looks. A nought in front, then
+// the words as above, then 4 bytes a triangle: its normal as two numbers of 16 bits, NO_NORMAL where it has none. (After Xiaohu 4.2.4.)
 //
 // `instances`: for a structure of structures, where in the pool each instance's are: found by the address of its structure, in the list of
 // places with an entry for every 256 bytes of the structures' memory. All ones: nowhere. The builder gets a copy of the descriptions in which
@@ -150,6 +154,45 @@ void positions(uint3 id : SV_DispatchThreadID) {
         float4 p = float4(corner(number(3 * id.x + c)), 1);
         to.Store3(at + 12 * c, asuint(float3(dot(rows[0], p), dot(rows[1], p), dot(rows[2], p))));
     }
+}
+
+// (No direction comes out as this: each half is from -32767 to 32767.)
+static const uint NO_NORMAL = 0x80008000;
+
+// A direction of length one on an octahedron, folded flat. (`rt_face` in shaders/fidelity/rt_face.hlsli tells it back.)
+uint in_two(float3 n) {
+    n /= abs(n.x) + abs(n.y) + abs(n.z);
+    float2 o = n.z >= 0 ? n.xy : (1 - abs(n.yx)) * select(n.xy >= 0, float2(1, 1), float2(-1, -1));
+    int2 w = int2(round(clamp(o, -1, 1) * 32767));
+    return (uint(w.x) & 0xffff) | (uint(w.y) << 16);
+}
+
+// Whether the square of a length is a number above nought. (By the bits, as in `corners`.)
+bool is_some(float square) { return asuint(square) - 1 < 0x7f7fffff; }
+
+[RootSignature(ROOT)]
+[numthreads(64, 1, 1)]
+void normals(uint3 id : SV_DispatchThreadID) {
+    if (id.x == 0) {
+        to.Store(place + 8 + 4 * geometry, first);
+        if (geometry == 0) to.Store2(place, uint2(0, geometries));
+        if (geometry + 1 == geometries) to.Store(place + 8 + 4 * geometries, all_triangles);
+    }
+    if (id.x >= here) return;
+    precise float3 v[3];
+    for (uint c = 0; c < 3; ++c) {
+        float4 p = float4(corner(number(3 * id.x + c)), 1);
+        v[c] = float3(dot(rows[0], p), dot(rows[1], p), dot(rows[2], p));
+    }
+    // (In the order those programs have: each of the two sides is made as long as one first.)
+    precise float3 a = v[1] - v[0];
+    precise float3 b = v[2] - v[0];
+    precise float aa = dot(a, a);
+    precise float bb = dot(b, b);
+    precise float3 n = cross(a * rsqrt(aa), b * rsqrt(bb));
+    precise float nn = dot(n, n);
+    bool looks = is_some(aa) && is_some(bb) && is_some(nn);
+    to.Store(place + 4 * (geometries + 3) + 4 * (first + id.x), looks ? in_two(n * rsqrt(nn)) : NO_NORMAL);
 }
 
 // What the list of places says of memory without a structure, and of one whose triangles are not kept.

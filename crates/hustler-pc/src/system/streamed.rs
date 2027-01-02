@@ -722,7 +722,7 @@ extern "system" fn begin(bytes: usize, _memory: usize) -> bool {
 }
 
 /// Once a second the pool's size follows the room on the card. (`LARP_STREAM_POOL_MB`: the least it may get to, in MiB; 0: it stays as it is.)
-pub(super) fn follow(room: i64, coarse: bool) {
+pub(super) fn follow(room: i64, coarse: bool, over: u64) {
     NEVER_WAITS.set(true);
     static LEAST: OnceLock<u64> = OnceLock::new();
     let least = *LEAST.get_or_init(|| std::env::var("LARP_STREAM_POOL_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).map_or(cap::LEAST, |mib| mib << 20));
@@ -736,7 +736,11 @@ pub(super) fn follow(room: i64, coarse: bool) {
     *when = Instant::now();
     let was = cap.whole();
     let used = pool.figures.used.load(Relaxed);
-    let changed = if turned_away && room >= 0 { cap.wanted(room) } else { cap.step(used, room, coarse) };
+    let changed = match () {
+        () if turned_away && room >= 0 => cap.wanted(room),
+        () if room >= 0 && over > 0 => cap.fit(used, over),
+        () => cap.step(used, room, coarse),
+    };
     if changed {
         pool.figures.budget.store(cap.now, Relaxed);
         if was != cap.whole() {

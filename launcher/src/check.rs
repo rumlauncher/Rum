@@ -91,6 +91,7 @@ impl App {
                 let state = std::fs::read_to_string(self.l.paths.root.join("launcher-data").join("state.ini")).unwrap_or_default();
                 (if state.contains("console = s") { "s" } else if self.l.preset_in_use(crate::presets::PRO) { "pro" } else { "x" }).into()
             }
+            Item::Updates => more::value_in(&self.l.data_dir().join("state.ini"), "vise_updates").unwrap_or_default(),
             Item::KeyOption(i) => self.l.bindings().and_then(|file| more::value_in(&file, more::KEY_OPTIONS[usize::from(i)].name)).unwrap_or_default(),
             _ => String::new(),
         }

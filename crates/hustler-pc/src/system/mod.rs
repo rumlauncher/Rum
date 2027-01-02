@@ -11,7 +11,7 @@ mod heap_check;
 mod heap_watch;
 mod imports;
 mod layouts;
-mod memory;
+pub(crate) mod memory;
 mod movies;
 mod network;
 pub(crate) mod pieces;
@@ -194,8 +194,9 @@ fn small_card(bytes: u64, given: Option<u64>) -> Option<u64> {
 }
 
 /// The card's memory was looked at: what Windows gives and nobody has yet (below nought: what is over), and whether textures are as coarse as they get.
-pub(crate) fn card_has_left(room: i64, coarse: bool) {
-    streamed::follow(room, coarse);
+/// `over`: how much more is in use than fits, while some of it lies outside the card.
+pub(crate) fn card_has_left(room: i64, coarse: bool, over: u64) {
+    streamed::follow(room, coarse, over);
 }
 
 /// The thread that updates the game begins a frame: it is never made to wait for room in the pool, and the engine gets some when it has no way to make any.

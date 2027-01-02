@@ -76,6 +76,14 @@ impl Delay {
         Some((delay, frames.last()?.frame_id))
     }
 
+    /// The way to the screen in parts that follow each other (milliseconds): the update, the drawing after it, what the card still does then, and what comes
+    /// after the card. (The card begins while the picture is still drawn: that time is the drawing's.)
+    fn parts(&self) -> [f32; 4] {
+        let update = self.update.min(self.measured);
+        let draws = self.draws.min(self.measured - update);
+        [update, draws, self.measured - update - draws, self.seen - self.measured].map(|ms| ms as f32)
+    }
+
     /// The log's line. `[mean, longest]`: how long Reflex held the updates back.
     fn line(&self, [mean, longest]: [f64; 2], each: f64) -> String {
         let Delay { measured, late, seen, update, draws, card, busy, frame, frames } = self;
@@ -139,10 +147,10 @@ pub(super) fn asks(state: abi::SlReflexGetState, each: Option<f32>, now: Instant
     }
 }
 
-/// For F9: what was measured lately, and with what comes after the card (milliseconds).
-pub(super) fn lately(now: Instant) -> Option<[f32; 2]> {
+/// For F9: what was measured lately, one part after the other ([`Delay::parts`]).
+pub(super) fn lately(now: Instant) -> Option<[f32; 4]> {
     let (at, delay) = (*lock(&LATELY))?;
-    (now.saturating_duration_since(at) < OLD).then_some([delay.measured as f32, delay.seen as f32])
+    (now.saturating_duration_since(at) < OLD).then(|| delay.parts())
 }
 
 #[cfg(test)]
@@ -185,6 +193,8 @@ mod tests {
         let (d, last) = Delay::of(&reports, 0, 1.0).unwrap();
         assert_eq!((d.measured, d.late, d.update, d.draws, d.card, d.busy, d.frame, d.frames, last), (20.0, 50.0, 4.0, 6.0, 11.0, 10.0, 12.0, 40, 40));
         assert!((d.seen - (20.0 + AROUND)).abs() < 1e-9);
+        assert_eq!(d.parts(), [4.0, 6.0, 10.0, AROUND as f32]);
+        assert_eq!(Delay { update: 15.0, draws: 9.0, ..d }.parts(), [15.0, 5.0, 0.0, AROUND as f32]);
         // A picture between: the engine's own waits for half a frame.
         assert!((Delay::of(&reports, 0, 2.0).unwrap().0.seen - (26.0 + AROUND)).abs() < 1e-9);
         assert!((Delay::of(&reports, 0, 4.0).unwrap().0.seen - (29.0 + AROUND)).abs() < 1e-9);
@@ -228,7 +238,7 @@ mod tests {
         held(Duration::from_millis(3));
         held(Duration::from_millis(5));
         [5, 6, 9].iter().for_each(|&s| asks(library, None, after(s)));
-        let said = Some([20.0, (20.0 + AROUND) as f32]);
+        let said = Some([4.0, 6.0, 10.0, AROUND as f32]);
         assert_eq!((TIMES.load(Relaxed), lately(after(9))), (1, said));
         assert_eq!(holds(), [0.0, 0.0], "the line has said it");
         // The library has nothing to say for a while: then there is no number any more.

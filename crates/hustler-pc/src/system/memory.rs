@@ -5,6 +5,8 @@
 //! ([`super::streamed`]), the heap both processors use as it is handed out, and the pool of the render targets has none: each of those is a
 //! texture on the card, and its address no more than a name.
 use std::ffi::c_void;
+use std::collections::BTreeMap;
+use std::ops::Range;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::*};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::Instant;
@@ -235,7 +237,37 @@ extern "system" fn pool() -> u32 {
 extern "system" fn pool_range(bytes: usize) -> usize {
     range(bytes, 0, false).unwrap_or(0)
 }
-extern "system" fn pool_page(_at: usize, _number: u64) {}
+/// The engine lays page `number` of the pool behind the 64 KiB at `at`. Ours are textures by themselves: this is only to know which of them the console has in
+/// the same memory ([`pool_pages`]; after Xiaohu 4.2.4).
+extern "system" fn pool_page(at: usize, number: u64) {
+    let before = POOL_MAPPED.lock().unwrap_or_else(PoisonError::into_inner).insert(at / PAGE, number as u32);
+    if before.is_some_and(|n| u64::from(n) != number) {
+        POOL_MOVED.store(true, Release);
+    }
+}
+/// Which page lies behind which 64 KiB of addresses, and whether another came behind one since somebody asked ([`pool_moved`]).
+static POOL_MAPPED: Mutex<BTreeMap<usize, u32>> = Mutex::new(BTreeMap::new());
+static POOL_MOVED: AtomicBool = AtomicBool::new(false);
+
+/// Whether pages went behind other addresses since this was asked last: what was written until then may lie on other pages than those known now.
+pub(crate) fn pool_moved() -> bool {
+    POOL_MOVED.swap(false, AcqRel)
+}
+
+/// Runs `with` with a function that tells the numbers of the pages behind a range of the pool's addresses (`None`: not all of them are known).
+pub(crate) fn pool_pages<T>(with: impl FnOnce(&dyn Fn(&Range<u64>) -> Option<Vec<u32>>) -> T) -> T {
+    let mapped = POOL_MAPPED.lock().unwrap_or_else(PoisonError::into_inner);
+    with(&|range| pages_of(&mapped, range))
+}
+
+fn pages_of(mapped: &BTreeMap<usize, u32>, range: &Range<u64>) -> Option<Vec<u32>> {
+    let (first, last) = (range.start as usize / PAGE, range.end.checked_sub(1)? as usize / PAGE);
+    if range.is_empty() {
+        return None;
+    }
+    let pages: Vec<u32> = mapped.range(first..=last).map(|(_, &number)| number).collect();
+    (pages.len() == last - first + 1 && pages.iter().all(|&n| n as usize <= POOL_PAGES)).then_some(pages)
+}
 
 // ---- The block of the frames' data ---------------------------------------------------------------------------------------------------------
 
@@ -442,6 +474,17 @@ mod tests {
         for at in [plain, none] {
             // SAFETY: ranges of this test's.
             unsafe { VirtualFree(at as *mut c_void, 0, MEM_RELEASE) }.unwrap();
+        }
+    }
+
+    #[test]
+    fn the_pools_pages_are_told_when_all_are_known() {
+        let p = PAGE as u64;
+        let mapped: BTreeMap<usize, u32> = [(10, 7), (11, 3), (12, 9), (14, 5), (18, POOL_PAGES as u32 + 1)].into();
+        assert_eq!(pages_of(&mapped, &(10 * p..13 * p)), Some(vec![7, 3, 9]));
+        assert_eq!(pages_of(&mapped, &(11 * p + 5..11 * p + 6)), Some(vec![3]));
+        for none in [12 * p..15 * p, 18 * p..19 * p, 30 * p..31 * p, 10 * p..10 * p, 0..0] {
+            assert_eq!(pages_of(&mapped, &none), None, "{none:?}");
         }
     }
 

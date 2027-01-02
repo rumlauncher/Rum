@@ -57,6 +57,7 @@ pub const ROWS: &[Named] = &[
     n("speed_textures", "Textures at speed", "The game leaves textures coarse from 63 mph on. Auto keeps them sharp."),
     n("neural_rendering", "Neural rendering (DLSS 5)", "NVIDIA's model over the finished picture. RTX 50; costs 2 to 5 ms a frame and 300 MB."),
     n("neural_rendering_scale", "Neural rendering resolution", "The size the model works at. Less costs less."),
+    n("neural_rendering_skin", "Neural rendering skin strength", "How strongly the model reshapes skin. Less keeps faces smoother."),
     n("frame_generation", "Frame generation", "Pictures generated between the game's frames."),
     n("frame_generator", "Frame generator", "What generates them: NVIDIA DLSS, Skodar's way of it, or Intel XeSS."),
     n("mfg_unlocker", "MFG Unlocker", "3x to 6x on RTX 40 cards. Changes NVIDIA's library in memory."),

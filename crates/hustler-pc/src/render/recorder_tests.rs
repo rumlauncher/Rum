@@ -1342,6 +1342,37 @@ fn the_windows_far_away_are_lit_once_they_are_picked() {
     d.quiet();
 }
 
+/// The count of how bright the picture is waits for what is in front of it ([`exposure`]), and no other dispatch does.
+#[test]
+fn the_sums_of_the_exposure_wait() {
+    const OTHER: u64 = 0xc0de;
+    let Some(code) = compiled("cs_6_0", "RWByteAddressBuffer o : register(u4, space1); [numthreads(1, 1, 1)] void main() { o.InterlockedAdd(0, 1); }") else { return };
+    let writes = Data { roots: [vec![], vec![], vec![ROOT_UAV]], ..Data::of(COMPUTE) }.written();
+    let hashes = [exposure::SUMS, OTHER];
+    let programs = hashes.map(|hash| (hash, 3, 0, writes.clone(), code.clone()));
+    let objects = hashes.map(|hash| Object { programs: vec![(5, hash)], parts: vec![] });
+    let Some(mut d) = Desk::new("exposure", &programs, &objects) else { return };
+    let [sums, other] = [1usize, 2].map(|object| {
+        let p = d.m.take(0x130);
+        put(p + 0x108, [0xffu8; 4]);
+        put(p + 0x112, [ROOT_UAV, 1]);
+        put(p + 0x120, object);
+        p
+    });
+    d.set(Pipe::Compute.values().3, RESULTS);
+    let mut barriers = |program: usize| {
+        let before = d.rec.tracker.counts.emitted;
+        d.set(at::PROGRAM, program);
+        // SAFETY: the context is as the engine leaves it before each dispatch, and this is its thread.
+        unsafe { d.rec.dispatch([1; 3], None) };
+        d.rec.tracker.counts.emitted - before
+    };
+    barriers(other);
+    assert_eq!([other, sums, other, sums].map(&mut barriers), [0, 1, 0, 1]);
+    d.rec.end();
+    d.quiet();
+}
+
 /// A pixel program that Fidelity's translator made here ([`super::super::fidelity`]), beside a vertex program of the pack's, in both of its forms: it finds
 /// its texture by the words of its table alone, and a sample that only the left pixels of each four take is of the level that all four ask for. (In a
 /// process of its own: the translator is told of the card once.)

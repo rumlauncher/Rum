@@ -146,10 +146,10 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         name: "8 GB card",
-        about: "Series S, 2500 MB for textures.",
+        about: "Series S, 2500 MB for textures, Ray Reconstruction.",
         series_s: Some(true),
         options: &[("stream_budget", "2500")],
-        game: &[],
+        game: &[("ray_reconstruction", "on")],
     },
     Preset {
         name: "6 GB card (low-end)",

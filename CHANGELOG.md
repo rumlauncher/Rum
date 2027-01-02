@@ -3,6 +3,42 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.1.0 - January 2, 2027
+
+**Streamed for 84 minutes** before this release, with OBS running on the same RTX 5060 8 GB: 30 real fps at the median (1080p, DLSS Quality, Ray Reconstruction, frame
+generation 2x), no crash, and 99 of 100 frames within 37 ms. When the card's memory was nearly full, frames came less evenly: that is the next thing we work on.
+
+Known: light can leave a short trail beside moving cars (ghosting), and far textures may change their sharpness back and forth on a full 8 GB card.
+
+The numbers follow the usual rule from here on: the middle number counts releases with something new, the last one those that only fix. So v0.1.0 follows v0.0.9.
+
+
+* **The launcher's preset "8 GB card" has Ray Reconstruction on.** Without it, moving vehicles at night have ragged, smeared windows and grainy paint. It takes some 300 MB more
+  graphics memory and 2.4 ms more of the card's time for each frame (one night drive at 1080p, DLSS Quality, RTX 5060). Cards that cannot run it keep the usual picture. If you chose this preset before, choose it again.
+* **The picture is not to get brighter and brighter any more.** Seen once in a long stream, until the game was started again. The game empties its count of
+  the picture's brightness and counts again; nothing made the second step wait for the first. It does now, after Tequila (and larp-more-better before it).
+  Not proven: the fault did not come up in our short tests, with or without the wait.
+* **Room is made when Windows puts the game's memory away.** In that stream 70 to 420 MB of it lay in slow ordinary memory for 24 minutes, while Windows said
+  there was room on the card. What is streamed now gets up to a fifth less for as long as that lasts. Only with a graphics memory limit.
+* **Command lists give their memory back**, after Warp 0.1.8 by Lumice. Each of some 260 lists kept room for the longest it ever held, and NVIDIA's driver takes
+  that from the card without counting it. Warp measured 57 MB a minute on a long flight without this (RTX 5070, Linux). In our short test the lists
+  held room for 103,000 calls instead of 298,000 after two and a half minutes, at the same speed (61 fps with and without). Not measured in a long play here.
+* **Seven of the game's busiest loops run a faster way**, after Tequila 1.1.0 by thefrizzynero. They give exactly the game's own results, checked against the real
+  program. The gain is small: 14.1 ms instead of 14.3 for the game's own work in a busy street (720p, Ryzen 7 9700X, RTX 5060, two runs each), which is within what two runs differ by.
+* **New switch "Faster simulation", off**, after Warp 0.1.8 by Lumice. In the same street the game's own work took 13.6 ms instead of 14.1, and a frame
+  14.9 ms instead of 15.4: some 3 percent, and only where the processor is the limit. Not played for long yet.
+* **The large F9 panel is laid out anew**, at the same width: a curve of the frame rate, rings for the card, its memory and the processor, a column for each of the processor's
+  threads, and the input delay split into update, drawing, card and screen. The idea of the rings and columns is CNF's; the code and the look are ours.
+* **Neural rendering has a skin strength**, in F10 and the launcher: less of it on faces, the full strength on the surroundings. Auto, as before, leaves it to NVIDIA's model.
+* **Less graphics memory**, after Xiaohu 4.2.4 by larpxiaohu. Textures whose memory the game has long given to others are let go sooner, and ray tracing keeps
+  4 bytes for a triangle where it kept 36. On a tour of six places (720p, small memory limits, RTX 5060) it was 300 to 550 MB less.
+  `LARP_PC_RENDER_POOL_PAGES=0` and `LARP_PC_RENDER_RAY_NORMALS=0` turn the two off.
+* **The launcher tells of a newer RUM**, with a button to its download page. It asks GitHub for the newest release's number and sends nothing else.
+* **The message without Resizable BAR says what is missing.** It read as if the card had too little memory. RUM needs Resizable BAR switched on in the PC's BIOS.
+* A correction to v0.0.9's note on memory after a rest in the apartment: it was not the rest. Most of what the game took more came in its first minutes
+  (frame generation alone takes 320 MB), and then it stayed level.
+* A correction to v0.0.9's "30 real fps held": late in the first of the three sessions, with the card's memory nearly full, it was 26 to 28.
+
 ## RUM v0.0.9 hotfix - January 1, 2027
 
 Only the launcher changed. The game side is the same file as in v0.0.9.

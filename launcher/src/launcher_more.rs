@@ -20,6 +20,16 @@ pub(crate) const CONFIRM_FOR: f64 = 4.0;
 /// Switches for playing that have a name of their own here.
 const NAMES: &[(&str, &str)] = &[
     ("LARP_GAME_LANGUAGE", "Language of the game"),
+    ("LARP_LISTS_RENEW", "Command lists give memory back"),
+    ("LARP_FAST_SIMULATION", "Far people and traffic updated less often"),
+    ("LARP_TICK_2628", "Faster loop: what is visible"),
+    ("LARP_TICK_4DA0", "Faster loop: directions"),
+    ("LARP_TICK_4DCD", "Faster loop: what hides things, sound filter"),
+    ("LARP_TICK_63CD0", "Faster loop: chains of jobs"),
+    ("LARP_TICK_96F50", "Faster loop: marks of what is visible"),
+    ("LARP_TICK_CSCENE_B", "Faster loop: scene workers"),
+    ("LARP_TICK_WORLD", "Faster loop: lists and boxes of the world"),
+    ("LARP_EXPOSURE_UAV_BARRIER", "Brightness stays put"),
     ("LARP_ANISO", "Texture filtering"),
     ("LARP_WATER_DISTURBER_ORDER", "Ripples in order"),
     ("LARP_RT_PREFER_STATIC_TRACE", "Ray structures that are fast to trace"),
@@ -315,10 +325,10 @@ impl Launcher {
         self.more_reload();
     }
 
-    /// Asks the makers' pages for newer ones: when the player does (`asked`), and as the launcher opens, if they want that and VISE is on.
+    /// Asks for a newer RUM and newer mods: when the player does (`asked`), and as the launcher opens, if they want that.
     pub(crate) fn look_for_newer(&mut self, asked: bool) {
-        let on = self.there(Extra::Vise).is_some_and(|m| m.on);
-        if asked || on && self.updates != "off" && self.job.is_none() {
+        if asked || self.updates != "off" && self.job.is_none() {
+            self.look_asked = asked;
             self.begin_extra("look", None, Job::Look);
         }
     }
@@ -384,15 +394,20 @@ impl Launcher {
         match (job, last.split_once(' ')) {
             (Job::Look, Some(("newest", versions))) if code == 0 => {
                 let mut all = versions.split(' ').map(|v| Some(v.to_owned()).filter(|v| v != "-"));
+                self.newest_rum = all.next().flatten();
                 self.newest = std::array::from_fn(|_| all.next().flatten());
                 if !self.update_next() {
                     let newer: Vec<String> = Extra::OF_VISE.iter().filter_map(|&what| Some(format!("{} {}", what.name(), self.newer(what)?))).collect();
-                    match newer.is_empty() {
-                        true => self.set_note("Everything is up to date.", Tone::Now),
-                        false => self.set_note(format!("There is something newer: {}. Mods, Update.", newer.join(", ")), Tone::Later),
+                    match (newer.is_empty(), self.newer_rum().map(str::to_owned)) {
+                        (_, Some(rum)) => self.set_note(format!("RUM v{rum} is out. Get it with the button at the bottom left."), Tone::Later),
+                        (true, _) if self.look_asked => self.set_note("Everything is up to date.", Tone::Now),
+                        (true, _) => {}
+                        (false, _) => self.set_note(format!("There is something newer: {}. Mods, Update.", newer.join(", ")), Tone::Later),
                     }
                 }
             }
+            // (Nobody asked, and there is no internet: playing needs none.)
+            (Job::Look, _) if !self.look_asked => {}
             (Job::Extra(what), _) if code == 0 && what != Extra::FasterMp => {
                 let on = self.there(what).is_some_and(|m| m.on);
                 let menu = if what == Extra::Vise { " In the game, Insert opens its menu." } else { "" };
@@ -786,9 +801,9 @@ impl Launcher {
                 let known: Vec<Item> = Extra::OF_VISE.iter().map(|&what| row(what).unwrap_or(Item::Get(what))).collect();
                 let others = its.iter().copied().filter(|it| !known.contains(it));
                 let host = known.iter().copied().chain(others).collect();
-                let mut newer: Vec<Item> = Vec::new();
+                let mut newer = vec![Item::Updates];
                 if self.there(Extra::Vise).is_some() {
-                    newer.extend([Item::Updates, Item::Get(Extra::Vise)]);
+                    newer.push(Item::Get(Extra::Vise));
                     newer.extend(Extra::OF_VISE[1..].iter().filter(|&&what| self.newer(what).is_some()).map(|&what| Item::Get(what)));
                 }
                 own().chain([("VISE and mods for it", host), ("Newer versions", newer), ("Your mods", rows(false))]).filter(|g| !g.1.is_empty()).collect()
@@ -1725,7 +1740,7 @@ impl Launcher {
                     // (VISE's row stands for all of them while it is up to date itself.)
                     (Extra::Vise, Some(_), None) => {
                         let have: Vec<String> = Extra::OF_VISE.iter().filter_map(|&what| Some(format!("{} {}", what.name(), self.version_there(what)?))).collect();
-                        action("Check for newer versions", "Check now", String::new(), "Asks the makers' pages whether there are newer ones: GitHub, and libertycity.net for KZIOX REAL.", if doing { far } else { have.join(" · ") }, Tone::Dim, false)
+                        action("Check for newer versions", "Check now", String::new(), "Asks whether there is a newer RUM, or newer mods: GitHub, and libertycity.net for KZIOX REAL.", if doing { far } else { have.join(" · ") }, Tone::Dim, false)
                     }
                     (Extra::Kziox, Some(_), Some(version)) => action(&format!("{} {version}", what.name()), "Open page", String::new(), "Its page (libertycity.net) gives the file to people only, so it is downloaded in your browser. Your settings, and whether it is on, stay.", "Download it there, then drop the .zip here.".into(), Tone::Later, false),
                     (_, Some(_), Some(version)) if what != Extra::FasterMp => action(&format!("{} {version}", what.name()), "Update", String::new(), "The newest release from its maker's page on GitHub, compared with the sum GitHub has for it. Your settings, and whether it is on, stay.", if doing { far } else { "The old one is kept in launcher-data\\removed-mods.".into() }, Tone::Later, false),
@@ -1738,7 +1753,7 @@ impl Launcher {
                     }
                 }
             }
-            Item::Updates => choice("Newer versions", "Looked for as the launcher opens, while VISE is on: Never, Tell me, or put in by itself (KZIOX REAL you download yourself). It asks GitHub, and libertycity.net if you have that mod.".into(), "Looked for as the launcher opens, while VISE is on.".into(), Tone::Dim, Some("ask")),
+            Item::Updates => choice("Newer versions", "RUM itself and the mods for VISE, looked for as the launcher opens: Never, Tell me, or mods put in by themselves (RUM and KZIOX REAL you download yourself). It asks GitHub, and libertycity.net if you have that mod.".into(), "RUM and your mods, looked for as the launcher opens.".into(), Tone::Dim, Some("ask")),
             Item::Online => {
                 let on = self.online() == Some(true);
                 let effect = match (on, self.ini.get("mods") == "off") {

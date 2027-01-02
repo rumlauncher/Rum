@@ -256,7 +256,7 @@ pub const PAGES: [Page; 13] = [
         blurb: "The console's picture, the quality, and what the card has room for.",
         groups: &[
             ("Console", &[Item::Console]),
-            ("Image quality", &[g("upscaler"), g("upscaler_mode"), g("ray_reconstruction"), g("neural_rendering"), g("neural_rendering_scale"), g("dlss_preset"), g("upscaler_sharpening"), g("haze_blur")]),
+            ("Image quality", &[g("upscaler"), g("upscaler_mode"), g("ray_reconstruction"), g("neural_rendering"), g("neural_rendering_scale"), g("neural_rendering_skin"), g("dlss_preset"), g("upscaler_sharpening"), g("haze_blur")]),
             ("Frame generation", &[g("frame_generation"), g("frame_generator"), g("mfg_unlocker")]),
             ("Input delay", &[g("reflex")]),
             ("Detail", &[g("texture_detail"), g("texture_sharpness"), g("texture_streaming_quality"), g("texture_distance_all"), g("texture_detail_fix"), g("output_textures"), g("speed_textures"), g("draw_scale"), g("object_detail_distance"), g("car_detail_distance"), g("vehicle_hd_count"), g("tree_quality"), g("tessellation")]),
@@ -726,6 +726,10 @@ pub struct Launcher {
     pub updates: String,
     /// The newest there is of each of `Extra::OF_VISE`, once asked.
     pub newest: [Option<String>; 5],
+    /// The newest RUM there is, once asked.
+    pub newest_rum: Option<String>,
+    /// Whether the player asked for what is looked up now (else nothing is said when there is nothing newer).
+    pub(crate) look_asked: bool,
     /// How much of each achievement is done.
     pub achieved: [u8; achievements_list::MANY],
     /// When the game started from here began (seconds since 1970), for its run.
@@ -773,6 +777,11 @@ impl Launcher {
     /// Which build this folder holds, for the left panel's foot.
     pub fn release_name(&self) -> &str {
         self.package().0.as_deref().unwrap_or("RUM")
+    }
+
+    /// The RUM that is newer than this one, if GitHub was asked and has one.
+    pub fn newer_rum(&self) -> Option<&str> {
+        self.newest_rum.as_deref().filter(|newest| crate::extras::rum_is_newer(newest, self.release_name()))
     }
 
     /// Where the files of this version itself come from, if one is missing.
@@ -833,6 +842,8 @@ impl Launcher {
             mods: Vec::new(),
             updates: "ask".into(),
             newest: Default::default(),
+            newest_rum: None,
+            look_asked: false,
             achieved: [0; achievements_list::MANY],
             run_start: None,
             ask: None,

@@ -68,7 +68,7 @@ impl Can {
             (self.mesh >= D3D12_MESH_SHADER_TIER_1.0, "mesh shaders"),
             (self.rays >= D3D12_RAYTRACING_TIER_1_1.0, "ray tracing out of ordinary programs (DXR 1.1)"),
             (self.barriers, "enhanced barriers"),
-            (self.in_place, "memory the processor writes in place (for that Windows has to be 11 24H2 or newer, and Resizable BAR on in the computer's firmware)"),
+            (self.in_place, "Resizable BAR switched on (this is not about how much memory the card has: switch on Above 4G Decoding and Resizable BAR in the PC's BIOS; an early RTX 30 card may need its maker's BIOS update for it first; Windows has to be 11 24H2 or newer)"),
         ]
         .into_iter()
         .filter(|(can, _)| !can)
@@ -413,7 +413,7 @@ mod tests {
         assert_eq!(Can::default().lacks().len(), 7);
         let enough = Can { model: 0x66, binding: 3, tiles: 2, mesh: 10, rays: 11, barriers: true, in_place: true };
         assert_eq!(enough.lacks(), Vec::<&str>::new());
-        assert_eq!(Can { rays: 10, in_place: false, ..enough }.lacks().iter().map(|l| &l[..6]).collect::<Vec<_>>(), ["ray tr", "memory"]);
+        assert_eq!(Can { rays: 10, in_place: false, ..enough }.lacks().iter().map(|l| &l[..6]).collect::<Vec<_>>(), ["ray tr", "Resiza"]);
     }
 
     /// What Windows does with memory that counts little once the card was full: how fast 1 GiB in heaps like the files' textures is read before, while
