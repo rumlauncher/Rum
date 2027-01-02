@@ -55,7 +55,7 @@ Neither Fidelity nor Hustler has XeSS as an upscaler, or a resolution that chang
 6. **The interface at 3440x1440**: the menu's map under the mouse, the radar, films with bars, the phone.
 7. **The phone's clock against a stopwatch** with the frame-rate cap above 60: the game must not run fast.
 8. **The controller**: haptics by cable and by Bluetooth, the triggers, the sound of the phone from the pad. `LARP_HAPTICS_LOG=1` writes levels into the log.
-9. **Clothes with a tight weave**, in the sun and with Ray Reconstruction. If they have dark curved lines: F10, page Upscaling, "Texture sharpness", `nyquist`.
+9. **Clothes with a tight weave**, in the sun and with Ray Reconstruction. If they have dark curved lines: F10, page Textures, "Texture sharpness", `nyquist`.
 10. **Memory of the graphics card** (F9). Textures get more of it here than in Hustler, and those that are kept take what is free: some 22 of 24 GB in use is as it
    should be after long play. `LARP_STREAM_BUDGET_MB=6236` in `env.ini` only keeps the game's own pool from growing.
 
@@ -125,7 +125,7 @@ does not have. **No**: see [above](#what-is-not-here).
 
 ### Ray Reconstruction
 
-Hustler had none. All of Fidelity's is here: F10, page Upscaling, or `LARP_RR=on`; off by default.
+Hustler had none. All of Fidelity's is here: F10, page Graphics, or `LARP_RR=on`; off by default.
 
 | Feature | | |
 |---|---|---|
@@ -156,9 +156,9 @@ Hustler had none. All of Fidelity's is here: F10, page Upscaling, or `LARP_RR=on
 | Any frame rate from 1 to 1000 | Ported | type it into `settings.ini` or `LARP_FRAME_RATE`; the menu's row has the usual ones. Without a choice it is 120; in Fidelity it was the game's own 30 |
 | No step in brightness as the phone comes and goes | Ported | |
 | Textures' second detail bias; one-tap textures stay sharp | Ported | LarpCeption's, Legend's |
-| How fine textures are under DLSS: as the game has it, or softer | Ported | against dark curved lines on clothes. Made for Fidelity, and not in `Perftest` yet. **As the game has it** until you change it: F10, page Upscaling, "Texture sharpness". It changes while you play |
+| How fine textures are under DLSS: as the game has it, or softer | Ported | against dark curved lines on clothes. Made for Fidelity, and not in `Perftest` yet. **As the game has it** until you change it: F10, page Textures, "Texture sharpness". It changes while you play |
 | 16 samples also in programs with samplers of their own | Ported | roads and roofs at a slant |
-| Textures read at the right detail where a shader reads them for some pixels only | Ported | dark specks on sunlit roads. **Off by default**: F10, page Upscaling, "Texture detail fix". It counts from the second start with it on |
+| Textures read at the right detail where a shader reads them for some pixels only | Ported | dark specks on sunlit roads. **Off by default**: F10, page Textures, "Texture detail fix". It counts from the second start with it on |
 
 ### Ultrawide
 
@@ -179,14 +179,14 @@ Hustler had none. All of Fidelity's is here: F10, page Upscaling, or `LARP_RR=on
 | A thing that is gone while the frame still lists it does not stop the game for good | Ported | the engine looked for it without end |
 | Room for 40,000 records of draws | Ported | full scenes could end the game |
 | Glass seen from under water | Ported | Coroq's |
-| Ultra+ ray structures, with the memory they need | Ported | F10, page Quality; in the launcher, page Ray tracing |
+| Ultra+ ray structures, with the memory they need | Ported | F10, page Lighting; in the launcher, page Lighting |
 | Ultra's room for the ray structures of the two levels below it | New here | shadows of small things came late or flickered in a full street. Cards of 10 GB and more; `LARP_RT_ROOM=0` takes it back |
 | Trees: detailed ones further out at High and Ultra | Ported | |
 | Draw distance that stays as set | Ported | |
 | Streaming memory grows with the card | Ported | Hustler only lowered it. With a lower number textures and shapes are coarser, but the pool stays at 6,236 MB; Fidelity's shrank, too |
 | The game's watchdog waits while shaders are made; a draw waits for its shader up to a minute | Ported | what was left out in a first start stayed missing |
 | The engine's async compute | Ported | F10, page Frames; off by default |
-| The city at night: lit windows and street lamps | New | crsN's Nightlight Fix, which Fidelity does not have. **Off by default**: F10, page Quality, "Nightlight Fix", or `LARP_NIGHT_LIGHTS=1`. It counts from the next start. Below, "Night lights" |
+| The city at night: lit windows and street lamps | New | crsN's Nightlight Fix, which Fidelity does not have. **Off by default**: F10, page Lighting, "Nightlight Fix", or `LARP_NIGHT_LIGHTS=1`. It counts from the next start. Below, "Night lights" |
 | Films skipped, turning speed limit, rain and weather | Hustler's, and the films ported | `LARP_RAIN_FIX=1` and `LARP_WEATHER_FIX=1` are Hustler's and off by default |
 
 ### Settings, menu and start
@@ -289,7 +289,7 @@ there, before play. Whatever cannot be translated, or the card refuses, stays Hu
 in another form are Fidelity's together or not at all.
 
 One of Fidelity's fixes is for no program in particular: textures that are read for some pixels of a surface only got the wrong level of detail. In Fidelity
-every program was translated, so every one had it. Here it is an option, off by default (F10, page Upscaling, "Texture detail fix"): with it Fidelity's
+every program was translated, so every one had it. Here it is an option, off by default (F10, page Textures, "Texture detail fix"): with it Fidelity's
 translator makes each pixel program that reads this way, some of thousands, beside the game, and the next start has them.
 
 Two more, for narrow strands of hair, are translated only while Ray Reconstruction may take frames (`emit/strands.rs`; `LARP_PC_RENDER_HAIR=game`: the game's).

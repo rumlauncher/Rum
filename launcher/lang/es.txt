@@ -71,7 +71,7 @@ After that the launcher opens on your settings.	Después, el lanzador se abre en
 Against dark specks on sunlit roads.	Contra motas oscuras en carreteras al sol.
 Aiming, driving and flying, and a DualSense's own.	Apuntar, conducir y volar, y lo propio de un DualSense.
 All are counted on the page Achievements either way.	En todo caso, todos se cuentan en la página Logros.
-All of the HUD (experimental)	Todo el HUD (experimental)
+Ultrawide: whole HUD (experimental)	Ultrapanorámico: todo el HUD (experimental)
 All that are on, and any others you own.	Todos los activados y los demás que tengas.
 Alt+Enter switches in the game.	Alt+Entrar cambia en el juego.
 Alt+Enter toggles while playing.	Alt+Entrar cambia mientras juegas.
@@ -174,7 +174,6 @@ Close other programs while playing.	Cierra otros programas mientras juegas.
 Coarser textures take less graphics memory.	Las texturas más bastas ocupan menos memoria gráfica.
 Collect 250,000 in marked bills.	Reúne 250,000 en billetes marcados.
 Compile	Compilar
-Compile everything now	Compilar todo ahora
 Compiled programs	Programas compilados
 Compiled programs and unpacked textures.	Programas compilados y texturas descomprimidas.
 Compiled programs are not in it.	Los programas compilados no cuentan aquí.
@@ -595,7 +594,6 @@ Log opens its play.log, kept in launcher-data\logs.	Registro abre su play.log, g
 Logs	Registros
 Logs folder	Carpeta de registros
 Logs for a bug report	Registros para informar de un fallo
-Long, once: fewer hitches while playing.	Largo, una vez: menos tirones al jugar.
 Longest blur, the limit of the motion blur's length (the title's default is 16).	Desenfoque más largo, el límite de su longitud (el del juego es 16).
 Look at it	Echarle un vistazo
 Look at its page.	Mira su página.
@@ -861,7 +859,6 @@ Playing and streaming	Jugar y transmitir
 Plays the phone, the police radio and other pad sounds on the DualSense’s speaker (USB, with haptics on). Off: they play on the TV and the police radio is silent. Toggles live.	Reproduce el teléfono, la radio de la policía y otros sonidos del mando en el altavoz del DualSense (USB, con la háptica activada). Desactivado: suenan en la TV y la radio de la policía queda en silencio. Se aplica al instante.
 Plum	Ciruela
 Presets	Perfiles
-Press Choose and pick your game file.	Pulsa Elegir y selecciona el archivo de tu juego.
 Press Download again.	Pulsa Descargar otra vez.
 Press Download again: it goes on where it was.	Pulsa Descargar otra vez: sigue donde estaba.
 Press Download.	Pulsa Descargar.
@@ -1674,3 +1671,42 @@ your own settings	tus propios ajustes
 {0}: options.ini not written:	{0}: options.ini no se guardó:
 {0}: the game does not know {1}.	{0}: el juego no conoce {1}.
 {0}: the options are set; the game's settings are not ({1}).	{0}: las opciones están puestas; los ajustes del juego no ({1}).
+Frames	Fotogramas
+Textures	Texturas
+Lighting	Iluminación
+Updates	Novedades
+About	Acerca de
+Shaders	Sombreadores
+HUD	HUD
+HELP AND SYSTEM	AYUDA Y SISTEMA
+Help and news	Ayuda y noticias
+Support RUM	Apoya a RUM
+Whose work it is	De quién es el trabajo
+Credits	Créditos
+Source code	Código fuente
+Ready to get	Listo para descargar
+How many frames there are, how evenly they come, and how fast the game answers.	Cuántos fotogramas hay, con qué regularidad llegan y lo rápido que responde el juego.
+How sharp the world is, how far you see it, and the memory it may take.	Lo nítido que es el mundo, hasta dónde se ve y la memoria que puede usar.
+Ray tracing, reflections, shadows, fog and water.	Trazado de rayos, reflejos, sombras, niebla y agua.
+The window, HDR and the picture's look.	La ventana, el HDR y el aspecto de la imagen.
+What is drawn over the game: its own HUD, and our performance panel.	Lo que se dibuja sobre el juego: su propio HUD y nuestro panel de rendimiento.
+A DualSense's triggers, haptics, speaker, light bar and touchpad.	Gatillos, vibración háptica, altavoz, barra de luz y panel táctil del DualSense.
+What the game needs, and what this PC has.	Lo que necesita el juego y lo que tiene este PC.
+Programs made for your card. Made ahead of time, the game stutters less when it shows something new.	Programas hechos para tu tarjeta. Si se hacen antes, el juego da menos tirones al mostrar algo nuevo.
+Newer versions of RUM and of your mods. Nothing is changed without you.	Versiones nuevas de RUM y de tus mods. No se cambia nada sin ti.
+Free, open source and unofficial. Where to get help, and whose work RUM stands on.	Gratis, de código abierto y no oficial. Dónde pedir ayuda y en qué trabajo se apoya RUM.
+Press Play. The first time there are three short steps before it.	Pulsa Jugar. La primera vez hay tres pasos cortos antes.
+MFG Unlocker (RTX 20 and 30)	MFG Unlocker (RTX 20 y 30)
+If the game does not start with it, switch it off.	Si el juego no arranca con esto, desactívalo.
+NVIDIA's frame generation on an RTX 20 or 30. 7 MB. Not tested by us.	La generación de fotogramas de NVIDIA en una RTX 20 o 30. 7 MB. No probado por nosotros.
+RUM and your mods	RUM y tus mods
+Press Play and pick your game file.	Pulsa Jugar y elige el archivo de tu juego.
+Press Play. RUM downloads them for you (644 MB).	Pulsa Jugar. RUM los descarga por ti (644 MB).
+Microsoft's Visual C++ runtime is missing. Press Play, run what your browser downloads, then press Play again.	Falta el entorno de Visual C++ de Microsoft. Pulsa Jugar, ejecuta lo que descargue tu navegador y pulsa Jugar otra vez.
+Prepare shaders	Preparar sombreadores
+Prepare	Preparar
+Makes the game stutter less. Takes long, but only once.	El juego dará menos tirones. Tarda, pero solo una vez.
+Before you play	Antes de jugar
+From another port	De otro port
+Keyboard and mouse. The keys themselves are set in the game: F10, Controls.	Teclado y ratón. Las teclas se cambian en el juego: F10, Controles.
+RUM picks the best settings for your card. The first start takes 10 minutes or more.	RUM elige los mejores ajustes para tu tarjeta. El primer inicio tarda 10 minutos o más.

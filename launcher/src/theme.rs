@@ -881,6 +881,17 @@ pub fn app_mark(p: &Painter, r: Rect) {
     p.image(mark, r, Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
 }
 
+/// The marks of `LINKS`' pages, side by side in their order (art/links.py draws them).
+static LINKS: &[u8] = include_bytes!("../assets/links.rgba");
+const LINK_SIZE: usize = 96;
+
+pub fn link_mark(p: &Painter, r: Rect, n: usize, tint: Color32) {
+    let many = LINKS.len() / (4 * LINK_SIZE * LINK_SIZE);
+    let all = picture(p, "rum-links", || egui::ColorImage::from_rgba_unmultiplied([LINK_SIZE * many, LINK_SIZE], LINKS));
+    let wide = 1.0 / many as f32;
+    p.image(all, r, Rect::from_min_max(pos2(n as f32 * wide, 0.0), pos2((n + 1) as f32 * wide, 1.0)), tint);
+}
+
 /// Rum in a glass: how high it stands (a share of the height, from the top), how high its waves are, and how far they have run.
 #[derive(Clone, Copy)]
 pub struct Rum {

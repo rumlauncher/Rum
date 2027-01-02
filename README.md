@@ -25,9 +25,9 @@
 | **What it is** | An unofficial compatibility layer with a launcher of its own. Free, open source (GPL-3.0), AI-assisted, no game files. |
 | **Made for** | Cards of 8 GB. There are presets for playing, for streaming with OBS, and for 6 GB. |
 | **How fast** | About 29 real frames a second on average in a stream with OBS on the same PC, down to 21 in the heaviest streets with draw distance at 100 % (v0.0.7). With draw distance at 80 % and a limit of 30, v0.0.6 held 30.0 on average for more than two hours, 27.2 in its worst five seconds. Without a limit: 38 to 39 on average, up to 53. With frame generation the screen shows about twice that. (RTX 5060 8 GB, Ryzen 7 9700X, 1080p, DLSS Balanced, Ray Reconstruction. Measured on this one PC only.) |
-| **This version** | v0.1.0: less graphics memory, a new F9 panel, a skin strength for neural rendering, and a launcher that tells of newer versions. If something is wrong, [v0.0.9](https://github.com/rumlauncher/Rum/releases/tag/v0.0.9-hotfix) is still there. |
+| **This version** | v0.1.1: a launcher and an F10 menu laid out anew, and NVIDIA's frame generation for RTX 20 and 30 cards to try. The game itself is that of v0.1.0. If something is wrong, [v0.1.0](https://github.com/rumlauncher/Rum/releases/tag/v0.1.0) is still there. |
 | **The goal** | 60 real frames a second with ray tracing, also with OBS running. It is about half way. |
-| **Setup** | Unpack it, choose your copy of the game, press `Download`, press `Play`. The first start makes the shaders, about 10 minutes. |
+| **Setup** | Unpack it and press `Play`. It asks for your copy of the game, downloads the rest, and plays. The first start makes the shaders, about 10 minutes. |
 | **Your graphics card** | **Made and tested on NVIDIA** (RTX 30 or newer). **AMD is experimental**: we have no AMD card to test on. One player reports it running on an RX 6600M, for another it crashed on an RX 9060 XT as the world came up. Intel is not tried. |
 | **Your PC** | Windows 11 24H2 or newer, a ray tracing card with Resizable BAR on, a processor with AVX2. [The whole list](#what-you-need) |
 
@@ -92,12 +92,12 @@ Fidelity on Larp stays on the branches `main` and `Perftest`. Both can be instal
 
 All you bring is your own copy of the game. The launcher says at every step what to do next. [The setup as a video](https://youtu.be/ZrpTBwtLeG4).
 
-1. **Unpack RUM.** Download `Rum-v0.1.0.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
-2. **Start `Rum.exe`.** The page Setup shows step 1 of 3.
-3. **Choose your game.** Press `Choose`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
-4. **Download the other files.** Press `Download`. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
-   checksum and puts what is needed into `bin`: `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss`. If the connection breaks off, press `Download` again: it goes on where it was.
-5. **Press `Play`.** RUM makes `bin\hustler.exe` from your copy and starts the game.
+1. **Unpack RUM.** Download `Rum-v0.1.1.zip` from the releases and unpack it into a new folder of its own, for example `C:\Games\Rum`. Do not start it from inside the zip.
+2. **Start `Rum.exe`.** The page Play shows step 1 of 3, and its button always does the next one.
+3. **Choose your game.** Press `Play`, open the folder of your copy and pick `game_scarlett_master.exe`. It is only read, and stays where it is.
+4. **Download the other files.** Press `Play` again. It gets [CoinToss's release v1.0.0](https://github.com/codyrainy1/hustler-by-cointoss/releases/tag/v1.0.0) (644 MB), compares its
+   checksum and puts what is needed into `bin`: `render.pack`, `render.pipelines`, `D3D12`, `streamline` and `dlss`. If the connection breaks off, press `Play` again: it goes on where it was.
+5. **Press `Play` once more.** RUM makes `bin\hustler.exe` from your copy and starts the game.
 
 `SETUP.cmd` does the same without a window, and `START.cmd` starts the game from then on. If you have CoinToss's release already, you can copy those five from its `bin` yourself instead of step 4.
 
@@ -146,7 +146,7 @@ Nearly all of it is in the F10 menu. The whole list, with what Hustler already h
 ### Ray Reconstruction
 
 Hustler had none. This is Fidelity's, whole: raw reflections and sun shadows, distances and motion of what reflections show, water, glass, wet roads and skin, and
-Super Resolution for every frame it cannot have. Off until you turn it on (F10, page Upscaling, or `LARP_RR=on`).
+Super Resolution for every frame it cannot have. Off until you turn it on (F10, page Graphics, or `LARP_RR=on`).
 
 ### Ultrawide
 
@@ -169,7 +169,7 @@ follow the mouse.
 - Flowers beside the player do not blink, ripples and foam do not flicker, glass is not black with the camera under water, and full scenes do not end the game.
 - Textures get more memory on large cards, and 16 samples at a slant everywhere.
 - **The city at night** after crsN's Nightlight Fix: the same windows are lit near by and far away, and globe street lamps light the street up to 850 m away. Off until
-  you turn it on (F10, page Quality, "Nightlight Fix"); it counts from the next start.
+  you turn it on (F10, page Lighting, "Nightlight Fix"); it counts from the next start.
 
 ### Settings
 
@@ -179,7 +179,7 @@ how long input takes and who makes the pictures.
 ### Launcher
 
 - **Mods with a switch each**, off by default: VISE (letilav0), KZIOX REAL (Kziox), Vice Living (pictoe), Vice Fixes (ttolerantss) and leaveret's QoL (leaveret). The launcher fetches them from their makers when you ask and says when there is a newer one. None of them is in RUM's download.
-- **Search** over every setting (Ctrl+F), and a layout after VODKA's launcher: it opens on your settings with the presets on top, then Saves, Mods, Multiplayer (FasterMP), Achievements, System and Logs. In English, Spanish, Brazilian Portuguese, French and German. One click sets up for your card, for playing or for playing and streaming.
+- **Search** over every setting (Ctrl+F), and a layout after VODKA's launcher: Play, Settings with the presets on top, Saves, Achievements, Mods, Multiplayer (FasterMP) and System. In English, Spanish, Brazilian Portuguese, French and German. One click sets up for your card, for playing or for playing and streaming.
 - **Presets** as tiles: Max FPS, Performance, Balanced, Quality and Stream; Series S, Series X or PS5 Pro beside them; and more on Settings, Launcher (Ray tracing High
   and Ultra, Ultra with Ray Reconstruction, and one each for 12, 8 and 6 GB cards). They leave the resolution, HDR, controls and folders alone. You can save your own,
   and use the ones you saved in Fidelity.
@@ -215,7 +215,7 @@ The log is `logs\play.log`. Its first lines name the build, and a warning that e
 | "no low addresses are to be had" | The game takes them before anybody else does, so this should not come up any more. If it does, "bottom-up ASLR" is switched off for `hustler.exe` in Windows. In a PowerShell started as administrator, `Set-ProcessMitigation -Name hustler.exe -Enable BottomUp,HighEntropy` switches it on (CoinToss's answer to it). |
 | It stutters | The first two or three starts still make shaders. After that: did the graphics driver change? `COMPILE-ALL.cmd` makes them all at once. |
 | Something looks wrong | `LARP_PC_RENDER_FIDELITY=0` in `env.ini` gives all shaders back to Hustler. If it is gone then, please say so with a picture; docs/FIDELITY.md has more switches of this kind. |
-| Dark curved lines on clothes, grilles or fences | F10, page Upscaling, "Texture sharpness": `nyquist`, then `softest`. |
+| Dark curved lines on clothes, grilles or fences | F10, page Textures, "Texture sharpness": `nyquist`, then `softest`. |
 | The card's memory is full | After long play that is as it should be: textures are kept while there is room, and go when it is wanted. If the game stutters with it, take Texture detail in F10 down, or `LARP_STREAM_BUDGET_MB=6236` in `env.ini` (less for smaller cards: textures and shapes get coarser). |
 
 Do not delete `%LOCALAPPDATA%\Hustler\cache` or `%LOCALAPPDATA%\D3DSCache`, and do not rename or move `bin\hustler.exe`: all shaders would be compiled again.

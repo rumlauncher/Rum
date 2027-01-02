@@ -10,7 +10,7 @@ use crate::extras::{self, Extra};
 use crate::game;
 use crate::ini::{self, Place};
 use crate::{mods, vise};
-use crate::launcher::{Ask, Control, FOLDER_KEYS, Item, Job, Launcher, PAGES, Row, Tone, capital, page, short, style_of};
+use crate::launcher::{Ask, CREDITS, Control, FOLDER_KEYS, Item, LINKS, Job, Launcher, PAGES, Row, Tone, capital, page, short, style_of};
 use crate::more::{self, KEY_OPTIONS};
 use crate::presets;
 
@@ -312,6 +312,19 @@ impl Launcher {
         self.more_reload();
     }
 
+    fn turn_unlocker(&mut self) {
+        let Some(on) = extras::unlocker(&self.paths.bin) else { return };
+        if !self.mods_free() {
+            return;
+        }
+        match extras::turn_unlocker(&self.paths.bin, !on) {
+            Ok(()) if on => self.set_note("MFG Unlocker is off for the next start.", Tone::Later),
+            Ok(()) => self.set_note("MFG Unlocker is on for the next start.", Tone::Later),
+            Err(why) => self.set_note(format!("Not changed: {why}."), Tone::Fixed),
+        }
+        self.more_reload();
+    }
+
     fn take_online_out(&mut self) {
         if !self.mods_free() || !self.confirmed(Item::OnlineOut, "Take FasterMP out") {
             return;
@@ -336,7 +349,7 @@ impl Launcher {
     fn get_extra(&mut self, what: Extra) {
         if what == Extra::Kziox && (self.there(what).is_none() || self.newer(what).is_some()) {
             self.open_page(what);
-        } else if what != Extra::FasterMp && self.there(what).is_some() && self.newer(what).is_none() {
+        } else if ![Extra::FasterMp, Extra::Unlocker].contains(&what) && self.there(what).is_some() && self.newer(what).is_none() {
             self.look_for_newer(true);
         } else if self.mods_free() {
             self.begin_extra(what.name(), None, Job::Extra(what));
@@ -408,6 +421,7 @@ impl Launcher {
             }
             // (Nobody asked, and there is no internet: playing needs none.)
             (Job::Look, _) if !self.look_asked => {}
+            (Job::Extra(Extra::Unlocker), _) if code == 0 => self.set_note("MFG Unlocker is here and on. Frame generation 2x to 6x is NVIDIA's from the next start.", Tone::Later),
             (Job::Extra(what), _) if code == 0 && what != Extra::FasterMp => {
                 let on = self.there(what).is_some_and(|m| m.on);
                 let menu = if what == Extra::Vise { " In the game, Insert opens its menu." } else { "" };
@@ -776,6 +790,21 @@ impl Launcher {
                 let changed = self.game_rows.iter().enumerate().skip(game::ROWS.len()).filter(|(_, r)| !r.is_default()).map(|(i, _)| Item::GameSet(n16(i)));
                 own().chain([("Others changed in F10", changed.collect())]).collect()
             }
+            // (MFG Unlocker: for the cards that need it, and for who has it.)
+            "FRAMES" => {
+                let its = match extras::unlocker(&self.paths.bin) {
+                    Some(_) => vec![Item::Unlocker, Item::Get(Extra::Unlocker)],
+                    None if self.pc.as_ref().is_some_and(|pc| game::needs_intels_frames(&pc.card)) => vec![Item::Get(Extra::Unlocker)],
+                    None => Vec::new(),
+                };
+                let own = || own().map(|(title, mut items)| {
+                    if title == "Frame generation" {
+                        items.extend(its.iter().copied());
+                    }
+                    (title, items)
+                });
+                own().collect()
+            }
             "ADVANCED" => {
                 let set = self.switch_rows.iter().take_while(|r| self.env_now.iter().any(|(name, _)| name == r.name)).count();
                 let rows = |range: std::ops::Range<usize>| range.map(|i| Item::Switch(n16(i))).collect::<Vec<_>>();
@@ -786,7 +815,8 @@ impl Launcher {
                 [("Switches in env.ini", rows(0..set))].into_iter().chain(own()).chain(engine).chain([("More switches", rows(set..self.switch_rows.len()))]).collect()
             }
             // (Until Play works: the two things it takes, first.)
-            "SETUP" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
+            "PLAY" if self.game().is_err() || self.missing().is_some() => std::iter::once(("Set up, once", vec![Item::Program, Item::Runtime])).chain(own()).collect(),
+            "PLAY" => own().chain([("Before you play", vec![Item::CompileAll])]).collect(),
             "SYSTEM" => {
                 let mut g: Vec<_> = own().collect();
                 g.insert(1, ("This PC", (0..9).map(Item::Pc).collect()));
@@ -801,11 +831,7 @@ impl Launcher {
                 let known: Vec<Item> = Extra::OF_VISE.iter().map(|&what| row(what).unwrap_or(Item::Get(what))).collect();
                 let others = its.iter().copied().filter(|it| !known.contains(it));
                 let host = known.iter().copied().chain(others).collect();
-                let mut newer = vec![Item::Updates];
-                if self.there(Extra::Vise).is_some() {
-                    newer.push(Item::Get(Extra::Vise));
-                    newer.extend(Extra::OF_VISE[1..].iter().filter(|&&what| self.newer(what).is_some()).map(|&what| Item::Get(what)));
-                }
+                let newer = Extra::OF_VISE.iter().filter(|&&what| self.newer(what).is_some()).map(|&what| Item::Get(what)).collect();
                 own().chain([("VISE and mods for it", host), ("Newer versions", newer), ("Your mods", rows(false))]).filter(|g| !g.1.is_empty()).collect()
             }
             "MULTIPLAYER" => {
@@ -817,6 +843,10 @@ impl Launcher {
                 vec![("So far", vec![Item::Achieved(MANY as u8)]), ("On the way", of(|p| (1..100).contains(&p))), ("Unlocked", of(|p| p == 100)), ("Still to get", of(|p| p == 0))]
             }
             "SAVES" => own().chain([("Go back to a copy", (0..self.copies.len()).map(|i| Item::SaveCopy(n16(i))).collect())]).collect(),
+            "UPDATES" => {
+                let newer = Extra::OF_VISE.iter().filter(|&&what| self.newer(what).is_some()).map(|&what| Item::Get(what)).collect();
+                own().chain([("Ready to get", newer)]).collect()
+            }
             "LOGS" => own().chain([("Last runs", (0..self.runs.len()).map(|i| Item::Run(n16(i))).collect())]).collect(),
             _ => own().collect(),
         };
@@ -1003,6 +1033,18 @@ impl Launcher {
             Item::Get(what) => self.get_extra(what),
             Item::Online => self.turn_online(),
             Item::OnlineOut => self.take_online_out(),
+            Item::Unlocker => self.turn_unlocker(),
+            Item::Look => self.look_for_newer(true),
+            Item::Link(_) | Item::Credits | Item::Source => {
+                let page = match item {
+                    Item::Link(n) => LINKS[usize::from(n)].1,
+                    Item::Credits => "https://github.com/rumlauncher/Rum/blob/main/CREDITS.md",
+                    _ => "https://github.com/rumlauncher/Rum",
+                };
+                if !self.open(std::path::Path::new(page)) {
+                    self.set_note(format!("The browser did not open. The page is {page}"), Tone::Fixed);
+                }
+            }
             Item::Page(what) => self.open_page(what),
             Item::ProfileNew => self.ask = Some(Ask::ProfileNew),
             Item::ProfileSave => match self.profile.clone() {
@@ -1745,6 +1787,11 @@ impl Launcher {
                     (Extra::Kziox, Some(_), Some(version)) => action(&format!("{} {version}", what.name()), "Open page", String::new(), "Its page (libertycity.net) gives the file to people only, so it is downloaded in your browser. Your settings, and whether it is on, stay.", "Download it there, then drop the .zip here.".into(), Tone::Later, false),
                     (_, Some(_), Some(version)) if what != Extra::FasterMp => action(&format!("{} {version}", what.name()), "Update", String::new(), "The newest release from its maker's page on GitHub, compared with the sum GitHub has for it. Your settings, and whether it is on, stay.", if doing { far } else { "The old one is kept in launcher-data\\removed-mods.".into() }, Tone::Later, false),
                     (Extra::Kziox, ..) => action(what.name(), "Open page", String::new(), &format!("{} It is not a part of RUM. Its page (libertycity.net) gives the file to people only: download it in your browser, then drop the .zip on this window. 809 MB.", what.about()), format!("{} {}", what.is(), if self.there(Extra::Vise).is_some() { "809 MB." } else { "Needs VISE." }), Tone::Dim, false),
+                    (Extra::Unlocker, ..) => {
+                        let has = extras::unlocker(&self.paths.bin).is_some();
+                        let about = format!("{} It is not a part of RUM: this fetches the newest release from its page on GitHub, compares it with the sum GitHub has for it, and puts its one file beside the game (bin\\winmm.dll). We have no RTX 20 or 30 and could not try it. If the game does not start with it, switch it off here.", what.about());
+                        action(if has { "MFG Unlocker, newest version" } else { what.name() }, if has { "Update" } else { "Download" }, String::new(), &about, if doing { far } else if has { "From its maker's page. The old one is kept in launcher-data\\removed-mods.".into() } else { format!("{} 7 MB. Not tested by us.", what.is()) }, Tone::Dim, false)
+                    }
                     (Extra::FasterMp, ..) => action("FasterMP", "Download", String::new(), "Free roam with others in your own copy of the game, by the FasterMP project (GPL-3.0-or-later). It is not a part of RUM: this fetches it from fastermp.app, compares it with the file RUM knows, and puts it into the mods folder, off. Its crash reports are turned off. It brings itself up to date.", if doing { far } else { "20 MB, from fastermp.app. It stays off until you switch it on.".into() }, Tone::Dim, false),
                     _ => {
                         let size = match what { Extra::Vise => "21 MB.", Extra::Living => "340 MB.", Extra::Fixes => "2 MB.", _ => "0.4 MB." };
@@ -1762,6 +1809,21 @@ impl Launcher {
                     _ => "The next start can join others: F8 in the game.",
                 };
                 toggle("Multiplayer", on, false, "FasterMP is loaded with the game, or not. Your saves are copied before each start with it (Saves).", effect)
+            }
+            Item::Look => {
+                let doing = self.job.is_some_and(|j| j.0 == Job::Look);
+                let have: Vec<String> = std::iter::once(self.release_name().to_owned()).chain(Extra::OF_VISE.iter().filter_map(|&what| Some(format!("{} {}", what.name(), self.version_there(what)?)))).collect();
+                action("Check for newer versions", "Check now", String::new(), "Asks whether there is a newer RUM, or newer mods: GitHub, and libertycity.net for KZIOX REAL.", if doing { "One moment.".into() } else { have.join(" \u{00b7} ") }, Tone::Dim, false)
+            }
+            Item::Link(n) => {
+                let (name, url, about) = LINKS[usize::from(n)];
+                action(name, "Open", String::new(), url, about.to_owned(), Tone::Dim, false)
+            }
+            Item::Credits => action("Credits", "Open", String::new(), "https://github.com/rumlauncher/Rum/blob/main/CREDITS.md", CREDITS.join(", "), Tone::Dim, false),
+            Item::Source => action("Source code", "Open", String::new(), "https://github.com/rumlauncher/Rum", "All of it, under the GPL-3.0-or-later. Written with the help of AI.".into(), Tone::Dim, false),
+            Item::Unlocker => {
+                let on = extras::unlocker(&self.paths.bin) == Some(true);
+                toggle("MFG Unlocker (RTX 20 and 30)", on, on, "NVIDIA's frame generation on an RTX 20 or 30, by dashdogy (MIT). Off, its file has .off behind its name, and the card gets Intel's 2x again.", "If the game does not start with it, switch it off.".into())
             }
             Item::OnlineOut => action("Take FasterMP out", "Remove", String::new(), "Its files go to launcher-data\\removed-mods.", "Asks for a second click.".into(), Tone::Dim, false),
             Item::OnlineTold(i) => {
@@ -2170,6 +2232,43 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    /// Who is new here and has chosen nothing gets the best preset for the card; nobody else's settings are touched.
+    #[test]
+    fn a_new_player_is_set_up_for_the_card() {
+        let root = package("welcome");
+        let mut l = launcher(&root);
+        let untouched = |l: &Launcher| !l.series_s && l.game_rows.iter().all(|r| r.is_default());
+        crate::fit::put(&mut l, "upscaler", "default");
+        l.pc = Some(more::Pc { card: "NVIDIA GeForce RTX 5060".into(), vram_mb: 8_151, ..Default::default() });
+        l.welcome();
+        assert!(untouched(&l), "not new here");
+        crate::fit::put(&mut l, "hdr", "on");
+        l.new_here = true;
+        l.welcome();
+        assert!(!l.series_s && !l.new_here && l.game_value("hdr") == "on" && l.game_value("ray_reconstruction") == "default", "something is chosen already");
+        for (name, vram, series_s, rays) in [
+            ("NVIDIA GeForce RTX 5060", 8_151, Some(true), "on"),
+            ("NVIDIA GeForce RTX 2060", 6_144, Some(true), "default"),
+            ("NVIDIA GeForce RTX 5070", 12_227, None, "default"),
+            ("NVIDIA GeForce RTX 4090", 24_564, Some(false), "default"),
+            ("AMD Radeon RX 7600", 8_176, Some(true), "default"),
+            ("AMD Radeon RX 9070 XT", 16_304, Some(false), "default"),
+        ] {
+            l.apply_preset(0);
+            crate::fit::put(&mut l, "hdr", "default");
+            assert!(l.set_console(false) && untouched(&l), "{name}");
+            l.pc = Some(more::Pc { card: name.into(), vram_mb: vram, ..Default::default() });
+            l.new_here = true;
+            l.welcome();
+            assert!(note(&l).starts_with("Set up for your "), "{name}: {}", note(&l));
+            assert!(series_s.is_none_or(|s| s == l.series_s), "{name}: {}", note(&l));
+            assert_eq!(l.game_value("ray_reconstruction"), rays, "{name}");
+            assert!(vram < 8_000 || crate::fit::fit(&l).unwrap().verdict != crate::fit::Verdict::Over, "{name}: {}", note(&l));
+            crate::fit::put(&mut l, "texture_detail", "default");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn the_ps5_pro_is_made_to_fit_and_put_back() {
         use crate::fit::{Verdict, fit, make_it_fit, undo};
@@ -2356,19 +2455,19 @@ mod tests {
         }
         let mut l = launcher(&root);
         l.look_at_library();
-        let button = |l: &Launcher| l.next_step().map(|step| (step.button, step.item));
-        assert_eq!(button(&l), Some(("Choose", Item::Program)));
-        assert_eq!(l.page_groups("SETUP")[0].1, [Item::Program, Item::Runtime]);
+        let button = |l: &Launcher| l.next_step().map(|step| step.item);
+        assert_eq!(button(&l), Some(Item::Program));
+        assert_eq!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
         l.test_pick = Some(game.join(crate::launcher::PROGRAM));
         l.activate(Item::Program);
-        assert_eq!(button(&l), Some(("Download", Item::Runtime)));
+        assert_eq!(button(&l), Some(Item::Runtime));
         l.spawned.clear();
         l.activate(Item::Runtime);
         assert!(l.spawned.len() == 1 && l.spawned[0].contains(&format!("--get --root {}", root.display())) && l.spawned[0].ends_with("get.log"), "{:?}", l.spawned);
         // It broke off: the reason stands there, and the button still offers it.
         write(&root.join("launcher-data").join("get.log"), "progress 0.10 71 of 644 MB downloaded\ncurl: (6) no host\nThe download stopped.\n");
         l.job_ended(Job::Get, 1);
-        assert_eq!((l.trouble.as_deref(), button(&l)), (Some("The download stopped."), Some(("Download", Item::Runtime))));
+        assert_eq!((l.trouble.as_deref(), button(&l)), (Some("The download stopped."), Some(Item::Runtime)));
         // It is there: nothing stands before Play, and the game's program is made at once.
         playable(&root);
         l.spawned.clear();
@@ -2376,7 +2475,7 @@ mod tests {
         l.job_ended(Job::Get, 0);
         assert!(l.next_step().is_none() && l.ready().is_ok() && l.trouble.is_none(), "{:?}", l.ready());
         assert!(l.spawned.iter().any(|s| s.contains("pc-program")), "{:?}", l.spawned);
-        assert_ne!(l.page_groups("SETUP")[0].1, [Item::Program, Item::Runtime]);
+        assert_ne!(l.page_groups("PLAY")[0].1, [Item::Program, Item::Runtime]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -71,6 +71,11 @@ pub fn more_item(item: Item) -> bool {
             | Item::Updates
             | Item::Online
             | Item::OnlineOut
+            | Item::Unlocker
+            | Item::Look
+            | Item::Link(_)
+            | Item::Credits
+            | Item::Source
             | Item::OnlineTold(_)
             | Item::Page(_)
             | Item::Achieved(_)
@@ -159,6 +164,15 @@ pub enum Item {
     /// FasterMP on or off, both its files.
     Online,
     OnlineOut,
+    /// NVIDIA's frame generation on an RTX 20 or 30, by MFG Unlocker: on or off.
+    Unlocker,
+    /// Asks whether there is something newer.
+    Look,
+    /// One of `LINKS`.
+    Link(u8),
+    /// Whose work it stands on, and its source: pages on GitHub.
+    Credits,
+    Source,
     /// What to know of it, a line each.
     OnlineTold(u8),
     /// Its maker's own page, in the browser.
@@ -242,11 +256,11 @@ pub enum Icon {
     People,
 }
 
-pub const PAGES: [Page; 13] = [
+pub const PAGES: [Page; 21] = [
     Page {
-        name: "SETUP",
+        name: "PLAY",
         icon: Icon::Play,
-        blurb: "Three steps, once. After that the launcher opens on your settings.",
+        blurb: "Press Play. The first time there are three short steps before it.",
         groups: &[("Start", &[Item::PlayX, Item::PlayS])],
     },
     // (its first presets are the tiles above its rows; the settings changed in F10 that have no row: `Launcher::page_groups`)
@@ -257,45 +271,77 @@ pub const PAGES: [Page; 13] = [
         groups: &[
             ("Console", &[Item::Console]),
             ("Image quality", &[g("upscaler"), g("upscaler_mode"), g("ray_reconstruction"), g("neural_rendering"), g("neural_rendering_scale"), g("neural_rendering_skin"), g("dlss_preset"), g("upscaler_sharpening"), g("haze_blur")]),
+        ],
+    },
+    Page {
+        name: "FRAMES",
+        icon: Icon::Bolt,
+        blurb: "How many frames there are, how evenly they come, and how fast the game answers.",
+        groups: &[
+            ("Frame rate", &[g("frame_rate"), g("vsync"), x("no_tearing")]),
             ("Frame generation", &[g("frame_generation"), g("frame_generator"), g("mfg_unlocker")]),
             ("Input delay", &[g("reflex")]),
+        ],
+    },
+    Page {
+        name: "TEXTURES",
+        icon: Icon::Picture,
+        blurb: "How sharp the world is, how far you see it, and the memory it may take.",
+        groups: &[
             ("Detail", &[g("texture_detail"), g("texture_sharpness"), g("texture_streaming_quality"), g("texture_distance_all"), g("texture_detail_fix"), g("output_textures"), g("speed_textures"), g("draw_scale"), g("object_detail_distance"), g("car_detail_distance"), g("vehicle_hd_count"), g("tree_quality"), g("tessellation")]),
-            ("Life in the streets", &[g("crowd_density"), g("traffic_density")]),
+            ("Graphics memory", &[x("card_budget"), x("stream_budget"), x("kept_textures")]),
+        ],
+    },
+    Page {
+        name: "LIGHTING",
+        icon: Icon::Sun,
+        blurb: "Ray tracing, reflections, shadows, fog and water.",
+        groups: &[
             ("Light and reflections", &[g("global_illumination_quality"), g("reflection_quality"), g("bvh_quality"), g("ambient_lighting_quality"), g("lighting_quality"), g("mirror_quality"), g("night_lights")]),
             ("Ray-traced shadows", &[g("rt_directional_shadows"), g("rt_local_shadows"), g("rt_dynamic_shadows"), g("rt_lod_light_shadows")]),
             ("Shadow maps", &[g("directional_shadow_quality"), g("local_shadow_quality"), g("directional_screen_space_shadow_quality"), g("shadow_soft_shadows"), g("shadow_grass_shadows")]),
             ("Effects", &[g("volumetrics_raymarch_quality"), g("volumetrics_lighting_quality"), g("particle_quality"), g("particle_lighting_quality"), g("subsurface_scatter_quality"), g("hair_simulation_quality")]),
             ("Water", &[g("water_lighting_quality"), g("water_simulation_quality"), g("water_tessellation_quality")]),
-            ("Graphics memory", &[x("card_budget"), x("stream_budget"), x("kept_textures")]),
         ],
     },
     Page {
         name: "DISPLAY",
         icon: Icon::Monitor,
-        blurb: "The window, HDR, the picture and the HUD.",
+        blurb: "The window, HDR and the picture's look.",
         groups: &[
-            ("Output", &[g("resolution"), g("display_mode"), g("frame_rate"), g("vsync"), x("no_tearing"), x("stretch")]),
+            ("Output", &[g("resolution"), g("display_mode"), x("stretch")]),
             ("HDR", &[g("hdr"), g("hdr_interface_white"), g("hdr_brightest")]),
-            (
-                "Picture",
-                &[g("exposure"), g("gamma"), g("vignette"), g("aim_vignette"), g("dark_edges"), g("heat_haze"), g("depth_of_field"), g("motion_blur"), g("motion_blur_scale")],
-            ),
+            ("Picture", &[g("exposure"), g("gamma"), g("vignette"), g("aim_vignette"), g("dark_edges"), g("heat_haze"), g("depth_of_field"), g("motion_blur"), g("motion_blur_scale")]),
+        ],
+    },
+    Page {
+        name: "HUD",
+        icon: Icon::Monitor,
+        blurb: "What is drawn over the game: its own HUD, and our performance panel.",
+        groups: &[
             ("HUD", &[g("hud_placement"), g("hud_scale"), x("virtual_hud"), g("achievements")]),
-            ("Performance panel", &[g("perf_overlay"), g("panel_scale"), g("panel_corner")]),
+            ("Performance panel (F9)", &[g("perf_overlay"), g("panel_scale"), g("panel_corner")]),
         ],
     },
     Page {
         name: "CONTROLS",
         icon: Icon::Gamepad,
-        blurb: "Aiming, driving and flying, and a DualSense's own. The keys themselves are set in the game: F10, Controls.",
+        blurb: "Keyboard and mouse. The keys themselves are set in the game: F10, Controls.",
         groups: &[
             ("Input", &[k("Enabled"), k("Prompts")]),
             ("Mouse", &[k("AimSensitivity"), k("AimFactor"), k("InvertY"), k("WheelReversed"), k("NativeAim"), k("MapMouse"), k("ClickPunches")]),
             ("Vehicles", &[k("KeyboardDriving"), k("VehicleAutoCenter"), k("MouseFlies")]),
             ("Keys", &[Item::KeysFile]),
-            ("Controller: triggers", &[g("ds_triggers"), g("ds_trigger_strength")]),
-            ("Controller: haptics and sound", &[g("ds_haptics"), g("haptics_gain"), g("ds_speaker")]),
-            ("Controller: light bar and touchpad", &[g("ds_lightbar"), g("ds_touchpad")]),
+        ],
+    },
+    Page {
+        name: "CONTROLLER",
+        icon: Icon::Gamepad,
+        blurb: "A DualSense's triggers, haptics, speaker, light bar and touchpad.",
+        groups: &[
+            ("Triggers", &[g("ds_triggers"), g("ds_trigger_strength")]),
+            ("Haptics and sound", &[g("ds_haptics"), g("haptics_gain"), g("ds_speaker")]),
+            ("Light bar and touchpad", &[g("ds_lightbar"), g("ds_touchpad")]),
         ],
     },
     Page {
@@ -303,9 +349,10 @@ pub const PAGES: [Page; 13] = [
         icon: Icon::Folder,
         blurb: "The game's files, what it starts with, and the folders.",
         groups: &[
-            ("Program", &[Item::Program, Item::Runtime, Item::TakeOver]),
-            ("Game", &[Item::SkipIntro, x("movies"), g("first_person"), g("first_person_fov"), x("trainer"), g("language")]),
+            ("Program", &[Item::Program, Item::Runtime]),
             ("Add-ons you own", &[Item::AddOn(0), Item::AddOn(1), Item::OwnedDlc]),
+            ("Life in the streets", &[g("crowd_density"), g("traffic_density")]),
+            ("Game", &[Item::SkipIntro, x("movies"), g("first_person"), g("first_person_fov"), x("trainer"), g("language")]),
             ("Folders", &[Item::Folder(0), Item::Folder(1)]),
         ],
     },
@@ -343,17 +390,28 @@ pub const PAGES: [Page; 13] = [
         name: "SAVES",
         icon: Icon::Folder,
         blurb: "Copies of your saves, so that nothing is lost. Go back to one with a click.",
-        groups: &[("Copies of your saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder])],
+        groups: &[("Copies of your saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder]), ("From another port", &[Item::TakeOver])],
     },
     // (and this PC: `Launcher::page_groups`)
     Page {
         name: "SYSTEM",
         icon: Icon::Cog,
-        blurb: "What the game needs, what this PC has, and what is compiled for the card.",
+        blurb: "What the game needs, and what this PC has.",
         groups: &[
             ("What the game needs", &[Item::Need(0), Item::Need(1), Item::Need(2)]),
-            ("Compiled programs", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear]),
         ],
+    },
+    Page {
+        name: "SHADERS",
+        icon: Icon::Chip,
+        blurb: "Programs made for your card. Made ahead of time, the game stutters less when it shows something new.",
+        groups: &[("Shaders", &[Item::CompileAll, Item::CacheOpen, Item::CacheClear])],
+    },
+    Page {
+        name: "UPDATES",
+        icon: Icon::Star,
+        blurb: "Newer versions of RUM and of your mods. Nothing is changed without you.",
+        groups: &[("RUM and your mods", &[Item::Look, Item::Updates])],
     },
     // (and the last runs: `Launcher::page_groups`)
     Page {
@@ -361,6 +419,16 @@ pub const PAGES: [Page; 13] = [
         icon: Icon::Gauge,
         blurb: "We have one PC to test on. Please send us your log, also when it runs well.",
         groups: &[("Logs", &[Item::Log, Item::Logs, Item::ZipLogs])],
+    },
+    Page {
+        name: "ABOUT",
+        icon: Icon::People,
+        blurb: "Free, open source and unofficial. Where to get help, and whose work RUM stands on.",
+        groups: &[
+            ("Help and news", &[Item::Link(4), Item::Link(3), Item::Link(2), Item::Link(0), Item::Link(1)]),
+            ("Support RUM", &[Item::Link(5), Item::Link(6)]),
+            ("Whose work it is", &[Item::Credits, Item::Source]),
+        ],
     },
 ];
 
@@ -403,7 +471,7 @@ pub fn brief(key: &str) -> Option<&'static str> {
 const CPU: [(&str, &str, &str, bool); 3] = [("auto", "Automatic", "default", false), ("cores", "8 threads", "8", false), ("game", "The game's own", "5", true)];
 
 /// The pages with no Reset page: their rows are buttons, or made from the files.
-pub const MADE: [&str; 7] = ["PRESETS", "ADVANCED", "SAVES", "MULTIPLAYER", "ACHIEVEMENTS", "SYSTEM", "LOGS"];
+pub const MADE: [&str; 10] = ["PRESETS", "ADVANCED", "SAVES", "MULTIPLAYER", "ACHIEVEMENTS", "SYSTEM", "SHADERS", "UPDATES", "LOGS", "ABOUT"];
 
 /// What the launcher asks the user to type (the window's prompt), and what for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -643,7 +711,6 @@ pub enum Then {
 pub struct Step {
     pub head: &'static str,
     pub says: String,
-    pub button: &'static str,
     pub item: Item,
 }
 
@@ -730,6 +797,8 @@ pub struct Launcher {
     pub newest_rum: Option<String>,
     /// Whether the player asked for what is looked up now (else nothing is said when there is nothing newer).
     pub(crate) look_asked: bool,
+    /// The part of a first start has just been begun for a player without settings.
+    pub(crate) new_here: bool,
     /// How much of each achievement is done.
     pub achieved: [u8; achievements_list::MANY],
     /// When the game started from here began (seconds since 1970), for its run.
@@ -844,6 +913,7 @@ impl Launcher {
             newest: Default::default(),
             newest_rum: None,
             look_asked: false,
+            new_here: false,
             achieved: [0; achievements_list::MANY],
             run_start: None,
             ask: None,
@@ -873,24 +943,21 @@ impl Launcher {
         if self.game().is_err() {
             return Some(Step {
                 head: "Step 1 of 3: choose your game",
-                says: "Press Choose and pick your game file.".into(),
-                button: "Choose",
+                says: "Press Play and pick your game file.".into(),
                 item: Item::Program,
             });
         }
         if self.missing().is_some() && self.to_get() {
             return Some(Step {
                 head: "Step 2 of 3: download the other files",
-                says: "Press Download. RUM gets them for you (644 MB).".into(),
-                button: "Download",
+                says: "Press Play. RUM downloads them for you (644 MB).".into(),
                 item: Item::Runtime,
             });
         }
         if self.pc.as_ref().is_some_and(|pc| !pc.runtime) && !self.paths.bin.join("vcruntime140.dll").is_file() {
             return Some(Step {
                 head: "One thing for Windows",
-                says: "Microsoft's Visual C++ runtime is missing. Press Get it, run what your browser downloads, then press Play.".into(),
-                button: "Get it",
+                says: "Microsoft's Visual C++ runtime is missing. Press Play, run what your browser downloads, then press Play again.".into(),
                 item: Item::Pc(7),
             });
         }
@@ -1119,7 +1186,7 @@ impl Launcher {
     }
 
     /// The game has not been started with this data folder yet.
-    fn unsettled(&self) -> bool {
+    pub(crate) fn unsettled(&self) -> bool {
         self.settings_ini().is_some_and(|file| !file.exists())
     }
 
@@ -1200,6 +1267,24 @@ impl Launcher {
         self.want(Then::Play { series_s });
     }
 
+    /// After a first start's part: who has chosen nothing gets the best preset for the card, before the game plays for the first
+    /// time. (The defaults are the Series X's, for 16 GB.)
+    pub(crate) fn welcome(&mut self) {
+        if !std::mem::take(&mut self.new_here) || self.series_s || self.game_rows.iter().any(|r| !r.is_default()) {
+            return;
+        }
+        // (Play for the other console than the one in use was asked for by name.)
+        if matches!(self.then, Some(Then::Play { series_s: true })) {
+            return;
+        }
+        if let Some(done) = crate::fit::best(self) {
+            self.set_note(done, Tone::Now);
+            if let Some(Then::Play { series_s }) = &mut self.then {
+                *series_s = self.series_s;
+            }
+        }
+    }
+
     /// The next thing the game needs before anybody can play: its program is made, a first start's part is done. If nothing
     /// is left, what is wanted ([`Then`]) happens.
     pub fn go_on(&mut self) {
@@ -1227,10 +1312,13 @@ impl Launcher {
         }
         let taking = matches!(self.then, Some(Then::TakeOver(_)));
         let first = self.unsettled() || !self.asked && self.unasked();
+        let new_here = self.unsettled();
         if first && !taking && !self.no_spawn && self.settles() && self.begin(Job::Settle, &game, None) {
+            self.new_here = new_here;
             return;
         }
         self.more_reload();
+        self.welcome();
         match self.then.take() {
             None => {}
             Some(Then::Play { series_s }) => self.start_game(&game, series_s),
@@ -2201,10 +2289,10 @@ impl Launcher {
             Item::CompileAll => {
                 let running = matches!(self.job, Some((Job::Compile, _)));
                 action(
-                    "Compile everything now",
-                    if running { "Stop" } else { "Compile" },
-                    "Compiles every pipeline the engine is known to draw with, on all threads, before you play. The game's first start does that too, for what it needs most; this is for all of it, and takes long. It can be stopped at any time and goes on where it was. A new driver or a new version starts it anew. The log is logs\\compile.log.".into(),
-                    if running { "The game cannot be played meanwhile.".into() } else { "Long, once: fewer hitches while playing.".into() },
+                    "Prepare shaders",
+                    if running { "Stop" } else { "Prepare" },
+                    "Prepares the shaders ahead of time: compiles every pipeline the engine is known to draw with, on all threads, before you play. The game's first start does that too, for what it needs most; this is for all of it, and takes long. It can be stopped at any time and goes on where it was. A new driver or a new version starts it anew. The log is logs\\compile.log.".into(),
+                    if running { "The game cannot be played meanwhile.".into() } else { "Makes the game stutter less. Takes long, but only once.".into() },
                     if running { Tone::Now } else { Tone::Dim },
                     false,
                     self.progress.as_ref().filter(|_| running).map_or(String::new(), |(_, far)| far.clone()),

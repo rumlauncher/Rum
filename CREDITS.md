@@ -117,7 +117,7 @@ Moderators: Xinsys, NotPecunia. Reference for behaviour: XCL by ivall and contri
 **VODKA**, as its guide names them: skuza, frizzynero (Whiskey), oVolkra, wh0am-i, borxR, YCX81, CreativeNa, VGLALALA, joshdude (PengVIn), EmanuelErnesto,
 larpalpatin and REA (LarpCeption), cuddlyblanket (larp-frontier), mythical, SousaTrashBin, MrEikka (jaxe), ByBogdy, notgoodatstocks, ka1qux (Clancy), LinkoArts,
 megafist-dragon, affluentlizard, Zedjones, iws322112, lucasreis1, geektechniquestudios, rinsrevenge, TrustNo1 (Darner), ZiZc3 (VI-Patch), roystonfernz21,
-gamingwithhomie (Community Enhanced larp), outcome (VI-Ultrawide), dashdogy (MFG-Unlocker), SpaYco (OceanDrive), GIMZZY, Chris346logo, twinsticks, lobomfz,
+gamingwithhomie (Community Enhanced larp), outcome (VI-Ultrawide), dashdogy (MFG-Unlocker, which the launcher offers to RTX 20 and 30 cards), SpaYco (OceanDrive), GIMZZY, Chris346logo, twinsticks, lobomfz,
 vingt-2, egormanga (SAxense), Nielk1, RicerBoy (DropItLikeItsHot), Androtim (MiniXS), CaullenOmdahl (Boxon).
 
 **Vodka Continued**: ClemEsBot1, akswfwq, Sinkleberg, YourDevil54, Ibn_batutta (Ibn_razzi), hombagay, rodziggy, groster17800, Nikita-P, xicvz, adwen-007, corych, HabibX34, imbusy, lixonik, zDiazG,

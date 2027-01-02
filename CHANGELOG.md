@@ -3,6 +3,21 @@
 What each release changes, with what was measured and what was not. "Real" frames are those the game draws itself, without generated ones.
 Whose work it is: [CREDITS.md](CREDITS.md).
 
+## RUM v0.1.1 - January 2, 2027
+
+The game itself is that of v0.1.0: same picture, same speed. New are the launcher, the F10 menu's layout, and NVIDIA's frame generation for RTX 20 and 30 cards to try.
+
+* **The launcher is laid out anew.** Play is always the first tab. The long Graphics page is now Graphics, Frames, Textures and Lighting, beside Display; HUD and Controller have pages of their own; and System holds this PC, the
+  shaders, updates, logs and About.
+* **The big button always says Play.** With nothing set up yet it asks for your game file, then downloads the rest, then plays.
+* **A new player gets the best preset for the PC's graphics card at the first start**, without opening Settings. Until now the game began with the Series X's picture, which takes 16 GB. Settings you have already are not touched.
+* **Prepare shaders** is the new name of "Compile everything now", and it is on the Play page too.
+* **Easier to find:** people and traffic are under Game, taking over what you have in Fidelity is under Saves, the add-ons you own are higher up under Game, and the whole HUD on an ultrawide screen says so in its name.
+* **The F10 menu has the same pages in the same order**, with larger names. Restart, save and close game are on its last page, Game.
+* **Our pages are a row of small marks** beside Play, and are listed with what each is for under System, About.
+* **MFG Unlocker for RTX 20 and 30 cards** (dashdogy, MIT), under Settings, Frames: these cards can have NVIDIA's frame generation in place of Intel's 2x. The launcher fetches it from its maker's page when you ask,
+  compares it with the sum GitHub has for it, and can switch it off again. **We have no such card and have not tried it in the game**: tell us how it does.
+
 ## RUM v0.1.0 - January 2, 2027
 
 **Streamed for 84 minutes** before this release, with OBS running on the same RTX 5060 8 GB: 30 real fps at the median (1080p, DLSS Quality, Ray Reconstruction, frame

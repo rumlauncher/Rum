@@ -198,15 +198,15 @@ impl App {
             rec.same(&format!("a frame rate typed: {text}"), &self.in_file(setting("frame_rate")), value);
         }
         // A page back to its defaults: other pages and the folders stay.
-        let (tearing, hdr, priority) = (extra("no_tearing"), setting("hdr"), extra("priority"));
-        for item in [tearing, hdr, priority] {
+        let (stretch, hdr, priority) = (extra("stretch"), setting("hdr"), extra("priority"));
+        for item in [stretch, hdr, priority] {
             act(self, Act::Step(item, 1));
         }
         let display = page("DISPLAY");
         act(self, Act::ResetPage(display));
         rec.holds("a page back: asked first", !self.l.row(hdr).is_default);
         act(self, Act::ResetPage(display));
-        rec.holds("a page is back, and no other", [tearing, hdr].iter().all(|&it| self.l.row(it).is_default) && !self.l.row(priority).is_default);
+        rec.holds("a page is back, and no other", [stretch, hdr].iter().all(|&it| self.l.row(it).is_default) && !self.l.row(priority).is_default);
         act(self, Act::Reset(priority));
 
         // 4. A preset of the player's: saved, applied after a change, renamed, deleted.

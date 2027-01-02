@@ -71,7 +71,7 @@ After that the launcher opens on your settings.	Ensuite, le lanceur s'ouvre sur 
 Against dark specks on sunlit roads.	Contre les points sombres sur les routes au soleil.
 Aiming, driving and flying, and a DualSense's own.	Viser, conduire et voler, et ce qui est propre à la DualSense.
 All are counted on the page Achievements either way.	Dans tous les cas, tous sont comptés sur la page Succès.
-All of the HUD (experimental)	Tout le HUD (expérimental)
+Ultrawide: whole HUD (experimental)	Ultra-large : tout le HUD (expérimental)
 All that are on, and any others you own.	Toutes celles activées, et les autres que vous possédez.
 Alt+Enter switches in the game.	Alt+Entrée bascule dans le jeu.
 Alt+Enter toggles while playing.	Alt+Entrée bascule pendant le jeu.
@@ -174,7 +174,6 @@ Close other programs while playing.	Fermez les autres programmes pendant le jeu.
 Coarser textures take less graphics memory.	Des textures plus grossières prennent moins de mémoire graphique.
 Collect 250,000 in marked bills.	Amassez 250,000 en billets marqués.
 Compile	Compiler
-Compile everything now	Tout compiler maintenant
 Compiled programs	Programmes compilés
 Compiled programs and unpacked textures.	Programmes compilés et textures décompressées.
 Compiled programs are not in it.	Les programmes compilés n'y comptent pas.
@@ -595,7 +594,6 @@ Log opens its play.log, kept in launcher-data\logs.	Journal ouvre son play.log, 
 Logs	Journaux
 Logs folder	Dossier des journaux
 Logs for a bug report	Journaux pour un rapport de bug
-Long, once: fewer hitches while playing.	Long, une fois : moins d'à-coups en jeu.
 Longest blur, the limit of the motion blur's length (the title's default is 16).	Longueur maximale du flou de mouvement (16 par défaut).
 Look at it	Y jeter un œil
 Look at its page.	Consultez sa page.
@@ -861,7 +859,6 @@ Playing and streaming	Jouer et streamer
 Plays the phone, the police radio and other pad sounds on the DualSense’s speaker (USB, with haptics on). Off: they play on the TV and the police radio is silent. Toggles live.	Joue le téléphone, la radio de police et les autres sons de la manette sur le haut-parleur de la DualSense (USB, haptique activée). Désactivé : ils passent sur la TV et la radio de police se tait. Bascule en direct.
 Plum	Prune
 Presets	Préréglages
-Press Choose and pick your game file.	Appuyez sur Choisir et sélectionnez le fichier de votre jeu.
 Press Download again.	Appuyez de nouveau sur Télécharger.
 Press Download again: it goes on where it was.	Appuyez de nouveau sur Télécharger : il reprend où il en était.
 Press Download.	Appuyez sur Télécharger.
@@ -1674,3 +1671,42 @@ your own settings	vos propres réglages
 {0}: options.ini not written:	{0} : options.ini non enregistré :
 {0}: the game does not know {1}.	{0} : le jeu ne connaît pas {1}.
 {0}: the options are set; the game's settings are not ({1}).	{0} : les options sont réglées ; les réglages du jeu non ({1}).
+Frames	Images
+Textures	Textures
+Lighting	Éclairage
+Updates	Mises à jour
+About	À propos
+Shaders	Shaders
+HUD	ATH
+HELP AND SYSTEM	AIDE ET SYSTÈME
+Help and news	Aide et nouvelles
+Support RUM	Soutenir RUM
+Whose work it is	À qui l'on doit ce travail
+Credits	Crédits
+Source code	Code source
+Ready to get	Prêt à télécharger
+How many frames there are, how evenly they come, and how fast the game answers.	Combien d'images il y a, leur régularité et la rapidité de réponse du jeu.
+How sharp the world is, how far you see it, and the memory it may take.	La netteté du monde, jusqu'où on le voit et la mémoire qu'il peut prendre.
+Ray tracing, reflections, shadows, fog and water.	Ray tracing, reflets, ombres, brouillard et eau.
+The window, HDR and the picture's look.	La fenêtre, le HDR et l'aspect de l'image.
+What is drawn over the game: its own HUD, and our performance panel.	Ce qui s'affiche par-dessus le jeu : son ATH et notre panneau de performances.
+A DualSense's triggers, haptics, speaker, light bar and touchpad.	Gâchettes, retour haptique, haut-parleur, barre lumineuse et pavé tactile d'une DualSense.
+What the game needs, and what this PC has.	Ce dont le jeu a besoin et ce que ce PC possède.
+Programs made for your card. Made ahead of time, the game stutters less when it shows something new.	Des programmes faits pour votre carte. Préparés à l'avance, le jeu saccade moins quand il montre du nouveau.
+Newer versions of RUM and of your mods. Nothing is changed without you.	Nouvelles versions de RUM et de vos mods. Rien ne change sans vous.
+Free, open source and unofficial. Where to get help, and whose work RUM stands on.	Gratuit, open source et non officiel. Où trouver de l'aide et sur quel travail RUM repose.
+Press Play. The first time there are three short steps before it.	Appuyez sur Jouer. La première fois, il y a trois courtes étapes avant.
+MFG Unlocker (RTX 20 and 30)	MFG Unlocker (RTX 20 et 30)
+If the game does not start with it, switch it off.	Si le jeu ne démarre pas avec, désactivez-le.
+NVIDIA's frame generation on an RTX 20 or 30. 7 MB. Not tested by us.	La génération d'images de NVIDIA sur une RTX 20 ou 30. 7 Mo. Non testé par nous.
+RUM and your mods	RUM et vos mods
+Press Play and pick your game file.	Appuyez sur Jouer et choisissez le fichier de votre jeu.
+Press Play. RUM downloads them for you (644 MB).	Appuyez sur Jouer. RUM les télécharge pour vous (644 Mo).
+Microsoft's Visual C++ runtime is missing. Press Play, run what your browser downloads, then press Play again.	Le runtime Visual C++ de Microsoft manque. Appuyez sur Jouer, lancez ce que votre navigateur télécharge, puis appuyez de nouveau sur Jouer.
+Prepare shaders	Préparer les shaders
+Prepare	Préparer
+Makes the game stutter less. Takes long, but only once.	Le jeu saccadera moins. C'est long, mais une seule fois.
+Before you play	Avant de jouer
+From another port	Depuis un autre port
+Keyboard and mouse. The keys themselves are set in the game: F10, Controls.	Clavier et souris. Les touches se règlent dans le jeu : F10, Commandes.
+RUM picks the best settings for your card. The first start takes 10 minutes or more.	RUM choisit les meilleurs réglages pour votre carte. Le premier démarrage prend 10 minutes ou plus.

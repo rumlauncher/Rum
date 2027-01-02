@@ -71,7 +71,7 @@ After that the launcher opens on your settings.	Danach öffnet sich der Launcher
 Against dark specks on sunlit roads.	Gegen dunkle Punkte auf sonnigen Straßen.
 Aiming, driving and flying, and a DualSense's own.	Zielen, Fahren und Fliegen, und was ein DualSense mitbringt.
 All are counted on the page Achievements either way.	Gezählt werden alle so oder so auf der Seite Erfolge.
-All of the HUD (experimental)	Das ganze HUD (experimentell)
+Ultrawide: whole HUD (experimental)	Ultrawide: ganzes HUD (experimentell)
 All that are on, and any others you own.	Alle eingeschalteten und weitere, die du besitzt.
 Alt+Enter switches in the game.	Alt+Eingabe wechselt im Spiel.
 Alt+Enter toggles while playing.	Alt+Eingabe wechselt während des Spielens.
@@ -174,7 +174,6 @@ Close other programs while playing.	Schließe beim Spielen andere Programme.
 Coarser textures take less graphics memory.	Gröbere Texturen brauchen weniger Grafikspeicher.
 Collect 250,000 in marked bills.	Sammle 250,000 in markierten Scheinen.
 Compile	Kompilieren
-Compile everything now	Jetzt alles kompilieren
 Compiled programs	Kompilierte Programme
 Compiled programs and unpacked textures.	Kompilierte Programme und entpackte Texturen.
 Compiled programs are not in it.	Kompilierte Programme zählen nicht dazu.
@@ -595,7 +594,6 @@ Log opens its play.log, kept in launcher-data\logs.	Protokoll öffnet sein play.
 Logs	Protokolle
 Logs folder	Protokollordner
 Logs for a bug report	Protokolle für einen Fehlerbericht
-Long, once: fewer hitches while playing.	Lang, einmalig: weniger Ruckler beim Spielen.
 Longest blur, the limit of the motion blur's length (the title's default is 16).	Maximale Länge der Bewegungsunschärfe (Titelstandard ist 16).
 Look at it	Ansehen
 Look at its page.	Sieh auf seiner Seite nach.
@@ -861,7 +859,6 @@ Playing and streaming	Spielen und streamen
 Plays the phone, the police radio and other pad sounds on the DualSense’s speaker (USB, with haptics on). Off: they play on the TV and the police radio is silent. Toggles live.	Spielt Telefon, Polizeifunk und andere Controller-Töne über den Lautsprecher des DualSense (USB, bei aktiver Haptik). Aus: Sie laufen über den Fernseher, der Polizeifunk bleibt stumm. Sofort umschaltbar.
 Plum	Pflaume
 Presets	Presets
-Press Choose and pick your game file.	Drücke Auswählen und wähle deine Spieldatei.
 Press Download again.	Drücke noch einmal Herunterladen.
 Press Download again: it goes on where it was.	Drücke noch einmal Herunterladen: Es geht dort weiter.
 Press Download.	Drücke Herunterladen.
@@ -1674,3 +1671,42 @@ your own settings	deine eigenen Einstellungen
 {0}: options.ini not written:	{0}: options.ini nicht geschrieben:
 {0}: the game does not know {1}.	{0}: Das Spiel kennt {1} nicht.
 {0}: the options are set; the game's settings are not ({1}).	{0}: Die Optionen sind gesetzt, die Einstellungen des Spiels nicht ({1}).
+Frames	Bilder
+Textures	Texturen
+Lighting	Licht
+Updates	Updates
+About	Über RUM
+Shaders	Shader
+HUD	HUD
+HELP AND SYSTEM	HILFE UND SYSTEM
+Help and news	Hilfe und Neues
+Support RUM	RUM unterstützen
+Whose work it is	Wessen Arbeit es ist
+Credits	Mitwirkende
+Source code	Quelltext
+Ready to get	Bereit zum Holen
+How many frames there are, how evenly they come, and how fast the game answers.	Wie viele Bilder es gibt, wie gleichmäßig sie kommen und wie schnell das Spiel reagiert.
+How sharp the world is, how far you see it, and the memory it may take.	Wie scharf die Welt ist, wie weit man sie sieht und wie viel Speicher sie nehmen darf.
+Ray tracing, reflections, shadows, fog and water.	Raytracing, Spiegelungen, Schatten, Nebel und Wasser.
+The window, HDR and the picture's look.	Das Fenster, HDR und das Aussehen des Bildes.
+What is drawn over the game: its own HUD, and our performance panel.	Was über dem Spiel steht: sein eigenes HUD und unsere Leistungsanzeige.
+A DualSense's triggers, haptics, speaker, light bar and touchpad.	Trigger, Haptik, Lautsprecher, Lichtleiste und Touchpad eines DualSense.
+What the game needs, and what this PC has.	Was das Spiel braucht und was dieser PC hat.
+Programs made for your card. Made ahead of time, the game stutters less when it shows something new.	Programme, die für deine Karte gemacht werden. Im Voraus gemacht, ruckelt das Spiel weniger, wenn es Neues zeigt.
+Newer versions of RUM and of your mods. Nothing is changed without you.	Neuere Versionen von RUM und deinen Mods. Ohne dich wird nichts geändert.
+Free, open source and unofficial. Where to get help, and whose work RUM stands on.	Kostenlos, quelloffen und inoffiziell. Wo es Hilfe gibt und auf wessen Arbeit RUM steht.
+Press Play. The first time there are three short steps before it.	Drück auf Spielen. Beim ersten Mal kommen drei kurze Schritte davor.
+MFG Unlocker (RTX 20 and 30)	MFG Unlocker (RTX 20 und 30)
+If the game does not start with it, switch it off.	Wenn das Spiel damit nicht startet, schalte es aus.
+NVIDIA's frame generation on an RTX 20 or 30. 7 MB. Not tested by us.	NVIDIAs Bildgenerierung auf einer RTX 20 oder 30. 7 MB. Von uns nicht getestet.
+RUM and your mods	RUM und deine Mods
+Press Play and pick your game file.	Drück auf Spielen und wähle deine Spieldatei.
+Press Play. RUM downloads them for you (644 MB).	Drück auf Spielen. RUM lädt sie für dich herunter (644 MB).
+Microsoft's Visual C++ runtime is missing. Press Play, run what your browser downloads, then press Play again.	Microsofts Visual-C++-Laufzeit fehlt. Drück auf Spielen, führe aus, was dein Browser lädt, und drück dann noch einmal auf Spielen.
+Prepare shaders	Shader vorbereiten
+Prepare	Vorbereiten
+Makes the game stutter less. Takes long, but only once.	Das Spiel ruckelt dann weniger. Dauert lange, aber nur einmal.
+Before you play	Vor dem Spielen
+From another port	Von einem anderen Port
+Keyboard and mouse. The keys themselves are set in the game: F10, Controls.	Tastatur und Maus. Die Tasten selbst stellst du im Spiel ein: F10, Steuerung.
+RUM picks the best settings for your card. The first start takes 10 minutes or more.	RUM wählt die besten Einstellungen für deine Karte. Der erste Start dauert 10 Minuten oder länger.

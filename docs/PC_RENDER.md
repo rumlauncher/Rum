@@ -634,7 +634,7 @@ The engine gives a sampler two numbers that are added to the level it reads. The
 is log2(drawn / shown) - 1: one level finer than the screen can show, for DLSS to put together over some frames. A tight pattern does not always survive
 that. The weave of a shirt becomes dark curved lines, and Ray Reconstruction shows more of them than Super Resolution does.
 
-F10's "Texture sharpness" (page Upscaling; `LARP_TEXTURE_BIAS`; made for Fidelity) takes some of that second number back: half a level, a whole one
+F10's "Texture sharpness" (page Textures; `LARP_TEXTURE_BIAS`; made for Fidelity) takes some of that second number back: half a level, a whole one
 (`nyquist`, which is what the screen can show), or all of it. `sharp`, the game's own, is what it is without. A sampler's record keeps both numbers
 (`samplers.rs`), so a change makes those samplers again with the next frame (`Views::softens`), and no other. The samplers in programs have no such number,
 and stay. `balanced` is Tequila's rule: the second number is taken back by 0.58 of a level or by how much smaller the picture is drawn, whichever is more, and
@@ -655,7 +655,7 @@ along to such a read. In the pack's programs those that have no use for it stay 
 specks on roads in the sun. (A few programs hand a number to the pixel beside them the same way, and lose it.) Fidelity's translator brings the four together.
 The pack's programs are finished, and where their branches go cannot be changed in them.
 
-So that is an option (F10, page Upscaling; `LARP_TEXTURE_DETAIL_FIX=1`; `fidelity/blocks.rs`), and off by default: nobody has seen yet what it costs, and how
+So that is an option (F10, page Textures; `LARP_TEXTURE_DETAIL_FIX=1`; `fidelity/blocks.rs`), and off by default: nobody has seen yet what it costs, and how
 many of the 8,500 or so pixel programs it concerns only shows on a PC with the game. With it
 
 * two threads that let everything else go first look at each pixel program the engine makes a pipeline of, translate those that read this way, and keep them in

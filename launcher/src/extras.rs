@@ -18,10 +18,11 @@ pub enum Extra {
     Fixes,
     Qol,
     FasterMp,
+    Unlocker,
 }
 
 impl Extra {
-    pub const ALL: [Self; 6] = [Self::Vise, Self::Kziox, Self::Living, Self::Fixes, Self::Qol, Self::FasterMp];
+    pub const ALL: [Self; 7] = [Self::Vise, Self::Kziox, Self::Living, Self::Fixes, Self::Qol, Self::FasterMp, Self::Unlocker];
     /// VISE and what runs on it: these are looked after ([`look_all`], in this order).
     pub const OF_VISE: [Self; 5] = [Self::Vise, Self::Kziox, Self::Living, Self::Fixes, Self::Qol];
 
@@ -33,6 +34,7 @@ impl Extra {
             Self::Fixes => "Vice Fixes",
             Self::Qol => "leaveret's QoL",
             Self::FasterMp => "FasterMP",
+            Self::Unlocker => "MFG Unlocker",
         }
     }
 
@@ -45,6 +47,7 @@ impl Extra {
             Self::Fixes => "Adds lying prone, first person, sprinting indoors and more trunk space.",
             Self::Qol => "More map markers, a wider map zoom, a quicker minimap and a clock.",
             Self::FasterMp => "Free roam with others.",
+            Self::Unlocker => "NVIDIA's frame generation on an RTX 20 or 30.",
         }
     }
 
@@ -57,6 +60,7 @@ impl Extra {
             Self::Fixes => "Free and open source, by ttolerantss (MIT), for VISE. Most of its parts have a switch in the game's own Settings. An early release.",
             Self::Qol => "Free and open source, by leaveret (MIT), for VISE. RUM switches three of its parts off as it comes: slowing the game and muting it when you click another window (that would show on a stream), its higher priority, and its own update check.",
             Self::FasterMp => "",
+            Self::Unlocker => "Free and open source, by dashdogy (MIT). It lets an RTX 20 or 30 use NVIDIA's frame generation, 2x to 6x, in place of Intel's 2x.",
         }
     }
 
@@ -67,6 +71,7 @@ impl Extra {
             Self::Living => ("pictoe/vice-living", "ViceLiving.zip".into()),
             Self::Fixes => ("ttolerantss/ViceFixes", format!("ViceFixes-{version}.zip")),
             Self::Qol => ("leaveret/leaverets-qol", format!("LeaveretsQoL-v{version}.zip")),
+            Self::Unlocker => ("dashdogy/MFG-Unlocker", format!("MFGUnlocker-v{version}.zip")),
             Self::Kziox | Self::FasterMp => return None,
         })
     }
@@ -80,6 +85,7 @@ impl Extra {
             Self::Fixes => "https://github.com/ttolerantss/ViceFixes",
             Self::Qol => "https://github.com/leaveret/leaverets-qol",
             Self::FasterMp => "https://fastermp.app",
+            Self::Unlocker => "https://github.com/dashdogy/MFG-Unlocker",
         }
     }
 
@@ -243,7 +249,7 @@ pub fn turn(what: Extra, dir: &Path, on: bool) -> Result<(), String> {
 
 fn get(what: Extra, paths: &Paths) -> Result<String, String> {
     // (What runs on VISE brings it.)
-    if ![Extra::Vise, Extra::FasterMp].contains(&what) && vise::list(&paths.root.join("vise")).is_empty() {
+    if ![Extra::Vise, Extra::FasterMp, Extra::Unlocker].contains(&what) && vise::list(&paths.root.join("vise")).is_empty() {
         get(Extra::Vise, paths)?;
     }
     let own = paths.root.join("launcher-data");
@@ -266,10 +272,46 @@ fn get(what: Extra, paths: &Paths) -> Result<String, String> {
     let put = match what {
         Extra::Vise => unpacked(&zip, &own, |from| vise::put(from, &vise, &aside)),
         Extra::FasterMp => put(what, &zip, &paths.root.join("mods"), &own),
+        Extra::Unlocker => unpacked(&zip, &own, |from| put_unlocker(from, &paths.bin, &aside)),
         _ => unpacked(&zip, &own, |from| vise::take_in(&zip, Some((what.name(), &offer.version)), from, &vise, &aside).map(drop)),
     };
     let _ = std::fs::remove_dir_all(&folder);
     put.map(|()| format!("installed {}", offer.version))
+}
+
+/// The name the unlocker has beside the game: Windows' own library of that name is loaded early, and this one in its place.
+pub const UNLOCKER: &str = "winmm.dll";
+
+/// Whether the unlocker is on; none if it is not there.
+pub fn unlocker(bin: &Path) -> Option<bool> {
+    if bin.join(UNLOCKER).is_file() { Some(true) } else { bin.join(format!("{UNLOCKER}.off")).is_file().then_some(false) }
+}
+
+/// The unlocker on or off: off, its file has `.off` behind its name, and the game does not load it.
+pub fn turn_unlocker(bin: &Path, on: bool) -> Result<(), String> {
+    let (is, off) = (bin.join(UNLOCKER), bin.join(format!("{UNLOCKER}.off")));
+    let (from, to) = if on { (off, is) } else { (is, off) };
+    let _ = std::fs::remove_file(&to);
+    std::fs::rename(from, to).map_err(|e| e.to_string())
+}
+
+/// The unlocker's one file out of its archive to the game's program, on. What was there goes to the mods that were taken out.
+fn put_unlocker(from: &Path, bin: &Path, aside: &Path) -> Result<(), String> {
+    const ITS: &str = "MFGUnlocker.dll";
+    let its = std::iter::once(from.join(ITS)).chain(std::fs::read_dir(from).into_iter().flatten().flatten().map(|e| e.path().join(ITS))).find(|f| f.is_file());
+    let its = its.ok_or("The download has no MFGUnlocker.dll: nothing was changed.")?;
+    let fails = |e: std::io::Error| format!("It could not be put beside the game: {e}");
+    std::fs::create_dir_all(bin).map_err(fails)?;
+    let new = bin.join(format!("{UNLOCKER}.new"));
+    std::fs::copy(its, &new).map_err(fails)?;
+    for old in [UNLOCKER.to_owned(), format!("{UNLOCKER}.off")] {
+        if bin.join(&old).is_file() {
+            std::fs::create_dir_all(aside).map_err(fails)?;
+            std::fs::copy(bin.join(&old), aside.join(&old)).map_err(fails)?;
+            std::fs::remove_file(bin.join(&old)).map_err(fails)?;
+        }
+    }
+    std::fs::rename(new, bin.join(UNLOCKER)).map_err(fails)
 }
 
 /// The archive unpacked for `then`, beside what is there: whatever becomes of it, nothing of that stays.
@@ -327,6 +369,29 @@ mod tests {
         assert!(is_newer("1.10", "1.9.9") && !is_newer("1.2.5", "1.2.5") && !is_newer("1.2", "1.2.0") && is_newer("1.0", "?"));
         assert_eq!(version_in("{ \"ok\": true, \"title\": \"KZIOX Real 3.3.2\", \"game\": \"\" }").as_deref(), Some("3.3.2"));
         assert_eq!((version_in("{\"title\": \"KZIOX Real\"}"), version_in("")), (None, None));
+    }
+
+    #[test]
+    fn the_unlocker_comes_on_and_keeps_what_was_there() {
+        let sum = "cd".repeat(32);
+        let answer = format!("{{\"size\": 7, \"digest\": \"sha256:{sum}\", \"browser_download_url\": \"https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.8.2/MFGUnlocker-v1.8.2.zip\"}}");
+        assert_eq!(newest(Extra::Unlocker, &answer).map(|o| (o.version, o.size)), Some(("1.8.2".to_owned(), 7)));
+        let root = std::env::temp_dir().join(format!("rum-unlocker-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (from, bin, aside) = (root.join("from"), root.join("bin"), root.join("aside"));
+        std::fs::create_dir_all(from.join("MFGUnlocker-v1.8.2")).unwrap();
+        assert!(put_unlocker(&from, &bin, &aside).is_err() && unlocker(&bin).is_none());
+        std::fs::write(from.join("MFGUnlocker-v1.8.2").join("MFGUnlocker.dll"), "new").unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join(UNLOCKER), "the player's").unwrap();
+        put_unlocker(&from, &bin, &aside).unwrap();
+        let read = |at: std::path::PathBuf| std::fs::read_to_string(at).unwrap();
+        assert_eq!((unlocker(&bin), read(bin.join(UNLOCKER)), read(aside.join(UNLOCKER))), (Some(true), "new".into(), "the player's".into()));
+        turn_unlocker(&bin, false).unwrap();
+        assert_eq!(unlocker(&bin), Some(false));
+        turn_unlocker(&bin, true).unwrap();
+        assert_eq!(unlocker(&bin), Some(true));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

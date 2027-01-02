@@ -267,12 +267,13 @@ fn leaves() -> Vec<Leaf> {
     let does = |key, label, about: String| Item { key, label, about, when: None, usual: false, asks: None, is: Is::Does };
     let export = "Writes every F10 setting to {0} beside settings.ini and shows it in Explorer, so you can share it. Folders, paths and anything specific to this PC are left out.";
     let import = "Reads an exported .ini chosen in the Windows dialog and applies it. Unknown keys are ignored; invalid values, folders and paths are skipped.";
-    if let Some(first) = leaves.first_mut() {
-        first.items.push(does(EXPORT, words::say("look.share.export.label", "Export settings"), words::say("look.share.export.about", export).replace("{0}", share::NAME)));
-        first.items.push(does(IMPORT, words::say("look.share.import.label", "Import settings"), words::say("look.share.import.about", import).into()));
-        first.items.push(does(SAVE, "Save game", "Has the game save now, into its autosave, as it does between missions. During a mission it may refuse.".into()));
-        first.items.push(restart);
-        first.items.push(Item {
+    // (At the end of the last one, Game, as in the launcher.)
+    if let Some(game) = leaves.last_mut() {
+        game.items.push(does(EXPORT, words::say("look.share.export.label", "Export settings"), words::say("look.share.export.about", export).replace("{0}", share::NAME)));
+        game.items.push(does(IMPORT, words::say("look.share.import.label", "Import settings"), words::say("look.share.import.about", import).into()));
+        game.items.push(does(SAVE, "Save game", "Has the game save now, into its autosave, as it does between missions. During a mission it may refuse.".into()));
+        game.items.push(restart);
+        game.items.push(Item {
             key: CLOSE,
             label: "Close game",
             about: "Ends the game and goes back to Windows. Progress not saved is lost.".into(),
@@ -289,9 +290,9 @@ fn leaves() -> Vec<Leaf> {
             budgets and other settings unchanged. Press A to apply or restore the previous values.";
         leaf.items.push(does(PERFORMANCE, words::say(label.0, label.1), words::say("look.start.graphics_preset.about", about).into()));
     }
-    leaves.push(controls::leaf());
-    leaves.push(mods::leaf());
-    leaves.push(notice::leaf());
+    let game = leaves.pop();
+    leaves.extend([controls::leaf(), mods::leaf(), notice::leaf()]);
+    leaves.extend(game);
     leaves
 }
 
@@ -675,7 +676,8 @@ mod tests {
         for (tab, (_, name, _)) in tabs::TABS.iter().enumerate() {
             let on = larp_game::settings::SETTINGS.iter().filter(|def| tabs::place(def).0 == tab);
             let items = on.map(|def| item(&settings::Shown { def, usual: def.target.layer_default().unwrap_or_default().into(), pick: None, fixed: None, later: false }));
-            all.insert(tab, Leaf { name, items: items.collect() });
+            let at = if tab + 1 < tabs::TABS.len() { tab } else { all.len() };
+            all.insert(at, Leaf { name, items: items.collect() });
         }
         let mut menu = Menu::new(all);
         menu.act(Do::LeafAfter, Instant::now());

@@ -255,6 +255,22 @@ pub fn for_card(l: &mut Launcher, stream: bool) -> Option<String> {
     Some(format!("Set up for your {card}: Series {}, {}{lowered}.{rate}", if series_s { 'S' } else { 'X' }, presets::PRESETS[i].name))
 }
 
+/// The best preset for this card, lowered until it fits; what was done, in words. The card's own for an NVIDIA RTX card;
+/// for any other what [`for_card`] sets, since those have Ray Reconstruction.
+pub fn best(l: &mut Launcher) -> Option<String> {
+    let (card, _) = card(l)?;
+    if !card.contains("RTX") {
+        return for_card(l, false);
+    }
+    let i = presets::for_card(l.pc.as_ref()?.vram_mb)?;
+    l.apply_preset(i);
+    if !l.preset_in_use(i) {
+        return None;
+    }
+    make_it_fit(l);
+    Some(format!("Set up for your {card}: Series {}, {}.", if l.series_s { 'S' } else { 'X' }, presets::PRESETS[i].name))
+}
+
 /// Everything as it was before [`make_it_fit`].
 pub fn undo(l: &mut Launcher, were: &[(String, String)]) {
     for (key, value) in were {

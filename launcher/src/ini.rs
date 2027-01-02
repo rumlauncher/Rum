@@ -33,7 +33,7 @@ pub const EXTRAS: &[Extra] = &[
     // DISPLAY
     Extra { key: "no_tearing", label: "No tearing", default: "off", values: OFF_ON },
     Extra { key: "stretch", label: "Stretch to the window", default: "off", values: OFF_ON },
-    Extra { key: "virtual_hud", label: "All of the HUD (experimental)", default: "off", values: OFF_ON },
+    Extra { key: "virtual_hud", label: "Ultrawide: whole HUD (experimental)", default: "off", values: OFF_ON },
     // PERFORMANCE
     Extra { key: "stream_budget", label: "Texture memory", default: "default", values: &[("default", "Default"), ("1000", "1000 MB"), ("1500", "1500 MB"), ("2000", "2000 MB"), ("2500", "2500 MB"), ("3000", "3000 MB"), ("3500", "3500 MB"), ("4000", "4000 MB"), ("5000", "5000 MB"), ("6000", "6000 MB")] },
     Extra { key: "card_budget", label: "Graphics memory limit", default: "default", values: &[("default", "No limit"), ("4000", "4000 MB"), ("5000", "5000 MB"), ("5500", "5500 MB"), ("6000", "6000 MB"), ("6500", "6500 MB"), ("7000", "7000 MB"), ("8000", "8000 MB")] },

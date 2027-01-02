@@ -218,15 +218,21 @@ struct Group {
 }
 
 /// The tabs, in runs of one kind; a page's banner says the run's line above its name.
-const NAV: [(&str, &[&str]); 3] = [
-    ("GAME TIME", &["SETUP"]),
-    ("MAKE IT YOURS", &["GRAPHICS", "PRESETS", "DISPLAY", "CONTROLS", "GAME", "ADVANCED"]),
-    ("YOUR GAME", &["SAVES", "MODS", "MULTIPLAYER", "ACHIEVEMENTS", "SYSTEM", "LOGS"]),
+const NAV: [(&str, &[&str]); 4] = [
+    ("GAME TIME", &["PLAY"]),
+    ("MAKE IT YOURS", &["DISPLAY", "GRAPHICS", "FRAMES", "TEXTURES", "LIGHTING", "HUD", "CONTROLS", "CONTROLLER", "GAME", "PRESETS", "ADVANCED"]),
+    ("YOUR GAME", &["SAVES", "ACHIEVEMENTS", "MODS", "MULTIPLAYER"]),
+    ("HELP AND SYSTEM", &["SYSTEM", "SHADERS", "UPDATES", "LOGS", "ABOUT"]),
 ];
 
 /// Whether a page is one of the settings': those share a tab, and have tabs of their own under it (VODKA's launcher's six).
 fn of_settings(page: usize) -> bool {
     NAV[1].1.contains(&PAGES[page].name)
+}
+
+/// The run of pages that share a tab and have a line of their own under it: the settings', and the system's.
+fn shared(page: usize) -> Option<usize> {
+    [1, 3].into_iter().find(|&run| NAV[run].1.contains(&PAGES[page].name))
 }
 
 /// Whether something still stands between the player and the game: its first start, too.
@@ -422,18 +428,18 @@ impl Shots {
             }
             add(Some(pg("MODS")), keys(&[egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown, egui::Key::ArrowDown]), "mods-keyboard-focus");
             add(Some(pg("LOGS")), vec![], HELD);
-            add(Some(pg("SETUP")), moved(Target::Play(false)), "setup-hover");
+            add(Some(pg("PLAY")), moved(Target::Play(false)), "setup-hover");
             add(Some(pg("GRAPHICS")), moved(Target::ForCard(true)), "for-card-hover");
             add(Some(pg("GRAPHICS")), moved(Target::Info(Line::Item(setting("ray_reconstruction")))), "graphics-about");
             add(Some(pg("GAME")), moved(row(Item::Runtime)), "game-runtime-hover");
-            for name in ["DISPLAY", "GRAPHICS", "GAME", "PRESETS", "SYSTEM", "MODS"] {
+            for name in ["DISPLAY", "GRAPHICS", "TEXTURES", "GAME", "PRESETS", "SYSTEM", "MODS"] {
                 add(Some(pg(name)), wheel(Target::List, -40.0), &format!("{}-scrolled", name.to_lowercase().replace(' ', "-")));
             }
-            add(Some(pg("DISPLAY")), then(wheel(Target::List, 40.0), click(Target::Type)), "display-frame-rate-typing");
+            add(Some(pg("FRAMES")), then(wheel(Target::List, 40.0), click(Target::Type)), "display-frame-rate-typing");
             // The keyboard: onto the page, down to its second row (its ring).
             use egui::Key as K;
             add(Some(pg("GRAPHICS")), keys(&[K::ArrowDown, K::ArrowDown, K::ArrowDown]), "graphics-keyboard-focus");
-            add(Some(pg("SETUP")), keys(&[K::Escape, K::ArrowDown, K::ArrowDown, K::ArrowDown]), "setup-keyboard-hero");
+            add(Some(pg("PLAY")), keys(&[K::Escape, K::ArrowDown, K::ArrowDown, K::ArrowDown]), "setup-keyboard-hero");
             // The window at its smallest, asked smaller than that (it stays at its smallest), and wide.
             add(Some(pg("GRAPHICS")), size(MIN_W, MIN_H), "min-graphics");
             add(Some(pg("SYSTEM")), vec![], "min-system");
@@ -456,8 +462,8 @@ impl Shots {
             add(Some(pg("GRAPHICS")), vec![], "click-before");
             add(None, click(row(setting("ray_reconstruction"))), "click-ray-reconstruction-switch");
             add(None, right_click(row(setting("ray_reconstruction"))), "right-click-ray-reconstruction-default");
-            add(Some(pg("DISPLAY")), click(row(extra("no_tearing"))), "click-no-tearing-switch");
-            add(Some(pg("DISPLAY")), then(click(Target::Type), typed("73")), "type-frame-rate-73");
+            add(Some(pg("FRAMES")), click(row(extra("no_tearing"))), "click-no-tearing-switch");
+            add(Some(pg("FRAMES")), then(click(Target::Type), typed("73")), "type-frame-rate-73");
             add(None, click(Target::Next(line(setting("frame_rate")))), "click-frame-rate-default");
             add(None, click(Target::Next(line(setting("frame_rate")))), "click-frame-rate-uncapped");
             add(Some(pg("GRAPHICS")), then(wheel(Target::List, 40.0), click(Target::Tile(TILES[3]))), "click-tile-quality");
@@ -561,7 +567,7 @@ const THERE: f64 = 2.15;
 /// A page's name as it is written: `PAGES` has them in capitals.
 fn said(name: &str) -> String {
     let small = name.to_lowercase();
-    crate::launcher::capital(&small).replace(" pc", " PC")
+    crate::launcher::capital(&small).replace(" pc", " PC").replace("Hud", "HUD")
 }
 
 impl App {
@@ -592,7 +598,7 @@ impl App {
             l.go_on();
         }
         let setup = needs_setup(&l);
-        let page = page_named(if setup { "SETUP" } else { "GRAPHICS" });
+        let page = page_named(if setup { "PLAY" } else { "GRAPHICS" });
         Self {
             l,
             page,
@@ -640,7 +646,7 @@ impl App {
 
     /// The pages with a tab now, in their order.
     fn nav(&self) -> Vec<usize> {
-        nav_order().into_iter().filter(|&i| PAGES[i].name != "SETUP" || self.setup || i == self.page).collect()
+        nav_order()
     }
 
     fn set_page(&mut self, page: usize, now: f64) {
@@ -694,7 +700,7 @@ impl App {
         self.focused = focused;
         // Set up: from there to the settings.
         let was = std::mem::replace(&mut self.setup, needs_setup(&self.l));
-        if was && !self.setup && self.page == page("SETUP") {
+        if was && !self.setup && self.page == page("PLAY") {
             self.set_page(page("GRAPHICS"), now);
         }
         // A prompt the launcher asked for.
@@ -974,7 +980,7 @@ impl App {
         if self.has_reset(page) {
             v.push(Stop::ResetPage);
         }
-        if self.search.is_empty() && PAGES[page].name == "SETUP" {
+        if self.search.is_empty() && PAGES[page].name == "PLAY" {
             v.push(Stop::Hero);
         }
         if self.search.is_empty() && PAGES[page].name == "GRAPHICS" {
@@ -1462,19 +1468,24 @@ impl App {
     fn tabs(&mut self, ui: &mut Ui, p: &Painter, full: Rect, acts: &mut Vec<Act>) {
         let strip = Rect::from_min_size(pos2(full.left(), full.top() + TOOLBAR), vec2(full.width(), TABS));
         p.rect_filled(strip, CornerRadius::ZERO, col(SIDEBAR, theme::glass(0.66)));
-        let settings = of_settings(self.page);
+        let run = shared(self.page);
         let tabs: Vec<(usize, String)> = self
             .nav()
             .into_iter()
-            .filter(|&i| !of_settings(i) || i == page("GRAPHICS"))
-            .map(|i| if of_settings(i) { (self.settings_page, "Settings".to_owned()) } else { (i, said(PAGES[i].name)) })
+            .filter(|&i| shared(i).is_none_or(|run| i == page(NAV[run].1[0])))
+            .map(|i| match shared(i) {
+                Some(1) => (self.settings_page, "Settings".to_owned()),
+                // (The tab stands for the page shown, or the run's first.)
+                Some(its) => (if run == Some(its) { self.page } else { i }, "System".to_owned()),
+                None => (i, said(PAGES[i].name)),
+            })
             .collect();
         self.tab_line(ui, p, strip, &tabs, "nav", acts);
-        if settings {
+        if let Some(run) = run {
             let strip = Rect::from_min_size(pos2(full.left(), strip.bottom()), vec2(full.width(), SUBTABS));
             p.rect_filled(strip, CornerRadius::ZERO, col(CARD, 0.35));
             p.hline(strip.x_range(), strip.bottom(), Stroke::new(1.0, white(BORDER)));
-            let tabs: Vec<(usize, String)> = NAV[1].1.iter().map(|name| (page(name), said(name))).collect();
+            let tabs: Vec<(usize, String)> = NAV[run].1.iter().map(|name| (page(name), if *name == "SYSTEM" { "This PC".to_owned() } else { said(name) })).collect();
             self.tab_line(ui, p, strip, &tabs, "sub", acts);
         }
     }
@@ -1484,10 +1495,13 @@ impl App {
         let ctx = ui.ctx().clone();
         let (size, under) = (T_SM, line == "sub");
         let mut x = strip.left() + 12.0;
-        let places: Vec<Rect> = tabs
+        // (Many tabs in a narrow window, or a language with long words: they stand closer.)
+        let wide: Vec<f32> = tabs.iter().map(|(_, name)| theme::measure_tab(p, name, size)).collect();
+        let apart = ((strip.width() - 24.0 - wide.iter().sum::<f32>()) / tabs.len().max(1) as f32).clamp(6.0, 34.0);
+        let places: Vec<Rect> = wide
             .iter()
-            .map(|(_, name)| {
-                let r = Rect::from_min_size(pos2(x, strip.top()), vec2(theme::measure_tab(p, name, size) + 34.0, strip.height()));
+            .map(|wide| {
+                let r = Rect::from_min_size(pos2(x, strip.top()), vec2(wide + apart, strip.height()));
                 x = r.right();
                 r
             })
@@ -1497,14 +1511,14 @@ impl App {
             let wide = self.anim.follow(&ctx, Id::unique((line, "tab-w")), places[at].width(), 22.0, 0.3);
             let r = Rect::from_min_size(pos2(left, strip.top()), vec2(wide, strip.height()));
             if under {
-                p.rect_filled(Rect::from_min_max(pos2(r.left() + 17.0, r.bottom() - 3.0), pos2(r.right() - 17.0, r.bottom())), CornerRadius::ZERO, col(ACCENT, 1.0));
+                p.rect_filled(Rect::from_min_max(pos2(r.left() + apart * 0.5, r.bottom() - 3.0), pos2(r.right() - apart * 0.5, r.bottom())), CornerRadius::ZERO, col(ACCENT, 1.0));
             } else {
                 p.rect_filled(r.shrink2(vec2(1.0, 5.0)), theme::LEAF, col(ACCENT, 1.0));
             }
         }
         for ((i, name), r) in tabs.iter().zip(&places) {
             // (The settings' pages are named by their own line's.)
-            let target = (under || !of_settings(*i)).then_some(Target::Rail(*i));
+            let target = (under || shared(*i).is_none()).then_some(Target::Rail(*i));
             let Some(resp) = self.hit(ui, target, *r, strip, Id::unique((line, name)), Sense::click()) else { continue };
             let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
             let active = *i == self.page;
@@ -1512,7 +1526,7 @@ impl App {
             let sel = self.anim.unit(&ctx, Id::unique((line, "sel", name)), active, 22.0);
             let c = lerp_color(lerp_color(ink(FG_SECONDARY), col(ACCENT, 1.0), hot), if under { white(FG) } else { col(theme::INK_ON_PRIMARY, 1.0) }, sel);
             theme::tab_text(p, r.center(), name, size, c);
-            if active && (under || !of_settings(*i)) && self.kb == Some(Focus::Side) && self.kb_a > 0.0 {
+            if active && (under || shared(*i).is_none()) && self.kb == Some(Focus::Side) && self.kb_a > 0.0 {
                 let c = if under { ACCENT } else { theme::INK_ON_PRIMARY };
                 p.rect_stroke(r.shrink2(vec2(4.0, 8.0)), theme::LEAF, Stroke::new(2.0, col(c, self.kb_a)), StrokeKind::Inside);
             }
@@ -1566,7 +1580,7 @@ impl App {
         let play_left = {
             let (item, word, usable) = self.main_button();
             let bh = 42.0;
-            let w = 150.0;
+            let w = (theme::measure(p, word, theme::T_LG + 3.0, true) + 74.0).max(150.0);
             let x1 = bar.right() - 20.0;
             let r = Rect::from_min_size(pos2(x1 - w, bar.center().y - bh * 0.5), vec2(w, bh));
             let id = Id::unique("bar-play");
@@ -1589,10 +1603,9 @@ impl App {
             r.left()
         };
         // Our pages: quiet, and never in the way of playing.
-        let mut links_left = play_left - 4.0;
+        let mut links_left = play_left - 6.0;
         for (n, (name, url, about)) in LINKS.iter().enumerate().rev() {
-            let w = theme::measure(p, name, T_SM, true) + 26.0;
-            let r = Rect::from_min_size(pos2(links_left - 8.0 - w, bar.center().y - 16.0), vec2(w, 32.0));
+            let r = Rect::from_min_size(pos2(links_left - 4.0 - 34.0, bar.center().y - 17.0), vec2(34.0, 34.0));
             // They never reach the text at the left, nor the room of the pill that says what is missing.
             if r.left() < said + 110.0 {
                 break;
@@ -1601,8 +1614,11 @@ impl App {
             if let Some(resp) = self.hit(ui, None, r, bar, id, Sense::click()) {
                 let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
                 let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered(), 22.0);
-                let ink = theme::button_face(p, r, Tint::Secondary, hot, resp.is_pointer_button_down_on(), true);
-                theme::text(p, r.center().x, r.center().y, Align::Center, name, T_SM, true, ink);
+                let down = resp.is_pointer_button_down_on();
+                theme::button_face(p, r, Tint::Ghost, hot, down, true);
+                let side = 20.0 + 3.0 * hot - if down { 1.5 } else { 0.0 };
+                theme::link_mark(p, Rect::from_center_size(r.center(), vec2(side, side)), n, Color32::from_white_alpha((205.0 + 50.0 * hot) as u8));
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *name));
                 if resp.hovered() {
                     self.want_tip(id.with("tip"), format!("{about}\n\nOpens {} in your browser.", url.trim_start_matches("https://")), r, TIP_DELAY);
                 }
@@ -1633,7 +1649,7 @@ impl App {
                 };
                 p.rect_filled(r, theme::LEAF, col(base, STATUS_SOFT + 0.06 * hot));
                 if resp.clicked() {
-                    acts.push(Act::Page(page(if self.setup { "SETUP" } else { "LOGS" })));
+                    acts.push(Act::Page(page(if self.setup || self.l.trouble.is_none() { "PLAY" } else { "LOGS" })));
                 }
                 if resp.hovered() {
                     self.want_tip(Id::unique("status-tip"), text.clone(), r, 0.3);
@@ -1675,7 +1691,7 @@ impl App {
     // ---- the main surface: the page --------------------------------------------------------------
 
     fn main_surface(&mut self, ui: &mut Ui, p: &Painter, full: Rect, now: f64, acts: &mut Vec<Act>) {
-        let tabs = TABS + if of_settings(self.page) { SUBTABS } else { 0.0 };
+        let tabs = TABS + if shared(self.page).is_some() { SUBTABS } else { 0.0 };
         let m = Rect::from_min_max(pos2(full.left(), full.top() + TOOLBAR + tabs), pos2(full.right(), full.bottom() - FOOT));
         self.main_rect = m;
         p.rect_filled(m, CornerRadius::ZERO, col(SURFACE, theme::glass(0.52)));
@@ -1704,7 +1720,7 @@ impl App {
         }
         // What is searched for, of every page, under the page's name.
         let mut out = Vec::new();
-        for i in nav_order().into_iter().filter(|&i| PAGES[i].name != "SETUP") {
+        for i in nav_order().into_iter().filter(|&i| PAGES[i].name != "PLAY") {
             let is = |line: &Line| {
                 let s = self.shown(*line);
                 let key = self.key_of(*line).unwrap_or("");
@@ -1844,7 +1860,7 @@ impl App {
         let groups = self.groups(page);
         let shown: Vec<Vec<Shown>> = groups.iter().map(|g| g.lines.iter().map(|l| self.shown(*l)).collect()).collect();
         let searched = !self.search.is_empty();
-        let is_play = !searched && PAGES[page].name == "SETUP";
+        let is_play = !searched && PAGES[page].name == "PLAY";
         let is_graphics = !searched && PAGES[page].name == "GRAPHICS";
         let head = if searched { FOUND_H } else if is_graphics { GRAPHICS_H } else { HEADER_H };
         let side = of_settings(page) && view.width() >= SIDE_FROM;
@@ -2025,7 +2041,7 @@ impl App {
     /// What the large button does now, its word, and whether it can be pressed: the next step before the first start, else Play.
     fn main_button(&self) -> (Item, &'static str, bool) {
         match self.l.next_step() {
-            Some(step) => (step.item, step.button, self.l.job.is_none() && !self.l.playing),
+            Some(step) => (step.item, "Play", self.l.job.is_none() && !self.l.playing),
             None => (self.l.play_item(), "Play", self.l.ready().is_ok() && !self.l.playing),
         }
     }
@@ -2065,7 +2081,7 @@ impl App {
         } else {
             match &ready {
                 Ok(_) if !self.l.paths.exe.is_file() => {
-                    ("Step 3 of 3: press Play".to_owned(), "The first start takes 10 minutes or more. That is normal.".to_owned(), ink(FG_SECONDARY))
+                    ("Step 3 of 3: press Play".to_owned(), if self.l.unsettled() { "RUM picks the best settings for your card. The first start takes 10 minutes or more." } else { "The first start takes 10 minutes or more. That is normal." }.to_owned(), ink(FG_SECONDARY))
                 }
                 Ok(_) => {
                     let preset = (0..crate::presets::PRESETS.len()).find(|&i| self.l.preset_in_use(i)).map_or("your own settings".to_owned(), |i| format!("preset {}", crate::presets::PRESETS[i].name));
@@ -2709,7 +2725,11 @@ impl App {
         }
 
         // The name (with Next start after it) and its line.
-        let lx = r.left() + ROW_PAD;
+        let mut lx = r.left() + ROW_PAD;
+        if let Some(Item::Link(n)) = item {
+            theme::link_mark(p, Rect::from_center_size(pos2(lx + 15.0, mid), vec2(30.0, 30.0)), usize::from(n), Color32::WHITE);
+            lx += 46.0;
+        }
         let room = left - 20.0 - lx;
         let name_y = mid - 9.0;
         // (What is searched for is marked in it.)
