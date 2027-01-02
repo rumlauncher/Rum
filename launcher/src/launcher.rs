@@ -1678,7 +1678,10 @@ impl Launcher {
             Item::Console => {
                 // (The PS5 Pro's settings go with its picture.)
                 if value == "pro" || self.preset_in_use(presets::PRO) {
-                    self.apply_preset(if value == "pro" { presets::PRO } else { 0 });
+                    // (Back from it: the card's own preset, where there is one for that console.)
+                    let own = self.pc.as_ref().filter(|pc| pc.card.contains("RTX")).and_then(|pc| presets::for_card(pc.vram_mb));
+                    let back = own.filter(|&i| PRESETS[i].series_s == Some(value == "s")).unwrap_or(0);
+                    self.apply_preset(if value == "pro" { presets::PRO } else { back });
                 }
                 // (Refused, a note says why.)
                 if value != "pro" && !self.preset_in_use(presets::PRO) && self.set_console(value == "s") {

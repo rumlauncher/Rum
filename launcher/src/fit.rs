@@ -262,13 +262,16 @@ pub fn best(l: &mut Launcher) -> Option<String> {
     if !card.contains("RTX") {
         return for_card(l, false);
     }
-    let i = presets::for_card(l.pc.as_ref()?.vram_mb)?;
+    // (20 GB and more: an RTX 3090, 4090 or 5090, which have the speed for it, too. A 16 GB card may be a slow one.)
+    let vram = l.pc.as_ref()?.vram_mb;
+    let i = if vram >= 20_000 { presets::PRO } else { presets::for_card(vram)? };
     l.apply_preset(i);
     if !l.preset_in_use(i) {
         return None;
     }
     make_it_fit(l);
-    Some(format!("Set up for your {card}: Series {}, {}.", if l.series_s { 'S' } else { 'X' }, presets::PRESETS[i].name))
+    let console = if i == presets::PRO { "" } else if l.series_s { "Series S, " } else { "Series X, " };
+    Some(format!("Set up for your {card}: {console}{}.", presets::PRESETS[i].name))
 }
 
 /// Everything as it was before [`make_it_fit`].

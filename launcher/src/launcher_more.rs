@@ -2250,7 +2250,8 @@ mod tests {
             ("NVIDIA GeForce RTX 5060", 8_151, Some(true), "on"),
             ("NVIDIA GeForce RTX 2060", 6_144, Some(true), "default"),
             ("NVIDIA GeForce RTX 5070", 12_227, None, "default"),
-            ("NVIDIA GeForce RTX 4090", 24_564, Some(false), "default"),
+            ("NVIDIA GeForce RTX 4080", 16_376, Some(false), "default"),
+            ("NVIDIA GeForce RTX 4090", 24_564, Some(false), "on"),
             ("AMD Radeon RX 7600", 8_176, Some(true), "default"),
             ("AMD Radeon RX 9070 XT", 16_304, Some(false), "default"),
         ] {
@@ -2265,6 +2266,20 @@ mod tests {
             assert_eq!(l.game_value("ray_reconstruction"), rays, "{name}");
             assert!(vram < 8_000 || crate::fit::fit(&l).unwrap().verdict != crate::fit::Verdict::Over, "{name}: {}", note(&l));
             crate::fit::put(&mut l, "texture_detail", "default");
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// PLAY's switch: to the PS5 Pro and back, with the card's own settings again on the Series S.
+    #[test]
+    fn back_from_the_ps5_pro_the_cards_preset_is_there() {
+        let root = package("pro-back");
+        let mut l = launcher(&root);
+        l.pc = Some(more::Pc { card: "NVIDIA GeForce RTX 5060".into(), vram_mb: 8_151, ..Default::default() });
+        for (at, name) in [(2, "PS5 Pro"), (0, "8 GB card"), (2, "PS5 Pro"), (1, "Balanced")] {
+            l.choose(Item::Console, at);
+            assert_eq!(l.at(Item::Console), Some(at), "{name}");
+            assert!(l.preset_in_use(PRESETS.iter().position(|p| p.name == name).unwrap()), "{name}: {}", note(&l));
         }
         let _ = std::fs::remove_dir_all(&root);
     }

@@ -1199,7 +1199,7 @@ impl App {
             Stop::ResetPage => Some(Act::ResetPage(self.page)),
             Stop::Hero => {
                 let (item, _, usable) = self.main_button();
-                (usable && (part > 0 || self.l.ready().is_ok())).then_some(Act::Activate(if part > 0 { item } else { self.hero_items()[0] }))
+                (usable && (part > 0 || self.l.ready().is_ok())).then_some(if part > 0 { Act::Activate(item) } else { Act::Choose(Item::Console, (self.l.at(Item::Console).unwrap_or(0) + 1) % 3) })
             }
             Stop::ForCard => crate::fit::card(&self.l).map(|_| Act::ForCard(part > 0)),
             Stop::Tiles => Some(Act::Activate(Item::Preset(TILES[part]))),
@@ -1233,7 +1233,7 @@ impl App {
         let row = |it: Item, part: usize| Some(Focus::Page(Stop::Row(Line::Item(it)), part));
         let f = match *a {
             Act::Page(_) => Some(Focus::Side),
-            Act::Activate(it @ (Item::PlayX | Item::PlayS)) => Some(Focus::Page(Stop::Hero, usize::from(it == self.l.play_item()))),
+            Act::Activate(Item::PlayX | Item::PlayS) => Some(Focus::Page(Stop::Hero, 1)),
             Act::Activate(Item::Preset(i)) if TILES.contains(&i) => TILES.iter().position(|&t| t == i).map(|k| Focus::Page(Stop::Tiles, k)),
             Act::FolderMode(i, _) => row(Item::Folder(i), 0),
             Act::Activate(Item::Folder(i)) => row(Item::Folder(i), 1),
@@ -2033,11 +2033,6 @@ impl App {
         }
     }
 
-    /// The start card's two buttons, left to right: the other console, then the one Play starts.
-    fn hero_items(&self) -> [Item; 2] {
-        if self.l.play_item() == Item::PlayS { [Item::PlayX, Item::PlayS] } else { [Item::PlayS, Item::PlayX] }
-    }
-
     /// What the large button does now, its word, and whether it can be pressed: the next step before the first start, else Play.
     fn main_button(&self) -> (Item, &'static str, bool) {
         match self.l.next_step() {
@@ -2046,15 +2041,13 @@ impl App {
         }
     }
 
-    /// SETUP's start card: the state, Play (a primary button, for the console of the preset in use) and the other
-    /// console (a secondary one).
+    /// PLAY's start card: the state, whose picture it is (Series S, Series X, PS5 Pro), and Play.
     fn hero(&mut self, ui: &mut Ui, p: &Painter, r: Rect, view: Rect, acts: &mut Vec<Act>) {
         let ctx = ui.ctx().clone();
         let ready = self.l.ready();
         let step = self.l.next_step();
         let running = self.l.playing;
         let doing = self.l.doing().filter(|_| !running);
-        let usable = ready.is_ok() && !running;
         let (main, word, main_usable) = self.main_button();
         // Glass, with an edge of the accent while Play would start it.
         theme::chamfer(p, r, CUT_BANNER, col(CARD, 0.55), if main_usable { col(ACCENT, ACCENT_EDGE) } else { white(BORDER) });
@@ -2084,55 +2077,74 @@ impl App {
                     ("Step 3 of 3: press Play".to_owned(), if self.l.unsettled() { "RUM picks the best settings for your card. The first start takes 10 minutes or more." } else { "The first start takes 10 minutes or more. That is normal." }.to_owned(), ink(FG_SECONDARY))
                 }
                 Ok(_) => {
+                    let fit = crate::fit::fit(&self.l);
+                    let over = fit.as_ref().is_some_and(|f| f.verdict == crate::fit::Verdict::Over);
                     let preset = (0..crate::presets::PRESETS.len()).find(|&i| self.l.preset_in_use(i)).map_or("your own settings".to_owned(), |i| format!("preset {}", crate::presets::PRESETS[i].name));
-                    ("Ready to play".to_owned(), format!("Series {}, {preset}.", if self.l.series_s { 'S' } else { 'X' }), ink(FG_SECONDARY))
+                    let sub = if over || self.l.now(Item::Console) == "pro" {
+                        format!("{}.", crate::fit::headline(&self.l, fit.as_ref()))
+                    } else {
+                        format!("Series {}, {preset}.", if self.l.series_s { 'S' } else { 'X' })
+                    };
+                    ("Ready to play".to_owned(), sub, if over { col(WARNING, 1.0) } else { ink(FG_SECONDARY) })
                 }
                 Err(e) => ("Not ready yet".to_owned(), crate::launcher::capital(e), col(WARNING, 1.0)),
             }
         };
         let tx = tile.right() + 18.0;
 
-        // The buttons, from the right: Play, then the other console.
+        // From the right: Play, then whose picture it plays with.
         let bh = 40.0;
         let by = r.center().y - bh * 0.5;
         let play_w = 16.0 + 14.0 + 8.0 + theme::measure(p, word, T_BASE, true) + 22.0;
-        let other = self.hero_items()[0];
-        let s_label = if other == Item::PlayS { "Series S" } else { "Series X" };
-        let s_w = theme::measure(p, s_label, T_BASE, true) + 16.0 + 12.0 + 8.0 + 18.0;
         let play_r = Rect::from_min_size(pos2(r.right() - 24.0 - play_w, by), vec2(play_w, bh));
-        let s_r = Rect::from_min_size(pos2(play_r.left() - 10.0 - s_w, by), vec2(s_w, bh));
-        for (br, item) in [(play_r, main), (s_r, other)] {
-            let second = item == other;
-            // (Before the first start there is one thing to do.)
-            if second && step.is_some() {
-                continue;
-            }
-            let id = Id::unique(("play", second));
-            let Some(resp) = self.hit(ui, Some(Target::Play(second)), br, view, id, Sense::click()) else { continue };
-            let can = if second { usable } else { main_usable };
-            let resp = if can { resp.on_hover_cursor(CursorIcon::PointingHand) } else { resp.on_hover_cursor(CursorIcon::NotAllowed) };
-            let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && can, 22.0);
-            let down = resp.is_pointer_button_down_on() && can;
-            let ink = if second { theme::button_face(p, br, Tint::Secondary, hot, down, can) } else { theme::play_face(p, br, hot, down, can) };
-            if second {
-                theme::play_mark(p, pos2(br.left() + 16.0 + 6.0, br.center().y), 12.0, ink);
-                theme::text(p, br.left() + 16.0 + 12.0 + 8.0, br.center().y, Align::Min, s_label, T_BASE, true, ink);
-            } else {
-                theme::play_mark(p, pos2(br.left() + 16.0 + 6.0, br.center().y), 12.0, ink);
-                theme::text(p, br.left() + 16.0 + 14.0 + 8.0, br.center().y, Align::Min, word, T_BASE, true, ink);
-            }
-            if resp.hovered() {
-                let row = self.l.row(item);
-                let text = if can { row.about } else { format!("{}\n\n{}", row.about, row.effect) };
-                self.want_tip(id.with("tip"), text, br, TIP_DELAY);
-            }
-            if resp.clicked() && can {
-                acts.push(Act::Activate(item));
+        let labels: Vec<String> = self.l.choices(Item::Console).map(|(_, all)| all.into_iter().map(|c| c.1).collect()).unwrap_or_default();
+        let at = self.l.at(Item::Console).unwrap_or(0);
+        let seg_r = Rect::from_min_max(pos2(play_r.left() - 14.0 - segments_width(p, &labels), r.center().y - 17.0), pos2(play_r.left() - 14.0, r.center().y + 17.0));
+        // (Before the first start there is one thing to do.)
+        if step.is_none() {
+            p.rect_filled(seg_r, theme::LEAF, col(FIELD, 1.0));
+            p.rect_stroke(seg_r, theme::LEAF, Stroke::new(1.0, white(BORDER)), StrokeKind::Inside);
+            let mut x = seg_r.left() + 2.0;
+            for (j, label) in labels.iter().enumerate() {
+                let w = theme::measure(p, label, T_SM, false) + 22.0;
+                let sr = Rect::from_min_size(pos2(x, seg_r.top() + 2.0), vec2(w, seg_r.height() - 4.0));
+                x += w;
+                let id = Id::unique(("play-as", j));
+                let mut hot = 0.0;
+                if let Some(resp) = self.hit(ui, (j != at).then_some(Target::Play(true)), sr, view, id, Sense::click()) {
+                    let resp = if running { resp.on_hover_cursor(CursorIcon::NotAllowed) } else { resp.on_hover_cursor(CursorIcon::PointingHand) };
+                    hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && j != at, 22.0);
+                    if resp.clicked() && j != at && !running {
+                        acts.push(Act::Choose(Item::Console, j));
+                    }
+                }
+                if j == at {
+                    p.rect_filled(sr, theme::LEAF, col(ACCENT, ACCENT_SOFT));
+                    p.rect_stroke(sr, theme::LEAF, Stroke::new(1.0, col(ACCENT, 1.0)), StrokeKind::Inside);
+                }
+                let a = if j == at { FG } else { FG_SECONDARY + (FG - FG_SECONDARY) * hot };
+                theme::text(p, sr.center().x, sr.center().y, Align::Center, label, T_SM, j == at, ink(a));
             }
         }
-        self.mark(p, Stop::Hero, vec![if step.is_some() { play_r } else { s_r }, play_r], false);
+        let id = Id::unique("play");
+        if let Some(resp) = self.hit(ui, Some(Target::Play(false)), play_r, view, id, Sense::click()) {
+            let resp = resp.on_hover_cursor(if main_usable { CursorIcon::PointingHand } else { CursorIcon::NotAllowed });
+            let hot = self.anim.unit(&ctx, id.with("h"), resp.hovered() && main_usable, 22.0);
+            let ink = theme::play_face(p, play_r, hot, resp.is_pointer_button_down_on() && main_usable, main_usable);
+            theme::play_mark(p, pos2(play_r.left() + 16.0 + 6.0, play_r.center().y), 12.0, ink);
+            theme::text(p, play_r.left() + 16.0 + 14.0 + 8.0, play_r.center().y, Align::Min, word, T_BASE, true, ink);
+            if resp.hovered() {
+                let row = self.l.row(main);
+                let text = if main_usable { row.about } else { format!("{}\n\n{}", row.about, row.effect) };
+                self.want_tip(id.with("tip"), text, play_r, TIP_DELAY);
+            }
+            if resp.clicked() && main_usable {
+                acts.push(Act::Activate(main));
+            }
+        }
+        self.mark(p, Stop::Hero, vec![if step.is_some() { play_r } else { seg_r }, play_r], false);
         // (Why it cannot start may take more than a line.)
-        let room = if step.is_some() { play_r.left() } else { s_r.left() } - 20.0 - tx;
+        let room = if step.is_some() { play_r.left() } else { seg_r.left() } - 20.0 - tx;
         let text = theme::wrapped_to(p, &sub, T_SM, sub_ink, room, 17.0, 4);
         let top = r.center().y - (text.size().y + 24.0) * 0.5;
         theme::text(p, tx, top + 10.0, Align::Min, &theme::fit(p, &head, T_LG, true, room), T_LG, true, white(FG));
