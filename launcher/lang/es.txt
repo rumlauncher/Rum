@@ -1,6 +1,5 @@
 (Off: the start after such an end asks whether to, for five starts.)	(No: el inicio tras un fallo así pregunta si activarlo, durante cinco inicios.)
 (Up to Fidelity-Hustler 2 it did not while this was on, and there were more hitches.)	(Hasta Fidelity-Hustler 2 no lo hacía con esto activado, y había más tirones.)
-(less memory, the Series S's picture)	(menos memoria, la imagen de la Series S)
 0 keeps none, and each is unpacked again.	0 no guarda ninguna, y cada una se descomprime de nuevo.
 0 keeps none.	0 no guarda ninguna.
 0.4 MB.	0,4 MB.
@@ -785,7 +784,6 @@ On uses 5 recording threads, not 8.	Activado usa 5 hilos de grabación, no 8.
 On, and checked	Sí, y se comprueba
 On: signs and pictures stay sharp farther away under DLSS.	Activado: los carteles e imágenes siguen nítidos a más distancia con DLSS.
 On: the game takes it as yours without asking the store, from its next start.	Activado: el juego lo da por tuyo sin preguntar a la tienda, desde su próximo inicio.
-One click: the console, the preset, and what has to be lowered.	Un clic: la consola, el perfil y lo que haya que bajar.
 One finger moves the map and two zoom it; elsewhere swipes are the D-pad.	Un dedo mueve el mapa y dos lo amplían; en lo demás, deslizar es la cruceta.
 One level down	Un nivel menos
 One moment	Un momento
@@ -803,7 +801,6 @@ Only when something is broken: a new version or driver replaces by itself what i
 Only with HDR10 on.	Solo con HDR10 activado.
 Only with Ray Reconstruction on.	Solo con Ray Reconstruction activado.
 Open	Abrir
-Open bin	Abrir bin
 Open page	Abrir página
 Open the folder in Explorer	Abrir la carpeta en el Explorador
 Opens in the text editor.	Se abre en el editor de texto.
@@ -1029,7 +1026,6 @@ Sets every option of these pages, and all of the game's own settings (F10), back
 Sets the model resolution.	Fija la resolución del modelo.
 Settings	Ajustes
 Settings, Launcher, The other files: Download.	Ajustes, Launcher, Los demás archivos: Descargar.
-Settings, Presets has a preset for this card.	En Ajustes, Perfiles, hay uno para esta tarjeta.
 Setup	Inicio
 Shadow maps	Mapas de sombras
 Shadows	Sombras
@@ -1077,7 +1073,6 @@ Start	Inicio
 Start over	Empezar de cero
 Started as Series {0}.	Iniciado como Series {0}.
 Starts at the game's menus, past its intro video (-skipToIIS, as START.cmd does).	Empieza en los menús del juego, sin el vídeo de introducción (-skipToIIS, como hace START.cmd).
-Starts bin\hustler.exe as START.cmd does, without a console.	Inicia bin\hustler.exe como START.cmd, sin consola de texto.
 Steady constants (NVIDIA)	Constantes estables (NVIDIA)
 Steady objects in reflections	Objetos estables en los reflejos
 Steady scripts without a frame limit	Guiones estables sin límite de fotogramas
@@ -1196,7 +1191,6 @@ The colour of the background behind the panels. Applied at once.	El color del fo
 The console uses Low.	La consola usa Bajo.
 The console uses Medium.	La consola usa Medio.
 The console's	El de la consola
-The console's picture, the quality, and what the card has room for.	La imagen de la consola, la calidad y lo que cabe en la tarjeta.
 The copies' folder	La carpeta de las copias
 The copy of the game is not a whole one:	La copia del juego no está completa:
 The corner the small and medium panels sit in. Applied at once.	La esquina en la que van los paneles pequeño y mediano. Se aplica al momento.
@@ -1710,3 +1704,11 @@ Before you play	Antes de jugar
 From another port	De otro port
 Keyboard and mouse. The keys themselves are set in the game: F10, Controls.	Teclado y ratón. Las teclas se cambian en el juego: F10, Controles.
 RUM picks the best settings for your card. The first start takes 10 minutes or more.	RUM elige los mejores ajustes para tu tarjeta. El primer inicio tarda 10 minutos o más.
+How sharp and clean the picture is.	La nitidez y limpieza de la imagen.
+Starts the game.	Inicia el juego.
+One click picks the best settings for your card.	Un clic elige los mejores ajustes para tu tarjeta.
+Play has a preset for this card.	En Jugar hay un perfil para esta tarjeta.
+MFG Unlocker (RTX 40)	MFG Unlocker (RTX 40)
+Bounced light and its reflections.	La luz rebotada y sus reflejos.
+Higher looks close to Ultra for much less work.	Más alto se ve casi como Ultra con mucho menos trabajo.
+Made for your card.	Hecho para tu tarjeta.

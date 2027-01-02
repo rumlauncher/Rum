@@ -60,11 +60,11 @@ pub const ROWS: &[Named] = &[
     n("neural_rendering_skin", "Neural rendering skin strength", "How strongly the model reshapes skin. Less keeps faces smoother."),
     n("frame_generation", "Frame generation", "Pictures generated between the game's frames."),
     n("frame_generator", "Frame generator", "What generates them: NVIDIA DLSS, Skodar's way of it, or Intel XeSS."),
-    n("mfg_unlocker", "MFG Unlocker", "3x to 6x on RTX 40 cards. Changes NVIDIA's library in memory."),
+    n("mfg_unlocker", "MFG Unlocker (RTX 40)", "3x to 6x on RTX 40 cards. Changes NVIDIA's library in memory."),
     n("reflex", "NVIDIA Reflex", "Lowers the delay from input to picture."),
     // RAY TRACING
     n("ray_reconstruction", "Ray Reconstruction", "NVIDIA's AI denoiser for ray tracing. RTX cards; experimental."),
-    n("global_illumination_quality", "Global illumination", "Bounced light, and the reflections with it. Higher is Ultra with a quarter of its probes: most of the look for much less work."),
+    n("global_illumination_quality", "Global illumination", "Bounced light and its reflections. Higher looks close to Ultra for much less work."),
     n("reflection_quality", "Reflections", "Quality of reflections. The game treats every level above Low the same."),
     n("bvh_quality", "Ray-tracing detail", "How detailed the world is to the rays, in shadows and reflections. Ultra+ is above the game's own Ultra."),
     n("ambient_lighting_quality", "Ambient lighting", "Quality of the light in shade. The console uses Medium."),

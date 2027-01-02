@@ -1,6 +1,5 @@
 (Off: the start after such an end asks whether to, for five starts.)	(Desativado: o início depois de uma falha dessas pergunta se deve ligar, por cinco inícios.)
 (Up to Fidelity-Hustler 2 it did not while this was on, and there were more hitches.)	(Até o Fidelity-Hustler 2, não guardava com isto ligado, e havia mais travadas.)
-(less memory, the Series S's picture)	(menos memória, a imagem do Series S)
 0 keeps none, and each is unpacked again.	0 não guarda nenhuma, e cada uma é descompactada de novo.
 0 keeps none.	0 não guarda nenhuma.
 0.4 MB.	0,4 MB.
@@ -785,7 +784,6 @@ On uses 5 recording threads, not 8.	Ligado usa 5 threads de gravação, não 8.
 On, and checked	Ativado, e verificado
 On: signs and pictures stay sharp farther away under DLSS.	Ligado: placas e imagens ficam nítidas mais longe com DLSS.
 On: the game takes it as yours without asking the store, from its next start.	Ligado: o jogo o considera seu sem perguntar à loja, a partir do próximo início.
-One click: the console, the preset, and what has to be lowered.	Um clique: o console, a predefinição e o que precisa baixar.
 One finger moves the map and two zoom it; elsewhere swipes are the D-pad.	Um dedo move o mapa e dois dão zoom; no resto, deslizar é o direcional.
 One level down	Um nível abaixo
 One moment	Um momento
@@ -803,7 +801,6 @@ Only when something is broken: a new version or driver replaces by itself what i
 Only with HDR10 on.	Só com HDR10 ligado.
 Only with Ray Reconstruction on.	Só com o Ray Reconstruction ligado.
 Open	Abrir
-Open bin	Abrir bin
 Open page	Abrir página
 Open the folder in Explorer	Abrir a pasta no Explorador
 Opens in the text editor.	Abre no editor de texto.
@@ -1029,7 +1026,6 @@ Sets every option of these pages, and all of the game's own settings (F10), back
 Sets the model resolution.	Define a resolução do modelo.
 Settings	Configurações
 Settings, Launcher, The other files: Download.	Configurações, Launcher, Os outros arquivos: Baixar.
-Settings, Presets has a preset for this card.	Em Configurações, Predefinições, há uma para esta placa.
 Setup	Início
 Shadow maps	Mapas de sombra
 Shadows	Sombras
@@ -1077,7 +1073,6 @@ Start	Início
 Start over	Começar de novo
 Started as Series {0}.	Iniciado como Series {0}.
 Starts at the game's menus, past its intro video (-skipToIIS, as START.cmd does).	Começa nos menus do jogo, sem o vídeo de introdução (-skipToIIS, como o START.cmd).
-Starts bin\hustler.exe as START.cmd does, without a console.	Inicia bin\hustler.exe como o START.cmd, sem janela de console.
 Steady constants (NVIDIA)	Constantes estáveis (NVIDIA)
 Steady objects in reflections	Objetos estáveis nos reflexos
 Steady scripts without a frame limit	Scripts estáveis sem limite de quadros
@@ -1196,7 +1191,6 @@ The colour of the background behind the panels. Applied at once.	A cor do fundo 
 The console uses Low.	O console usa Baixo.
 The console uses Medium.	O console usa Médio.
 The console's	O do console
-The console's picture, the quality, and what the card has room for.	A imagem do console, a qualidade e o que cabe na placa.
 The copies' folder	A pasta das cópias
 The copy of the game is not a whole one:	A cópia do jogo não está completa:
 The corner the small and medium panels sit in. Applied at once.	O canto onde ficam os painéis pequeno e médio. Aplicado na hora.
@@ -1710,3 +1704,11 @@ Before you play	Antes de jogar
 From another port	De outro port
 Keyboard and mouse. The keys themselves are set in the game: F10, Controls.	Teclado e mouse. As teclas são definidas no jogo: F10, Controles.
 RUM picks the best settings for your card. The first start takes 10 minutes or more.	O RUM escolhe as melhores configurações para a sua placa. O primeiro início leva 10 minutos ou mais.
+How sharp and clean the picture is.	A nitidez e a limpeza da imagem.
+Starts the game.	Inicia o jogo.
+One click picks the best settings for your card.	Um clique escolhe os melhores ajustes para a sua placa.
+Play has a preset for this card.	Em Jogar há uma predefinição para esta placa.
+MFG Unlocker (RTX 40)	MFG Unlocker (RTX 40)
+Bounced light and its reflections.	A luz refletida e os seus reflexos.
+Higher looks close to Ultra for much less work.	Mais alto fica perto do Ultra com muito menos trabalho.
+Made for your card.	Feito para a sua placa.

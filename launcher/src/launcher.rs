@@ -245,7 +245,12 @@ pub enum Icon {
     Monitor,
     Gauge,
     Sun,
-    HalfCircle,
+    Grid,
+    Page,
+    Sync,
+    Puzzle,
+    Info,
+    Disk,
     Folder,
     Gamepad,
     Keyboard,
@@ -261,15 +266,14 @@ pub const PAGES: [Page; 21] = [
         name: "PLAY",
         icon: Icon::Play,
         blurb: "Press Play. The first time there are three short steps before it.",
-        groups: &[("Start", &[Item::PlayX, Item::PlayS])],
+        groups: &[("Start", &[Item::PlayX, Item::PlayS, Item::Console])],
     },
-    // (its first presets are the tiles above its rows; the settings changed in F10 that have no row: `Launcher::page_groups`)
+    // (the settings changed in F10 that have no row: `Launcher::page_groups`)
     Page {
         name: "GRAPHICS",
         icon: Icon::Picture,
-        blurb: "The console's picture, the quality, and what the card has room for.",
+        blurb: "How sharp and clean the picture is.",
         groups: &[
-            ("Console", &[Item::Console]),
             ("Image quality", &[g("upscaler"), g("upscaler_mode"), g("ray_reconstruction"), g("neural_rendering"), g("neural_rendering_scale"), g("neural_rendering_skin"), g("dlss_preset"), g("upscaler_sharpening"), g("haze_blur")]),
         ],
     },
@@ -285,7 +289,7 @@ pub const PAGES: [Page; 21] = [
     },
     Page {
         name: "TEXTURES",
-        icon: Icon::Picture,
+        icon: Icon::Grid,
         blurb: "How sharp the world is, how far you see it, and the memory it may take.",
         groups: &[
             ("Detail", &[g("texture_detail"), g("texture_sharpness"), g("texture_streaming_quality"), g("texture_distance_all"), g("texture_detail_fix"), g("output_textures"), g("speed_textures"), g("draw_scale"), g("object_detail_distance"), g("car_detail_distance"), g("vehicle_hd_count"), g("tree_quality"), g("tessellation")]),
@@ -316,7 +320,7 @@ pub const PAGES: [Page; 21] = [
     },
     Page {
         name: "HUD",
-        icon: Icon::Monitor,
+        icon: Icon::Gauge,
         blurb: "What is drawn over the game: its own HUD, and our performance panel.",
         groups: &[
             ("HUD", &[g("hud_placement"), g("hud_scale"), x("virtual_hud"), g("achievements")]),
@@ -325,7 +329,7 @@ pub const PAGES: [Page; 21] = [
     },
     Page {
         name: "CONTROLS",
-        icon: Icon::Gamepad,
+        icon: Icon::Keyboard,
         blurb: "Keyboard and mouse. The keys themselves are set in the game: F10, Controls.",
         groups: &[
             ("Input", &[k("Enabled"), k("Prompts")]),
@@ -373,7 +377,7 @@ pub const PAGES: [Page; 21] = [
     // (and the mods that are there: `Launcher::page_groups`)
     Page {
         name: "MODS",
-        icon: Icon::Chip,
+        icon: Icon::Puzzle,
         blurb: "Drop a mod's .zip on this window to add it, then switch it on or off. For .asi, .dll and VISE mods.",
         groups: &[("Add", &[Item::ModAdd, Item::ModsFolder, x("mods")])],
     },
@@ -388,7 +392,7 @@ pub const PAGES: [Page; 21] = [
     Page { name: "ACHIEVEMENTS", icon: Icon::Star, blurb: "What you have done so far. The game counts it while you play.", groups: &[] },
     Page {
         name: "SAVES",
-        icon: Icon::Folder,
+        icon: Icon::Disk,
         blurb: "Copies of your saves, so that nothing is lost. Go back to one with a click.",
         groups: &[("Copies of your saves", &[Item::AutoBackup, Item::BackupNow, Item::BackupsFolder]), ("From another port", &[Item::TakeOver])],
     },
@@ -409,20 +413,20 @@ pub const PAGES: [Page; 21] = [
     },
     Page {
         name: "UPDATES",
-        icon: Icon::Star,
+        icon: Icon::Sync,
         blurb: "Newer versions of RUM and of your mods. Nothing is changed without you.",
         groups: &[("RUM and your mods", &[Item::Look, Item::Updates])],
     },
     // (and the last runs: `Launcher::page_groups`)
     Page {
         name: "LOGS",
-        icon: Icon::Gauge,
+        icon: Icon::Page,
         blurb: "We have one PC to test on. Please send us your log, also when it runs well.",
         groups: &[("Logs", &[Item::Log, Item::Logs, Item::ZipLogs])],
     },
     Page {
         name: "ABOUT",
-        icon: Icon::People,
+        icon: Icon::Info,
         blurb: "Free, open source and unofficial. Where to get help, and whose work RUM stands on.",
         groups: &[
             ("Help and news", &[Item::Link(4), Item::Link(3), Item::Link(2), Item::Link(0), Item::Link(1)]),
@@ -2040,6 +2044,8 @@ impl Launcher {
         self.more_reload();
         let console = if self.series_s { 'S' } else { 'X' };
         match written {
+            // (A console itself: its name says it.)
+            None if i == presets::PRO => self.set_note(format!("{} is set.", p.name), Tone::Now),
             None => self.set_note(format!("{} is set. Play starts the game as a Series {console}.", p.name), Tone::Now),
             Some(e) => self.set_note(format!("{}: the options are set; the game's settings are not ({e}).", p.name), Tone::Fixed),
         }
@@ -2184,7 +2190,7 @@ impl Launcher {
                 let fixed = missing.is_some();
                 action(
                     "The other files",
-                    if self.to_get() { "Download" } else { "Open bin" },
+                    if self.to_get() { "Download" } else { "Open" },
                     "What has to be in bin: hustler_game.dll and hustler_builder.exe (this version's own), render.pack, render.pipelines, D3D12, dlss and streamline (Download gets them from CoinToss's release of Hustler on GitHub, 644 MB, and compares its checksum). For frame generation on an RTX 20 or 30, or with Intel XeSS chosen, Download also gets Intel's two files from Intel's page on GitHub (22 MB). hustler.exe is made from your copy of the game.".into(),
                     effect,
                     if fixed || wanting.is_some() { Tone::Fixed } else { Tone::Now },
@@ -2228,11 +2234,7 @@ impl Launcher {
                 action(
                     if s { "Play as Series S" } else { "Play as Series X" },
                     "Play",
-                    format!(
-                        "Starts bin\\hustler.exe as START.cmd does, without a console. The game sees a Series {}{}. The launcher minimises and comes back when the game ends.",
-                        if s { 'S' } else { 'X' },
-                        if s { " (less memory, the Series S's picture)" } else { "" },
-                    ),
+                    "Starts the game. The launcher minimises and comes back when the game ends.".into(),
                     match &ready {
                         Ok(_) => "Ready. The log is logs\\play.log, written anew at each start.".into(),
                         Err(e) => capital(e),

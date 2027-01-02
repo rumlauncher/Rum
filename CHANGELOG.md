@@ -11,6 +11,7 @@ The game itself is that of v0.1.0: same picture, same speed. New are the launche
   shaders, updates, logs and About.
 * **The big button always says Play.** With nothing set up yet it asks for your game file, then downloads the rest, then plays.
 * **A new player gets the best preset for the PC's graphics card at the first start**, without opening Settings: from 6 GB cards to the PS5 Pro's picture on RTX cards with 20 GB and more. Until now the game began with the Series X's picture, which takes 16 GB. Settings you have already are not touched.
+* **The presets, the one-click setup and the graphics memory meter are on the Play page**, the first thing you see. The preset made for your card is lit there when it is in use.
 * **Series S, Series X or PS5 Pro** is one switch beside Play. It says so if a choice takes more memory than the card has, and going back from the PS5 Pro brings the card's own preset back.
 * **Prepare shaders** is the new name of "Compile everything now", and it is on the Play page too.
 * **Easier to find:** people and traffic are under Game, taking over what you have in Fidelity is under Saves, the add-ons you own are higher up under Game, and the whole HUD on an ultrawide screen says so in its name.

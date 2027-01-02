@@ -1630,7 +1630,7 @@ impl Launcher {
                 let gb = |mb: u64| format!("{:.0} GB", mb as f64 / 1024.0);
                 // (a card or a PC says a little less than its nominal size)
                 let (label, has, series_x, series_s, need, low, short) = match i {
-                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Settings, Presets has a preset for this card.", "8 GB for Series S. Use the 6 GB preset (Settings, Presets)."),
+                    0 => ("Graphics memory", pc.vram_mb, 15_000, 7_500, "16 GB for Series X, 8 GB for Series S.", "16 GB for Series X. Play has a preset for this card.", "8 GB for Series S. Use the 6 GB preset (Settings, Presets)."),
                     1 => ("Memory", pc.ram_mb, 30_000, 15_000, "32 GB for Series X, 16 GB for Series S.", "32 GB for Series X. Close other programs while playing.", "16 GB for Series S. The game may not start."),
                     _ => ("Memory and page file", pc.commit_mb, 47_000, 47_000, "48 GB or more together.", "", "48 GB or more together. Let Windows manage the page file."),
                 };
@@ -1657,8 +1657,8 @@ impl Launcher {
                     0 => ("Graphics card", pc.card.clone(), "The card with the most memory of its own.".to_owned(), pc.card.is_empty()),
                     1 => {
                         let what = match pc.vram_mb {
-                            0..7_500 => "Under 8 GB: Settings, Presets has a preset for this card.",
-                            7_500..15_000 => "Under 16 GB: Settings, Presets has a preset for this card.",
+                            0..7_500 => "Under 8 GB: Play has a preset for this card.",
+                            7_500..15_000 => "Under 16 GB: Play has a preset for this card.",
                             _ => "Enough for Series X with ray tracing.",
                         };
                         ("Its memory", format!("{:.1} GB", gb(pc.vram_mb)), what.to_owned(), (1..7_500).contains(&pc.vram_mb))

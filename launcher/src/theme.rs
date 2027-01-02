@@ -700,9 +700,14 @@ impl Glyph {
                 Icon::Star => '\u{E734}',
                 Icon::Cog => '\u{E713}',
                 Icon::Monitor => '\u{E7F4}',
-                Icon::Gauge => '\u{E740}',
+                Icon::Gauge => '\u{EC4A}',
                 Icon::Sun => '\u{E706}',
-                Icon::HalfCircle => '\u{E793}',
+                Icon::Grid => '\u{E80A}',
+                Icon::Page => '\u{E8A5}',
+                Icon::Sync => '\u{E895}',
+                Icon::Puzzle => '\u{EA86}',
+                Icon::Info => '\u{E946}',
+                Icon::Disk => '\u{E74E}',
                 Icon::Folder => '\u{E8B7}',
                 Icon::Gamepad => '\u{E7FC}',
                 Icon::Keyboard => '\u{E765}',
@@ -803,7 +808,7 @@ fn drawn_icon(p: &Painter, which: Icon, cx: f32, cy: f32, s: f32, c: Color32) {
                 p.line_segment([pos2(cx + a.cos() * h * 0.66, cy + a.sin() * h * 0.66), pos2(cx + a.cos() * h, cy + a.sin() * h)], st);
             }
         }
-        Icon::HalfCircle | Icon::Cog => {
+        Icon::Sync | Icon::Info | Icon::Cog => {
             p.circle_stroke(pos2(cx, cy), h * 0.8, st);
         }
         Icon::Play => {
@@ -819,6 +824,9 @@ fn drawn_icon(p: &Painter, which: Icon, cx: f32, cy: f32, s: f32, c: Color32) {
         }
         Icon::Folder => {
             p.add(Shape::closed_line(vec![at(-1.0, -0.72), at(-0.3, -0.72), at(-0.1, -0.48), at(1.0, -0.48), at(1.0, 0.78), at(-1.0, 0.78)], st));
+        }
+        Icon::Grid | Icon::Page | Icon::Puzzle | Icon::Disk => {
+            p.rect_stroke(Rect::from_min_max(at(-0.7, -0.8), at(0.7, 0.8)), CornerRadius::ZERO, st, StrokeKind::Middle);
         }
         Icon::Keyboard => {
             p.rect_stroke(Rect::from_min_max(at(-1.0, -0.62), at(1.0, 0.62)), CornerRadius::ZERO, st, StrokeKind::Middle);
